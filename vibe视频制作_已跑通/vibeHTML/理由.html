@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>《分手需要理由吗》— 电影级 MG 科普动画</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #05040a;
+    color: #f8fafc;
+    overflow: hidden;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, sans-serif;
+    user-select: none;
+  }
+  #stageWrap {
+    position: relative;
+    width: 100vw; height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at center, #110d24 0%, #05040a 78%);
+  }
+  canvas#mainCanvas {
+    width: min(100vw, 177.7778vh);
+    height: min(100vh, 56.25vw);
+    display: block;
+    box-shadow: 0 30px 100px rgba(0,0,0,0.85);
+    border-radius: 4px;
+    background: #07060E;
+  }
+  #startOverlay {
+    position: fixed; inset: 0; z-index: 30;
+    background: radial-gradient(circle at center, rgba(18,14,36,0.92), rgba(5,4,10,0.97));
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 18px; text-align: center; padding: 24px;
+    backdrop-filter: blur(10px);
+    transition: opacity 0.4s ease;
+  }
+  #startOverlay.hidden { opacity: 0; pointer-events: none; }
+  .ov-badge {
+    font-size: 13px; letter-spacing: 0.22em; text-transform: uppercase;
+    color: #FFD166; border: 1px solid rgba(255,209,102,0.35);
+    padding: 6px 16px; border-radius: 999px;
+    background: rgba(255,209,102,0.08);
+  }
+  .ov-title {
+    font-size: clamp(28px, 4.5vw, 52px);
+    font-weight: 900; letter-spacing: 0.04em;
+    background: linear-gradient(110deg, #fff 20%, #FF3B6B 55%, #FFD166 90%);
+    -webkit-background-clip: text; color: transparent;
+  }
+  .ov-sub { font-size: 15px; color: #94a3b8; max-width: 520px; line-height: 1.6; }
+  #playStartBtn {
+    margin-top: 8px;
+    padding: 15px 42px; border: none; border-radius: 999px;
+    font-size: 17px; font-weight: 800; cursor: pointer;
+    background: linear-gradient(90deg, #FF3B6B, #FFD166);
+    color: #120b1f;
+    box-shadow: 0 12px 35px rgba(255, 59, 107, 0.4);
+  }
+  #controls {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    z-index: 20;
+    width: min(760px, 92vw);
+    background: rgba(12, 10, 24, 0.78);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 14px;
+    padding: 10px 16px;
+    display: flex; align-items: center; gap: 12px;
+    backdrop-filter: blur(12px);
+    opacity: 0.92;
+  }
+  body.hide-ui #controls, body.hide-ui #startOverlay { display: none !important; }
+  #playPauseBtn {
+    border: none; border-radius: 8px; padding: 7px 14px;
+    background: #FF3B6B; color: #fff; font-weight: 700; font-size: 13px; cursor: pointer;
+    min-width: 68px;
+  }
+  #seekBar {
+    flex: 1; accent-color: #FFD166; cursor: pointer; height: 5px;
+  }
+  #timeLabel {
+    font-size: 12px; color: #cbd5e1; font-variant-numeric: tabular-nums; min-width: 92px; text-align: right;
+  }
+</style>
+</head>
+<body>
+
+<div id="stageWrap">
+  <canvas id="mainCanvas" width="1920" height="1080"></canvas>
+</div>
+
+<div id="startOverlay">
+  <div class="ov-badge">VIBE 16:9 MOTION ESSAY · 90S</div>
+  <div class="ov-title">《分手需要理由吗》</div>
+  <div class="ov-sub">建议开启声音观看 · 全片包含 10 组动态物理隐喻与第 17 秒重拍爆发</div>
+  <button id="playStartBtn">▶ 点击开启声画之旅</button>
+</div>
+
+<div id="controls">
+  <button id="playPauseBtn">播放</button>
+  <input id="seekBar" type="range" min="0" max="90" step="0.01" value="0" />
+  <div id="timeLabel">00.0 / 90.0s</div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const W = 1920;
+  const H = 1080;
+  const DURATION = 90.0;
+  const CLIMAX_T = 17.0;
+  const FONT = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, sans-serif';
+
+  const canvas = document.getElementById('mainCanvas');
+  const ctx = canvas.getContext('2d');
+  const overlay = document.getElementById('startOverlay');
+  const playStartBtn = document.getElementById('playStartBtn');
+  const playPauseBtn = document.getElementById('playPauseBtn');
+  const seekBar = document.getElementById('seekBar');
+  const timeLabel = document.getElementById('timeLabel');
+
+  // 配色体系
+  const PAL = {
+    bg: '#07060E',
+    rose: '#FF3B6B',
+    cyan: '#38BDF8',
+    gold: '#FFD166',
+    violet: '#9D4EDD',
+    mint: '#34D399',
+    white: '#F8FAFC',
+    muted: '#94A3B8',
+  };
+
+  // 10分镜配置（严格合计 90.0s）
+  const SCENES = [
+    { id: 1,  start: 0.0,  end: 6.0,  tag: '01 / 执念开场',   tagline: '我们总以为，告别必须有一张清晰的「判决书」', hl: '「判决书」' },
+    { id: 2,  start: 6.0,  end: 12.0, tag: '02 / 审讯失衡',   tagline: '可现实是：很多人分开，连一场像样的争吵都没有', hl: '像样的争吵' },
+    { id: 3,  start: 12.0, end: 18.5, tag: '03 / 真相引爆',   tagline: '真正杀死亲密关系的，往往不是某一次剧烈的碰撞', hl: '剧烈的碰撞' },
+    { id: 4,  start: 18.5, end: 27.5, tag: '04 / 冰山账本',   tagline: '冰山之下，每一次没说出口的失望都在悄然记账', hl: '悄然记账' },
+    { id: 5,  start: 27.5, end: 37.0, tag: '05 / 大脑借口',   tagline: '你逼对方给的「理由」，往往只是体面退场的借口', hl: '体面退场的借口' },
+    { id: 6,  start: 37.0, end: 47.0, tag: '06 / 沉没陷阱',   tagline: '找不到明确理由，反而会把人困在自证的死循环', hl: '自证的死循环' },
+    { id: 7,  start: 47.0, end: 57.5, tag: '07 / 核心反转',   tagline: '成年人的关系不是法庭，不需要「证据确凿」才能散场', hl: '「证据确凿」' },
+    { id: 8,  start: 57.5, end: 68.5, tag: '08 / 强求代价',   tagline: '非要撕开最后一层体面，换来的往往是更深的伤', hl: '更深的伤' },
+    { id: 9,  start: 68.5, end: 81.0, tag: '09 / 情绪止损',   tagline: '把寻找理由的力气，还给重新出发的自己', hl: '重新出发' },
+    { id: 10, start: 81.0, end: 90.0, tag: '10 / 终局回响',   tagline: '有些告别不需要原因，因为风停了，帆自然会落', hl: '风停了，帆自然会落' },
+  ];
+
+  // ---------------- 确定性伪随机与数学缓动 ----------------
+  function createRNG(seed) {
+    let s = seed >>> 0;
+    return () => {
+      s = (s + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const clamp01 = v => v < 0 ? 0 : (v > 1 ? 1 : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (e0, e1, x) => {
+    const t = clamp01((x - e0) / (e1 - e0));
+    return t * t * (3 - 2 * t);
+  };
+  const easeOutCubic = t => 1 - Math.pow(1 - clamp01(t), 3);
+  const easeOutExpo = t => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * clamp01(t)));
+  const easeInExpo = t => (t <= 0 ? 0 : Math.pow(2, 10 * (clamp01(t) - 1)));
+  const easeInOutQuint = t => {
+    t = clamp01(t);
+    return t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2;
+  };
+  const easeOutBack = t => {
+    t = clamp01(t);
+    const c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  };
+  const easeOutElastic = t => {
+    t = clamp01(t);
+    if (t === 0 || t === 1) return t;
+    return Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * (2 * Math.PI / 3)) + 1;
+  };
+
+  // ---------------- 预生成确定性粒子系统 ----------------
+  const rng = createRNG(20261203);
+  const STARS = Array.from({ length: 240 }, () => ({
+    x: rng() * W,
+    y: rng() * H,
+    z: 0.2 + rng() * 1.4,
+    r: 0.8 + rng() * 2.4,
+    phase: rng() * Math.PI * 2,
+    tint: rng() > 0.65 ? PAL.rose : (rng() > 0.4 ? PAL.cyan : PAL.gold),
+  }));
+  const BOKEH = Array.from({ length: 32 }, () => ({
+    x: rng() * W,
+    y: rng() * H,
+    r: 40 + rng() * 120,
+    vx: (rng() - 0.5) * 28,
+    vy: (rng() - 0.5) * 18,
+    phase: rng() * Math.PI * 2,
+    color: rng() > 0.5 ? 'rgba(255,59,107,' : 'rgba(56,189,248,',
+  }));
+  const SHARDS = Array.from({ length: 96 }, (_, i) => {
+    const ang = (i / 96) * Math.PI * 2 + (rng() - 0.5) * 0.25;
+    const spd = 280 + rng() * 1150;
+    return {
+      ang, spd,
+      spin: (rng() - 0.5) * 14,
+      size: 8 + rng() * 24,
+      color: rng() > 0.55 ? PAL.gold : (rng() > 0.3 ? PAL.rose : PAL.white),
+    };
+  });
+  const MICRO_DOTS = Array.from({ length: 140 }, () => ({
+    x: (rng() - 0.5) * 680,
+    delay: rng() * 6.2,
+    speed: 120 + rng() * 160,
+    r: 3 + rng() * 6.5,
+    phase: rng() * Math.PI * 2,
+  }));
+  const EXCUSES = ['性格不合', '三观不合', '最近太忙', '不想耽误你', '我配不上你', '没感觉了', '父母不同意', '需要冷静'];
+
+  // ---------------- 绘图基础工具 ----------------
+  function rRect(c, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + rr, y);
+    c.lineTo(x + w - rr, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + rr);
+    c.lineTo(x + w, y + h - rr);
+    c.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    c.lineTo(x + rr, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - rr);
+    c.lineTo(x, y + rr);
+    c.quadraticCurveTo(x, y, x + rr, y);
+    c.closePath();
+  }
+
+  function applyCamera(cam) {
+    ctx.save();
+    ctx.translate(W / 2 + (cam.shakeX || 0), H / 2 + (cam.shakeY || 0));
+    if (cam.rot) ctx.rotate(cam.rot);
+    const z = cam.zoom || 1;
+    ctx.scale(z, z);
+    ctx.translate(-W / 2 - (cam.x || 0), -H / 2 - (cam.y || 0));
+  }
+
+  function drawClipRevealText(text, x, y, p, opts = {}) {
+    const {
+      font = `800 64px ${FONT}`,
+      color = PAL.white,
+      align = 'center',
+      dy = 56,
+      glow = 0,
+      glowColor = color,
+    } = opts;
+    const ep = easeOutExpo(p);
+    if (ep <= 0.005) return;
+    ctx.save();
+    ctx.font = font;
+    ctx.textAlign = align;
+    ctx.textBaseline = 'middle';
+    const metrics = ctx.measureText(text);
+    const tw = metrics.width + 80;
+    const th = 140;
+    const cx = align === 'center' ? x - tw / 2 : (align === 'right' ? x - tw + 40 : x - 40);
+    ctx.beginPath();
+    ctx.rect(cx, y - th / 2, tw, th);
+    ctx.clip();
+    ctx.globalAlpha = clamp01(ep * 1.35);
+    if (glow > 0) {
+      ctx.shadowBlur = glow;
+      ctx.shadowColor = glowColor;
+    }
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y + (1 - ep) * dy);
+    ctx.restore();
+  }
+
+  function drawKineticChars(text, x, y, localT, startAt, stagger, opts = {}) {
+    const {
+      font = `900 72px ${FONT}`,
+      color = PAL.white,
+      glowColor = PAL.rose,
+      tracking = 6,
+    } = opts;
+    ctx.save();
+    ctx.font = font;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    const chars = Array.from(text);
+    const widths = chars.map(ch => ctx.measureText(ch).width);
+    const totalW = widths.reduce((a, b) => a + b, 0) + tracking * (chars.length - 1);
+    let cursor = x - totalW / 2;
+
+    for (let i = 0; i < chars.length; i++) {
+      const cw = widths[i];
+      const cx = cursor + cw / 2;
+      const p = clamp01((localT - startAt - i * stagger) / 0.42);
+      if (p > 0) {
+        const sc = lerp(1.6, 1.0, easeOutBack(p));
+        const yy = y + (1 - easeOutCubic(p)) * 45;
+        ctx.save();
+        ctx.translate(cx, yy);
+        ctx.scale(sc, sc);
+        ctx.globalAlpha = clamp01(p * 1.5);
+        ctx.shadowBlur = 22;
+        ctx.shadowColor = glowColor;
+        ctx.fillStyle = color;
+        ctx.fillText(chars[i], 0, 0);
+        ctx.restore();
+      }
+      cursor += cw + tracking;
+    }
+    ctx.restore();
+  }
+
+  function drawRGBImpactText(text, x, y, age, fontSize, mainColor = PAL.white) {
+    if (age < 0) return;
+    const split = Math.exp(-age * 4.5) * 26;
+    const sc = age < 0.25 ? lerp(1.85, 1.0, easeOutBack(age / 0.25)) : 1 + Math.sin(age * 2.2) * 0.012;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(sc, sc);
+    ctx.font = `900 ${fontSize}px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    if (split > 0.6) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = 'rgba(255, 59, 107, 0.85)';
+      ctx.fillText(text, -split, -split * 0.2);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
+      ctx.fillText(text, split, split * 0.2);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    ctx.shadowBlur = 45;
+    ctx.shadowColor = PAL.gold;
+    const grad = ctx.createLinearGradient(-280, -60, 280, 60);
+    grad.addColorStop(0, '#FFFFFF');
+    grad.addColorStop(0.5, mainColor);
+    grad.addColorStop(1, '#FF3B6B');
+    ctx.fillStyle = grad;
+    ctx.fillText(text, 0, 0);
+
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.strokeText(text, 0, 0);
+    ctx.restore();
+  }
+
+  // ---------------- 背景、视差与转场叠层 ----------------
+  function drawBackdrop(t, sceneIdx) {
+    // 动态情绪色温渐变
+    const palettes = [
+      ['#150D26', '#07060E', PAL.rose],
+      ['#0B1628', '#07060E', PAL.cyan],
+      ['#210918', '#07060E', PAL.rose],
+      ['#081B2C', '#06070F', PAL.cyan],
+      ['#15102E', '#07060E', PAL.violet],
+      ['#1C0A16', '#06050B', PAL.rose],
+      ['#0A1E2E', '#07060E', PAL.gold],
+      ['#210B14', '#07060E', PAL.rose],
+      ['#0B1F24', '#07060E', PAL.mint],
+      ['#1B142E', '#07060E', PAL.gold],
+    ];
+    const [topCol, botCol, accent] = palettes[sceneIdx];
+    const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.42, 60, W * 0.5, H * 0.5, 1180);
+    bgGrad.addColorStop(0, topCol);
+    bgGrad.addColorStop(1, botCol);
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // 体积光扫掠
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const sweepX = W * 0.5 + Math.sin(t * 0.45) * 420;
+    const ray = ctx.createRadialGradient(sweepX, H * 0.15, 20, sweepX, H * 0.45, 760);
+    ray.addColorStop(0, accent === PAL.rose ? 'rgba(255,59,107,0.12)' : 'rgba(56,189,248,0.11)');
+    ray.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = ray;
+    ctx.fillRect(0, 0, W, H);
+
+    // 柔和散景 Bokeh
+    for (const b of BOKEH) {
+      const bx = ((b.x + t * b.vx) % (W + 240) + (W + 240)) % (W + 240) - 120;
+      const by = ((b.y + t * b.vy) % (H + 240) + (H + 240)) % (H + 240) - 120;
+      const alpha = 0.025 + 0.015 * Math.sin(t * 1.2 + b.phase);
+      ctx.fillStyle = `${b.color}${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(bx, by, b.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2.5D 星尘视差
+    for (const s of STARS) {
+      const px = ((s.x - t * 22 * s.z) % W + W) % W;
+      const py = ((s.y + Math.sin(t * 0.5 + s.phase) * 14 * s.z) % H + H) % H;
+      const tw = 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.4 + s.phase));
+      ctx.globalAlpha = tw * 0.7;
+      ctx.fillStyle = s.tint;
+      ctx.beginPath();
+      ctx.arc(px, py, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawPerspectiveGrid(t, color, opacity = 0.14) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = opacity;
+    ctx.lineWidth = 1.5;
+    const horizon = H * 0.62;
+    const cx = W * 0.5;
+    for (let i = -10; i <= 10; i++) {
+      ctx.beginPath();
+      ctx.moveTo(cx + i * 35, horizon);
+      ctx.lineTo(cx + i * 240, H);
+      ctx.stroke();
+    }
+    const scroll = (t * 0.8) % 1;
+    for (let j = 0; j < 10; j++) {
+      const k = Math.pow((j + scroll) / 10, 2.1);
+      const yy = lerp(horizon, H, k);
+      ctx.beginPath();
+      ctx.moveTo(0, yy);
+      ctx.lineTo(W, yy);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // ---------------- 10 大独立分镜渲染 ----------------
+
+  // Scene 1 (0 - 6s): 痛点开场 — "没有理由，才是最残忍的理由"
+  function renderScene1(t, localT, dur) {
+    const cam = {
+      x: Math.sin(localT * 0.8) * 12,
+      y: Math.cos(localT * 0.6) * 8,
+      zoom: 1.0 + easeOutCubic(localT / dur) * 0.09 + (localT > dur - 0.4 ? easeInExpo((localT - (dur - 0.4)) / 0.4) * 0.35 : 0),
+      rot: Math.sin(localT * 0.4) * 0.008,
+    };
+    applyCamera(cam);
+
+    // 中心破碎心轨与扫描光环
+    const cx = W / 2, cy = 430;
+    const pulse = 1 + 0.04 * Math.sin(localT * 5.2);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(pulse, pulse);
+
+    for (let r = 0; r < 3; r++) {
+      ctx.save();
+      ctx.rotate(localT * (0.28 + r * 0.18) * (r % 2 === 0 ? 1 : -1));
+      ctx.strokeStyle = r === 0 ? PAL.rose : (r === 1 ? PAL.cyan : PAL.gold);
+      ctx.globalAlpha = 0.35 - r * 0.08;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([28 + r * 18, 18]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 175 + r * 52, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 环绕浮动的问号与残片
+    const qs = ['为什么？', '我做错了什么？', '总得有个原因吧', '到底为什么？'];
+    qs.forEach((q, idx) => {
+      const ang = localT * 0.45 + idx * (Math.PI / 2);
+      const rx = Math.cos(ang) * 440;
+      const ry = Math.sin(ang) * 145;
+      const alpha = smoothstep(0.3 + idx * 0.35, 1.0 + idx * 0.35, localT) * (0.45 + 0.35 * Math.sin(ang));
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = `700 26px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = idx % 2 === 0 ? PAL.cyan : PAL.rose;
+      ctx.fillText(q, rx, ry);
+      ctx.restore();
+    });
+
+    // 裂痕发光核心球
+    const orbG = ctx.createRadialGradient(0, 0, 10, 0, 0, 125);
+    orbG.addColorStop(0, '#FFFFFF');
+    orbG.addColorStop(0.28, PAL.rose);
+    orbG.addColorStop(1, 'rgba(255,59,107,0)');
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = orbG;
+    ctx.beginPath();
+    ctx.arc(0, 0, 125, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 激光裂隙线（在 2.4s 切开）
+    const slashP = easeOutExpo((localT - 2.2) / 0.45);
+    if (slashP > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = PAL.gold;
+      ctx.shadowBlur = 24;
+      ctx.shadowColor = PAL.gold;
+      ctx.lineWidth = 4 * (1 - clamp01((localT - 2.65) / 1.5) * 0.6);
+      ctx.beginPath();
+      ctx.moveTo(cx - 460 * slashP, cy + 160 * slashP);
+      ctx.lineTo(cx + 460 * slashP, cy - 160 * slashP);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    drawKineticChars('分手需要理由吗？', W / 2, 430, localT, 0.25, 0.06, {
+      font: `900 108px ${FONT}`,
+      color: PAL.white,
+      glowColor: PAL.rose,
+      tracking: 10,
+    });
+    drawClipRevealText('NO REASON IS THE CRUELEST REASON', W / 2, 545, (localT - 1.2) / 0.7, {
+      font: `700 22px ${FONT}`,
+      color: PAL.gold,
+      dy: 28,
+    });
+
+    ctx.restore();
+  }
+
+  // Scene 2 (6 - 12s): 审讯失衡 — 理性天平
+  function renderScene2(t, localT, dur) {
+    const enterZ = lerp(0.84, 1.0, easeOutExpo(localT / 0.55));
+    const exitZ = localT > dur - 0.35 ? easeInExpo((localT - (dur - 0.35)) / 0.35) * 0.3 : 0;
+    applyCamera({
+      x: Math.sin(localT * 1.1) * 14,
+      y: 0,
+      zoom: enterZ + localT * 0.012 + exitZ,
+      rot: 0,
+    });
+
+    drawPerspectiveGrid(t, PAL.cyan, 0.12);
+
+    // 3.0s 后天平被无形重力压垮倾斜
+    const tiltP = easeOutElastic((localT - 2.4) / 1.6);
+    const tiltAng = lerp(-0.04, 0.34, tiltP);
+    const cx = W / 2, cy = 440;
+
+    // 中央支点柱
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx, cy + 250);
+    ctx.stroke();
+
+    // 天平横梁
+    ctx.translate(cx, cy);
+    ctx.rotate(tiltAng);
+
+    ctx.strokeStyle = PAL.cyan;
+    ctx.shadowBlur = 18;
+    ctx.shadowColor = PAL.cyan;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(-430, 0);
+    ctx.lineTo(430, 0);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // 左托盘：世俗「合格理由」清单
+    ctx.save();
+    ctx.translate(-410, 0);
+    ctx.rotate(-tiltAng);
+    rRect(ctx, -180, 70, 360, 175, 16);
+    ctx.fillStyle = 'rgba(56,189,248,0.12)';
+    ctx.strokeStyle = 'rgba(56,189,248,0.5)';
+    ctx.lineWidth = 2;
+    ctx.fill(); ctx.stroke();
+    ctx.font = `700 26px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = PAL.cyan;
+    ctx.fillText('世俗认可的“大罪状”', 0, 112);
+    ctx.font = `600 22px ${FONT}`;
+    ctx.fillStyle = '#CBD5E1';
+    ctx.fillText('✗ 背叛劈腿   ✗ 原则冲突', 0, 158);
+    ctx.fillText('✗ 撕破脸皮   ✗ 现实阻碍', 0, 198);
+    ctx.restore();
+
+    // 右托盘：看似微小却压垮一切的「感受失温」
+    ctx.save();
+    ctx.translate(410, 0);
+    ctx.rotate(-tiltAng);
+    const pulseR = 64 + Math.sin(localT * 6) * 8;
+    const g = ctx.createRadialGradient(0, 140, 8, 0, 140, pulseR * 1.9);
+    g.addColorStop(0, '#FFFFFF');
+    g.addColorStop(0.35, PAL.rose);
+    g.addColorStop(1, 'rgba(255,59,107,0)');
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 140, pulseR * 1.9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.font = `900 32px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = PAL.white;
+    ctx.fillText('只剩一句', 0, 128);
+    ctx.fillStyle = PAL.gold;
+    ctx.fillText('“没那么喜欢了”', 0, 172);
+    ctx.restore();
+
+    ctx.restore();
+
+    drawClipRevealText('你拿着放大镜找「大错」，天平却早被小失望压垮', W / 2, 165, (localT - 0.35) / 0.65, {
+      font: `800 50px ${FONT}`,
+      color: PAL.white,
+      glow: 18,
+      glowColor: PAL.cyan,
+    });
+
+    ctx.restore();
+  }
+
+  // Scene 3 (12 - 18.5s): 蓄力压缩 + t=17.0s 锚词爆发「无声耗竭」
+  function renderScene3(t, localT, dur) {
+    const climaxLocal = CLIMAX_T - 12.0; // 5.0s
+    const beforeClimax = localT < climaxLocal;
+    const sinceClimax = localT - climaxLocal;
+
+    let camZoom = 1;
+    let shakeX = 0, shakeY = 0;
+    if (beforeClimax) {
+      const p = localT / climaxLocal;
+      camZoom = lerp(0.92, 1.24, p * p);
+      const vib = Math.pow(p, 3) * 14;
+      shakeX = Math.sin(t * 70) * vib;
+      shakeY = Math.cos(t * 83) * vib;
+    } else {
+      const decay = Math.exp(-sinceClimax * 5.2);
+      camZoom = 1.0 + decay * 0.16;
+      shakeX = Math.sin(t * 95) * decay * 32;
+      shakeY = Math.cos(t * 110) * decay * 28;
+    }
+    applyCamera({ x: 0, y: 0, zoom: camZoom, shakeX, shakeY });
+
+    if (beforeClimax) {
+      const p = clamp01(localT / climaxLocal);
+      // 两条情感波从纠缠走向相位分离与高频压缩
+      const amp = lerp(110, 26, p);
+      const freq = lerp(0.012, 0.036, p);
+      const gap = lerp(12, 150, p * p);
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let line = 0; line < 2; line++) {
+        ctx.strokeStyle = line === 0 ? PAL.rose : PAL.cyan;
+        ctx.shadowBlur = 22;
+        ctx.shadowColor = ctx.strokeStyle;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        for (let x = 220; x <= W - 220; x += 14) {
+          const dir = line === 0 ? -1 : 1;
+          const yy = 450 + dir * gap * 0.5 + Math.sin(x * freq + t * (5 + p * 12) + line * 1.4) * amp;
+          if (x === 220) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 中心坍缩能量圈
+      const ringR = lerp(340, 42, easeInOutQuint(p));
+      ctx.save();
+      ctx.strokeStyle = PAL.gold;
+      ctx.lineWidth = 3 + p * 6;
+      ctx.shadowBlur = 30;
+      ctx.shadowColor = PAL.gold;
+      ctx.beginPath();
+      ctx.arc(W / 2, 450, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      drawClipRevealText('真正压垮关系的，不是一次爆发，而是——', W / 2, 195, localT / 0.7, {
+        font: `800 50px ${FONT}`,
+        color: PAL.white,
+      });
+    } else {
+      // t >= 17.0s 震撼爆发！
+      const flash = Math.exp(-sinceClimax * 8.5);
+      if (flash > 0.01) {
+        ctx.save();
+        ctx.fillStyle = `rgba(255, 240, 220, ${(flash * 0.55).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+
+      // 扩散冲击波环
+      for (let w = 0; w < 3; w++) {
+        const ageW = sinceClimax - w * 0.12;
+        if (ageW > 0) {
+          const rr = ageW * 1650;
+          const aa = Math.max(0, 1 - ageW / 1.1);
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.strokeStyle = w === 0 ? PAL.gold : (w === 1 ? PAL.rose : PAL.cyan);
+          ctx.globalAlpha = aa * 0.85;
+          ctx.lineWidth = 10 * aa;
+          ctx.beginPath();
+          ctx.arc(W / 2, 460, rr, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // 爆裂碎片粒子
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const sh of SHARDS) {
+        const dist = sh.spd * sinceClimax * (1 / (1 + sinceClimax * 0.8));
+        const sx = W / 2 + Math.cos(sh.ang) * dist;
+        const sy = 460 + Math.sin(sh.ang) * dist;
+        const aa = clamp01(1 - sinceClimax / 1.45);
+        if (aa <= 0) continue;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(sh.spin * sinceClimax);
+        ctx.globalAlpha = aa;
+        ctx.fillStyle = sh.color;
+        ctx.fillRect(-sh.size / 2, -sh.size * 0.22, sh.size, sh.size * 0.44);
+        ctx.restore();
+      }
+      ctx.restore();
+
+      drawRGBImpactText('无声耗竭', W / 2, 455, sinceClimax, 176, PAL.gold);
+      drawClipRevealText('SILENT EMOTIONAL DEPLETION', W / 2, 585, (sinceClimax - 0.15) / 0.4, {
+        font: `800 28px ${FONT}`,
+        color: PAL.cyan,
+        glow: 14,
+      });
+    }
+
+    ctx.restore();
+  }
+
+  // Scene 4 (18.5 - 27.5s): 冰山算法与「微损伤账本」
+  function renderScene4(t, localT, dur) {
+    applyCamera({
+      x: Math.sin(localT * 0.4) * 18,
+      y: lerp(-60, 40, easeOutCubic(localT / dur)),
+      zoom: lerp(1.08, 1.0, easeOutCubic(localT / 1.2)),
+      rot: 0,
+    });
+
+    const waterY = 390;
+    // 水面发光波浪
+    ctx.save();
+    const seaGrad = ctx.createLinearGradient(0, waterY, 0, H);
+    seaGrad.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
+    seaGrad.addColorStop(0.5, 'rgba(15, 23, 42, 0.65)');
+    seaGrad.addColorStop(1, 'rgba(255, 59, 107, 0.28)');
+    ctx.fillStyle = seaGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let x = 0; x <= W; x += 30) {
+      const y = waterY + Math.sin(x * 0.008 + t * 2.2) * 12 + Math.cos(x * 0.015 - t * 1.5) * 6;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = PAL.cyan;
+    ctx.lineWidth = 3;
+    ctx.shadowBlur = 16;
+    ctx.shadowColor = PAL.cyan;
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 30) {
+      const y = waterY + Math.sin(x * 0.008 + t * 2.2) * 12;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // 冰山几何线框（水面之上平静很小，水下巨大深红压迫）
+    const cx = 620;
+    ctx.save();
+    // 水上冰尖
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.16)';
+    ctx.strokeStyle = PAL.white;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx, 200);
+    ctx.lineTo(cx + 145, waterY);
+    ctx.lineTo(cx - 125, waterY);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // 水下巨型冰体
+    const subGrad = ctx.createLinearGradient(cx, waterY, cx, 850);
+    subGrad.addColorStop(0, 'rgba(56, 189, 248, 0.25)');
+    subGrad.addColorStop(1, 'rgba(255, 59, 107, 0.42)');
+    ctx.fillStyle = subGrad;
+    ctx.strokeStyle = PAL.rose;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - 125, waterY);
+    ctx.lineTo(cx - 340, 560);
+    ctx.lineTo(cx - 170, 845);
+    ctx.lineTo(cx + 120, 865);
+    ctx.lineTo(cx + 310, 580);
+    ctx.lineTo(cx + 145, waterY);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // 微损伤红点下沉记账
+    ctx.globalCompositeOperation = 'lighter';
+    for (const d of MICRO_DOTS) {
+      const age = localT - d.delay * 0.65;
+      if (age <= 0) continue;
+      const py = waterY + (age * d.speed) % 440;
+      const px = cx + d.x * 0.72 + Math.sin(t * 2 + d.phase) * 14;
+      const alpha = smoothstep(waterY, waterY + 50, py) * (1 - smoothstep(790, 840, py));
+      ctx.fillStyle = `rgba(255, 59, 107, ${(alpha * 0.85).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(px, py, d.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 右侧动态计数账本
+    const rx = 1340;
+    drawClipRevealText('水面之上：看似一切如常', rx, 260, (localT - 0.5) / 0.6, {
+      font: `700 36px ${FONT}`, color: PAL.cyan,
+    });
+    const rows = [
+      { label: '被敷衍的秒回', val: '+18 次', t0: 1.4 },
+      { label: '咽下去的委屈', val: '+42 次', t0: 2.3 },
+      { label: '深夜独自消化', val: '+67 次', t0: 3.2 },
+      { label: '情绪安全感余额', val: '0.0 %', t0: 4.3, hot: true },
+    ];
+    rows.forEach((item, idx) => {
+      const p = easeOutExpo((localT - item.t0) / 0.55);
+      if (p <= 0) return;
+      const yy = 455 + idx * 88;
+      ctx.save();
+      ctx.globalAlpha = p;
+      ctx.translate((1 - p) * 60, 0);
+      rRect(ctx, rx - 310, yy - 32, 620, 64, 12);
+      ctx.fillStyle = item.hot ? 'rgba(255,59,107,0.22)' : 'rgba(255,255,255,0.06)';
+      ctx.strokeStyle = item.hot ? PAL.rose : 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 2;
+      ctx.fill(); ctx.stroke();
+
+      ctx.font = `700 28px ${FONT}`;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = PAL.white;
+      ctx.fillText(item.label, rx - 275, yy);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = item.hot ? PAL.rose : PAL.gold;
+      ctx.fillText(item.val, rx + 275, yy);
+      ctx.restore();
+    });
+
+    ctx.restore();
+  }
+
+  // Scene 5 (27.5 - 37.0s): 大脑「借口生成器」神经回路
+  function renderScene5(t, localT, dur) {
+    applyCamera({ x: 0, y: 0, zoom: 1 + Math.sin(localT * 0.5) * 0.02, rot: 0 });
+
+    drawClipRevealText('为什么对方总给你一堆「听起来很合理的借口」？', W / 2, 130, (localT - 0.2) / 0.6, {
+      font: `800 48px ${FONT}`, color: PAL.white,
+    });
+
+    const leftX = 430, midX = 960, rightX = 1490, cy = 480;
+
+    // 连接能量管道与光流脉冲
+    function drawPipe(x1, x2, col, speed) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(x1, cy); ctx.lineTo(x2, cy); ctx.stroke();
+
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 4; i++) {
+        const u = ((t * speed + i * 0.25) % 1);
+        const px = lerp(x1, x2, u);
+        const g = ctx.createRadialGradient(px, cy, 2, px, cy, 34);
+        g.addColorStop(0, '#fff');
+        g.addColorStop(0.4, col);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(px, cy, 34, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+    drawPipe(leftX + 140, midX - 150, PAL.rose, 0.85);
+    drawPipe(midX + 150, rightX - 150, PAL.cyan, 1.05);
+
+    // 节点1：真实内核（电量耗尽）
+    ctx.save();
+    rRect(ctx, leftX - 150, cy - 135, 300, 270, 24);
+    ctx.fillStyle = 'rgba(255,59,107,0.12)';
+    ctx.strokeStyle = PAL.rose;
+    ctx.lineWidth = 3;
+    ctx.fill(); ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.font = `800 32px ${FONT}`;
+    ctx.fillStyle = PAL.rose;
+    ctx.fillText('真实感受', leftX, cy - 70);
+    ctx.font = `900 54px ${FONT}`;
+    ctx.fillStyle = PAL.white;
+    ctx.fillText('“累了”', leftX, cy + 5);
+    ctx.font = `600 22px ${FONT}`;
+    ctx.fillStyle = PAL.muted;
+    ctx.fillText('难以量化 · 无法辩驳', leftX, cy + 72);
+    ctx.restore();
+
+    // 节点2：旋转齿轮/逻辑包装器
+    ctx.save();
+    ctx.translate(midX, cy);
+    for (let ring = 0; ring < 2; ring++) {
+      ctx.save();
+      ctx.rotate(t * (ring === 0 ? 1.2 : -1.8));
+      ctx.strokeStyle = ring === 0 ? PAL.gold : PAL.violet;
+      ctx.lineWidth = 4;
+      ctx.setLineDash([24, 16]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 128 + ring * 30, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = 'rgba(157, 78, 221, 0.22)';
+    ctx.beginPath(); ctx.arc(0, 0, 108, 0, Math.PI * 2); ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `800 30px ${FONT}`;
+    ctx.fillStyle = PAL.gold;
+    ctx.fillText('体面翻译器', 0, -18);
+    ctx.font = `600 21px ${FONT}`;
+    ctx.fillStyle = PAL.white;
+    ctx.fillText('降低内疚感', 0, 24);
+    ctx.restore();
+
+    // 节点3：滚动输出的社会体面理由
+    ctx.save();
+    rRect(ctx, rightX - 165, cy - 135, 330, 270, 24);
+    ctx.fillStyle = 'rgba(56,189,248,0.12)';
+    ctx.strokeStyle = PAL.cyan;
+    ctx.lineWidth = 3;
+    ctx.fill(); ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.font = `800 30px ${FONT}`;
+    ctx.fillStyle = PAL.cyan;
+    ctx.fillText('输出“标准理由”', rightX, cy - 82);
+
+    ctx.beginPath();
+    ctx.rect(rightX - 150, cy - 45, 300, 150);
+    ctx.clip();
+    const scrollIdx = localT * 1.45;
+    for (let k = -1; k <= 2; k++) {
+      const idx = ((Math.floor(scrollIdx) + k) % EXCUSES.length + EXCUSES.length) % EXCUSES.length;
+      const frac = scrollIdx - Math.floor(scrollIdx);
+      const yy = cy + 25 + (k - frac) * 52;
+      const distAlpha = 1 - Math.min(1, Math.abs(yy - (cy + 25)) / 78);
+      ctx.globalAlpha = distAlpha;
+      ctx.font = `800 32px ${FONT}`;
+      ctx.fillStyle = PAL.white;
+      ctx.fillText(`“${EXCUSES[idx]}”`, rightX, yy);
+    }
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // Scene 6 (37.0 - 47.0s): 沉没成本与自证黑洞
+  function renderScene6(t, localT, dur) {
+    applyCamera({
+      x: Math.cos(localT * 0.7) * 14,
+      y: Math.sin(localT * 0.5) * 10,
+      zoom: 1.0 + easeOutCubic(localT / dur) * 0.08,
+      rot: 0,
+    });
+
+    const bx = 560, by = 480;
+    // 旋涡引力黑洞
+    ctx.save();
+    ctx.translate(bx, by);
+    for (let i = 0; i < 6; i++) {
+      ctx.save();
+      ctx.rotate(-t * (0.6 + i * 0.25));
+      ctx.strokeStyle = i % 2 === 0 ? PAL.rose : PAL.gold;
+      ctx.globalAlpha = 0.48 - i * 0.06;
+      ctx.lineWidth = 3;
+      ctx.setLineDash([45 + i * 20, 22]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 75 + i * 44, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    const bhG = ctx.createRadialGradient(0, 0, 10, 0, 0, 88);
+    bhG.addColorStop(0, '#000000');
+    bhG.addColorStop(0.75, '#190512');
+    bhG.addColorStop(1, PAL.rose);
+    ctx.fillStyle = bhG;
+    ctx.beginPath(); ctx.arc(0, 0, 88, 0, Math.PI * 2); ctx.fill();
+
+    // 不断被吸入的黄金粒子（沉没成本）
+    ctx.globalCompositeOperation = 'lighter';
+    for (let p = 0; p < 36; p++) {
+      const life = ((t * 0.45 + p / 36) % 1);
+      const r = lerp(330, 35, life * life);
+      const ang = p * 0.7 + life * 6.5;
+      const px = Math.cos(ang) * r;
+      const py = Math.sin(ang) * r;
+      ctx.fillStyle = `rgba(255, 209, 102, ${(1 - life).toFixed(2)})`;
+      ctx.beginPath(); ctx.arc(px, py, 4.5 * (1 - life * 0.6), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `900 30px ${FONT}`;
+    ctx.fillStyle = PAL.white;
+    ctx.fillText('自证黑洞', 0, 0);
+    ctx.restore();
+
+    // 右侧动态指数曲线图：追问越深，价值越低
+    const gx = 1020, gy = 690, gw = 680, gh = 380;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy - gh); ctx.lineTo(gx, gy); ctx.lineTo(gx + gw, gy);
+    ctx.stroke();
+
+    const drawProg = easeOutCubic(clamp01((localT - 0.5) / 3.5));
+    // 玫瑰红上升线：自我怀疑与追问成本
+    ctx.strokeStyle = PAL.rose;
+    ctx.shadowBlur = 16; ctx.shadowColor = PAL.rose;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    for (let i = 0; i <= 60 * drawProg; i++) {
+      const u = i / 60;
+      const px = gx + u * gw;
+      const py = gy - Math.pow(u, 1.8) * (gh - 40);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // 冰蓝下降线：挽回概率
+    ctx.strokeStyle = PAL.cyan;
+    ctx.shadowColor = PAL.cyan;
+    ctx.beginPath();
+    for (let i = 0; i <= 60 * drawProg; i++) {
+      const u = i / 60;
+      const px = gx + u * gw;
+      const py = gy - Math.exp(-u * 3.4) * (gh - 50);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.font = `700 26px ${FONT}`;
+    ctx.fillStyle = PAL.rose;
+    ctx.fillText('↑ 执念追问 & 自我怀疑', gx + 20, gy - gh + 20);
+    ctx.fillStyle = PAL.cyan;
+    ctx.fillText('↓ 真实挽回概率', gx + 420, gy - 45);
+    ctx.restore();
+
+    drawClipRevealText('“只要你告诉我错在哪，我就能改” —— 最危险的幻觉', W / 2, 165, (localT - 0.3) / 0.7, {
+      font: `800 46px ${FONT}`, color: PAL.gold, glow: 14,
+    });
+    ctx.restore();
+  }
+
+  // Scene 7 (47.0 - 57.5s): 核心反转 — 棱镜折射 & 「感受即主权」印章砸落
+  function renderScene7(t, localT, dur) {
+    const stampAt = 2.6;
+    const sinceStamp = localT - stampAt;
+    const shake = sinceStamp > 0 ? Math.exp(-sinceStamp * 6) * 22 : 0;
+    applyCamera({
+      x: 0, y: 0,
+      zoom: sinceStamp > 0 ? 1 + Math.exp(-sinceStamp * 5) * 0.08 : lerp(0.95, 1.04, localT / stampAt),
+      shakeX: Math.sin(t * 90) * shake,
+      shakeY: Math.cos(t * 105) * shake,
+    });
+
+    // 2.5D 旋转棱镜光束
+    ctx.save();
+    ctx.translate(W / 2, 420);
+    ctx.globalCompositeOperation = 'lighter';
+    // 左侧入射白光
+    const beamP = easeOutExpo(localT / 1.2);
+    const bGrad = ctx.createLinearGradient(-850, 0, 0, 0);
+    bGrad.addColorStop(0, 'rgba(255,255,255,0)');
+    bGrad.addColorStop(1, 'rgba(255,255,255,0.95)');
+    ctx.strokeStyle = bGrad;
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(-850, 60);
+    ctx.lineTo(lerp(-850, -70, beamP), lerp(60, 0, beamP));
+    ctx.stroke();
+
+    // 右侧光谱色散
+    if (localT > 0.8) {
+      const sp = easeOutExpo((localT - 0.8) / 1.0);
+      const cols = [PAL.rose, PAL.gold, PAL.mint, PAL.cyan];
+      cols.forEach((c, idx) => {
+        ctx.strokeStyle = c;
+        ctx.lineWidth = 6;
+        ctx.globalAlpha = 0.75 * sp;
+        ctx.beginPath();
+        ctx.moveTo(65, 0);
+        ctx.lineTo(65 + 780 * sp, (idx - 1.5) * 75 * sp);
+        ctx.stroke();
+      });
+    }
+
+    // 棱镜三角体
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.rotate(Math.sin(t * 0.8) * 0.05);
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+    ctx.strokeStyle = PAL.white;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, -125);
+    ctx.lineTo(130, 105);
+    ctx.lineTo(-130, 105);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    drawClipRevealText('核心答案：不需要', W / 2, 200, (localT - 0.35) / 0.55, {
+      font: `900 74px ${FONT}`, color: PAL.cyan, glow: 22,
+    });
+
+    // 2.6s 印章重击砸落：「不想继续了」= 100% 充足理由
+    if (sinceStamp > 0) {
+      const p = clamp01(sinceStamp / 0.28);
+      const sc = lerp(2.5, 1.0, easeOutBack(p));
+      ctx.save();
+      ctx.translate(W / 2, 560);
+      ctx.scale(sc, sc);
+      ctx.rotate(-0.04);
+      ctx.globalAlpha = clamp01(p * 1.5);
+
+      rRect(ctx, -430, -90, 860, 180, 22);
+      ctx.fillStyle = 'rgba(7, 6, 14, 0.88)';
+      ctx.strokeStyle = PAL.gold;
+      ctx.lineWidth = 6;
+      ctx.shadowBlur = 35;
+      ctx.shadowColor = PAL.gold;
+      ctx.fill(); ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `900 60px ${FONT}`;
+      ctx.fillStyle = PAL.gold;
+      ctx.fillText('“不想爱了”本身，就是最高主权', 0, 0);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  // Scene 8 (57.5 - 68.5s): 强求理由的代价 — 张力撕裂与双屏对比
+  function renderScene8(t, localT, dur) {
+    applyCamera({ x: 0, y: 0, zoom: 1.0 + Math.sin(localT * 0.6) * 0.015, rot: 0 });
+
+    const snapT = 4.2;
+    const isSnapped = localT >= snapT;
+    const cx = W / 2, cy = 340;
+    const pull = isSnapped ? 390 : lerp(120, 340, easeOutCubic(localT / snapT));
+
+    // 两颗光球之间的橡皮筋/闪电撕裂
+    ctx.save();
+    if (!isSnapped) {
+      const tension = localT / snapT;
+      ctx.strokeStyle = tension > 0.7 ? PAL.rose : PAL.gold;
+      ctx.lineWidth = lerp(8, 2.5, tension);
+      ctx.shadowBlur = 20; ctx.shadowColor = ctx.strokeStyle;
+      ctx.beginPath();
+      for (let i = 0; i <= 24; i++) {
+        const u = i / 24;
+        const xx = lerp(cx - pull, cx + pull, u);
+        const jitter = tension > 0.55 ? Math.sin(t * 75 + i * 3) * tension * 14 : 0;
+        const yy = cy + jitter;
+        if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      }
+      ctx.stroke();
+    } else {
+      const age = localT - snapT;
+      const fade = Math.exp(-age * 2.5);
+      if (fade > 0.02) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = PAL.rose;
+        ctx.globalAlpha = fade;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(cx - pull, cy);
+        ctx.lineTo(cx - 120 - age * 140, cy - 40 - age * 60);
+        ctx.moveTo(cx + pull, cy);
+        ctx.lineTo(cx + 120 + age * 140, cy + 45 + age * 55);
+        ctx.stroke();
+      }
+    }
+
+    // 左右双球
+    [cx - pull, cx + pull].forEach((px, idx) => {
+      const col = idx === 0 ? PAL.cyan : PAL.rose;
+      const g = ctx.createRadialGradient(px, cy, 4, px, cy, 78);
+      g.addColorStop(0, '#fff');
+      g.addColorStop(0.35, col);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(px, cy, 78, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
+
+    // 下方对比卡片：强行盘问 vs 克制留白
+    const cards = [
+      {
+        x: 520, title: '逼问“真正理由”', color: PAL.rose,
+        lines: ['逼对方说出残忍真相', '“其实我早就觉得你很烦”', '体面碎裂 · 否定过去所有美好'],
+        t0: 1.2,
+      },
+      {
+        x: 1400, title: '允许没有“满分答案”', color: PAL.mint,
+        lines: ['接受“不合适”就是终点', '把最后的善意留在回忆里', '留住自尊 · 更早停止内耗'],
+        t0: 2.0,
+      }
+    ];
+    cards.forEach(c => {
+      const p = easeOutBack((localT - c.t0) / 0.65);
+      if (p <= 0) return;
+      ctx.save();
+      ctx.translate(c.x, 635);
+      ctx.scale(p, p);
+      rRect(ctx, -340, -145, 680, 290, 22);
+      ctx.fillStyle = 'rgba(255,255,255,0.04)';
+      ctx.strokeStyle = c.color;
+      ctx.lineWidth = 3;
+      ctx.fill(); ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.font = `900 36px ${FONT}`;
+      ctx.fillStyle = c.color;
+      ctx.fillText(c.title, 0, -78);
+
+      ctx.font = `600 26px ${FONT}`;
+      ctx.fillStyle = PAL.white;
+      c.lines.forEach((ln, i) => ctx.fillText(ln, 0, -10 + i * 52));
+      ctx.restore();
+    });
+
+    ctx.restore();
+  }
+
+  // Scene 9 (68.5 - 81.0s): 情绪止损三步协议（粒子从外部轨道回流核心）
+  function renderScene9(t, localT, dur) {
+    applyCamera({ x: 0, y: 0, zoom: lerp(0.96, 1.03, localT / dur), rot: 0 });
+
+    drawClipRevealText('如何从“没有理由的分手”里走出来？', W / 2, 145, (localT - 0.2) / 0.65, {
+      font: `900 56px ${FONT}`, color: PAL.mint, glow: 20,
+    });
+
+    // 底部/中轴能量回流核心球
+    const coreX = W / 2, coreY = 735;
+    const convergeP = smoothstep(0.5, 9.5, localT);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const coreR = lerp(45, 115, convergeP) + Math.sin(t * 3.5) * 6;
+    const cg = ctx.createRadialGradient(coreX, coreY, 6, coreX, coreY, coreR * 1.8);
+    cg.addColorStop(0, '#fff');
+    cg.addColorStop(0.35, PAL.gold);
+    cg.addColorStop(0.7, PAL.mint);
+    cg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = cg;
+    ctx.beginPath(); ctx.arc(coreX, coreY, coreR * 1.8, 0, Math.PI * 2); ctx.fill();
+
+    // 48颗散落能量点回流至自我核心
+    for (let i = 0; i < 48; i++) {
+      const baseAng = (i / 48) * Math.PI * 2 + t * 0.4;
+      const dist = lerp(740, 28, ((convergeP + i * 0.013) % 1));
+      const px = coreX + Math.cos(baseAng) * dist;
+      const py = coreY + Math.sin(baseAng) * dist * 0.42;
+      ctx.fillStyle = i % 2 === 0 ? PAL.gold : PAL.mint;
+      ctx.beginPath(); ctx.arc(px, py, 3.8, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // 三张悬浮协议卡依次弹出
+    const steps = [
+      { num: '01', title: '停止病理化自查', desc: '不被爱 ≠ 你不够好\n只是双方需求曲线不再重合', t0: 1.0, col: PAL.cyan },
+      { num: '02', title: '把“无解”当成答案', desc: '接收信号本身就是结果\n无需裁判书也能开启下一章', t0: 3.4, col: PAL.gold },
+      { num: '03', title: '收回情绪锚点', desc: '把研究TA的时间与温柔\n100% 投资回自己的宇宙', t0: 5.8, col: PAL.mint },
+    ];
+    steps.forEach((st, idx) => {
+      const x = 390 + idx * 570, y = 415;
+      const p = easeOutBack((localT - st.t0) / 0.65);
+      if (p <= 0) return;
+      ctx.save();
+      ctx.translate(x, y + (1 - clamp01(p)) * 40);
+      ctx.scale(p, p);
+      rRect(ctx, -245, -155, 490, 310, 22);
+      ctx.fillStyle = 'rgba(14, 22, 36, 0.85)';
+      ctx.strokeStyle = st.col;
+      ctx.lineWidth = 3;
+      ctx.fill(); ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.font = `900 44px ${FONT}`;
+      ctx.fillStyle = st.col;
+      ctx.fillText(st.num, -205, -88);
+
+      ctx.font = `800 34px ${FONT}`;
+      ctx.fillStyle = PAL.white;
+      ctx.fillText(st.title, -205, -24);
+
+      ctx.font = `600 24px ${FONT}`;
+      ctx.fillStyle = '#CBD5E1';
+      const lines = st.desc.split('\n');
+      lines.forEach((ln, li) => ctx.fillText(ln, -205, 42 + li * 42));
+      ctx.restore();
+    });
+
+    ctx.restore();
+  }
+
+  // Scene 10 (81.0 - 90.0s): 星海金句收尾 + 互动提问
+  function renderScene10(t, localT, dur) {
+    applyCamera({
+      x: 0, y: 0,
+      zoom: lerp(1.06, 0.98, easeOutCubic(localT / dur)),
+      rot: 0,
+    });
+
+    // 极光波浪带
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let layer = 0; layer < 3; layer++) {
+      const grad = ctx.createLinearGradient(0, 260, W, 680);
+      grad.addColorStop(0, 'rgba(56,189,248,0)');
+      grad.addColorStop(0.5, layer === 0 ? 'rgba(255,209,102,0.16)' : 'rgba(255,59,107,0.12)');
+      grad.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 90 - layer * 22;
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 40) {
+        const y = 450 + Math.sin(x * 0.004 + t * 0.8 + layer) * 85;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    drawKineticChars('爱的时候不需要理由', W / 2, 345, localT, 0.35, 0.07, {
+      font: `900 84px ${FONT}`,
+      color: PAL.white,
+      glowColor: PAL.cyan,
+      tracking: 8,
+    });
+    drawKineticChars('离开的时候，也一样。', W / 2, 470, localT, 1.85, 0.075, {
+      font: `900 88px ${FONT}`,
+      color: PAL.gold,
+      glowColor: PAL.gold,
+      tracking: 8,
+    });
+
+    // 互动话题胶囊
+    const pillP = easeOutBack((localT - 3.6) / 0.65);
+    if (pillP > 0) {
+      ctx.save();
+      ctx.translate(W / 2, 645);
+      ctx.scale(pillP, pillP);
+      rRect(ctx, -490, -44, 980, 88, 44);
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.strokeStyle = 'rgba(255,209,102,0.55)';
+      ctx.lineWidth = 2.5;
+      ctx.fill(); ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `700 28px ${FONT}`;
+      ctx.fillStyle = PAL.white;
+      ctx.fillText('💬 评论区聊聊：你曾听过最无力的“分手理由”是什么？', 0, 0);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  const RENDERERS = [
+    renderScene1, renderScene2, renderScene3, renderScene4, renderScene5,
+    renderScene6, renderScene7, renderScene8, renderScene9, renderScene10,
+  ];
+
+  // ---------------- 全局 HUD、0.9s Tagline 字幕与转场闪烁 ----------------
+  function drawGlobalHUD(t, scene, localT, dur) {
+    // 顶部章节指示器与细进度条
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.fillRect(0, 0, W, 5);
+    const barG = ctx.createLinearGradient(0, 0, W * (t / DURATION), 0);
+    barG.addColorStop(0, PAL.rose);
+    barG.addColorStop(0.5, PAL.cyan);
+    barG.addColorStop(1, PAL.gold);
+    ctx.fillStyle = barG;
+    ctx.fillRect(0, 0, W * (t / DURATION), 5);
+
+    rRect(ctx, 64, 42, 238, 44, 22);
+    ctx.fillStyle = 'rgba(15, 12, 30, 0.72)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = 1.5;
+    ctx.fill(); ctx.stroke();
+    ctx.font = `700 19px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = PAL.gold;
+    ctx.fillText(scene.tag, 183, 64);
+    ctx.restore();
+
+    // 底部 Tagline：严格在每个分镜第 0.9s 弹出
+    const tagT = localT - 0.9;
+    if (tagT > 0) {
+      const inP = easeOutExpo(tagT / 0.55);
+      const outP = localT > dur - 0.35 ? 1 - clamp01((localT - (dur - 0.35)) / 0.35) : 1;
+      const alpha = inP * outP;
+      const slideY = (1 - inP) * 28;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = `700 34px ${FONT}`;
+      const fullW = ctx.measureText(scene.tagline).width + 92;
+      const bx = W / 2 - fullW / 2;
+      const by = 925 + slideY;
+
+      rRect(ctx, bx, by, fullW, 68, 34);
+      ctx.fillStyle = 'rgba(9, 8, 20, 0.84)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+      ctx.lineWidth = 1.8;
+      ctx.fill(); ctx.stroke();
+
+      // 高亮关键词染色分段绘制
+      const hlIdx = scene.tagline.indexOf(scene.hl);
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      const ty = by + 34;
+      let curX = bx + 46;
+      if (hlIdx >= 0) {
+        const p1 = scene.tagline.slice(0, hlIdx);
+        const p2 = scene.hl;
+        const p3 = scene.tagline.slice(hlIdx + p2.length);
+        ctx.fillStyle = PAL.white;
+        ctx.fillText(p1, curX, ty);
+        curX += ctx.measureText(p1).width;
+        ctx.fillStyle = PAL.gold;
+        ctx.fillText(p2, curX, ty);
+        curX += ctx.measureText(p2).width;
+        ctx.fillStyle = PAL.white;
+        ctx.fillText(p3, curX, ty);
+      } else {
+        ctx.fillStyle = PAL.white;
+        ctx.fillText(scene.tagline, curX, ty);
+      }
+      ctx.restore();
+    }
+
+    // 分镜切换瞬间的电影感暗角扫光
+    if (localT < 0.25 && scene.id > 1) {
+      const f = (1 - localT / 0.25) * 0.25;
+      ctx.fillStyle = `rgba(255, 255, 255, ${f.toFixed(3)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // 电影级四边暗角 Vignette
+    const vig = ctx.createRadialGradient(W / 2, H / 2, W * 0.35, W / 2, H / 2, W * 0.68);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(3,2,8,0.62)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function renderFrame(t) {
+    t = Math.max(0, Math.min(DURATION, t));
+    let sceneIdx = SCENES.length - 1;
+    for (let i = 0; i < SCENES.length; i++) {
+      if (t >= SCENES[i].start && t < SCENES[i].end) {
+        sceneIdx = i;
+        break;
+      }
+    }
+    const sc = SCENES[sceneIdx];
+    const localT = t - sc.start;
+    const dur = sc.end - sc.start;
+
+    drawBackdrop(t, sceneIdx);
+    RENDERERS[sceneIdx](t, localT, dur);
+    drawGlobalHUD(t, sc, localT, dur);
+  }
+
+  // ---------------- 确定性双声道原声合成（预览 & MP4 导出完全一致） ----------------
+  let cachedAudio = null;
+  function generateTrackPCM(sr = 44100) {
+    if (cachedAudio && cachedAudio.sampleRate === sr) return cachedAudio;
+
+    const totalSamples = Math.floor(DURATION * sr);
+    const left = new Float32Array(totalSamples);
+    const right = new Float32Array(totalSamples);
+    const aRng = createRNG(9001);
+
+    // 预生成确定性白噪表（用于转场 Whoosh 与冲击质感）
+    const noiseLen = sr * 2;
+    const noiseTab = new Float32Array(noiseLen);
+    for (let i = 0; i < noiseLen; i++) noiseTab[i] = aRng() * 2 - 1;
+
+    // 1. 情绪氛围立体声和弦 Pad（Am9 -> Fmaj7 -> Dm9 -> Em7，结尾转暖大调 Cmaj9）
+    const chordsDark = [
+      [220.0, 261.63, 329.63, 493.88],
+      [174.61, 220.0, 261.63, 329.63],
+      [146.83, 220.0, 261.63, 349.23],
+      [164.81, 246.94, 293.66, 392.00],
+    ];
+    const chordsWarm = [
+      [261.63, 329.63, 392.00, 493.88],
+      [220.00, 261.63, 329.63, 392.00],
+    ];
+
+    const barSec = 3.0;
+    const numBars = Math.floor(DURATION / barSec);
+    for (let b = 0; b < numBars; b++) {
+      const t0 = b * barSec;
+      const s0 = Math.floor(t0 * sr);
+      const s1 = Math.min(totalSamples, Math.floor((t0 + barSec) * sr));
+      const ch = t0 >= 68.5 ? chordsWarm[b % chordsWarm.length] : chordsDark[b % chordsDark.length];
+
+      for (let i = s0; i < s1; i++) {
+        const lt = (i - s0) / sr;
+        const env = Math.min(1, lt / 0.45) * Math.min(1, (barSec - lt) / 0.35 + 0.15);
+        let lSum = 0, rSum = 0;
+        for (let n = 0; n < ch.length; n++) {
+          const f = ch[n];
+          lSum += Math.sin(2 * Math.PI * (f * 0.998) * lt) * 0.045;
+          rSum += Math.sin(2 * Math.PI * (f * 1.002) * lt) * 0.045;
+        }
+        // 在 16.82 ~ 17.0s 留出短暂断气静默，放大爆发反差
+        const globalT = i / sr;
+        const breathMute = (globalT >= 16.82 && globalT < 17.0) ? 0.08 : 1.0;
+        left[i] += lSum * env * breathMute;
+        right[i] += rSum * env * breathMute;
+      }
+    }
+
+    // 2. 深沉心跳脉冲（每拍低频 Sub）
+    for (let beat = 0; beat < DURATION * 1.25; beat++) {
+      const bt = beat * 0.8;
+      if (bt >= 16.7 && bt < 17.0) continue;
+      if (bt >= 84.0) continue;
+      const s0 = Math.floor(bt * sr);
+      const s1 = Math.min(totalSamples, s0 + Math.floor(0.28 * sr));
+      for (let i = s0; i < s1; i++) {
+        const lt = (i - s0) / sr;
+        const pulse = Math.sin(2 * Math.PI * (58 * Math.exp(-lt * 5) + 34) * lt) * Math.exp(-lt * 11) * 0.22;
+        left[i] += pulse;
+        right[i] += pulse;
+      }
+    }
+
+    // 3. 分镜转场气浪 Whoosh
+    for (const sc of SCENES) {
+      if (sc.start <= 0.1) continue;
+      const s0 = Math.max(0, Math.floor((sc.start - 0.28) * sr));
+      const s1 = Math.min(totalSamples, Math.floor((sc.start + 0.32) * sr));
+      let lp = 0;
+      for (let i = s0; i < s1; i++) {
+        const u = (i - s0) / (s1 - s0);
+        const env = Math.sin(u * Math.PI) * 0.11;
+        const raw = noiseTab[i % noiseLen];
+        lp = lp * 0.88 + raw * 0.12;
+        left[i] += lp * env * (0.7 + 0.3 * Math.sin(u * 6));
+        right[i] += lp * env * (0.7 + 0.3 * Math.cos(u * 6));
+      }
+    }
+
+    // 4. 12.0s - 17.0s 蓄力上升扫频 Riser
+    {
+      const s0 = Math.floor(12.0 * sr);
+      const s1 = Math.floor(16.88 * sr);
+      let ph = 0;
+      for (let i = s0; i < s1; i++) {
+        const u = (i - s0) / (s1 - s0);
+        const freq = 110 * Math.pow(6, u);
+        ph += 2 * Math.PI * freq / sr;
+        const env = Math.pow(u, 1.8) * 0.18;
+        left[i] += Math.sin(ph) * env;
+        right[i] += Math.sin(ph * 1.004) * env;
+      }
+    }
+
+    // 5. t = 17.0s 核心锚词重拍爆发（808 Sub Drop + 晶体碎裂钟鸣）
+    {
+      const b0 = Math.floor(17.0 * sr);
+      const b1 = Math.min(totalSamples, b0 + Math.floor(1.8 * sr));
+      let ph = 0;
+      for (let i = b0; i < b1; i++) {
+        const lt = (i - b0) / sr;
+        const f = 148 * Math.exp(-lt * 3.1) + 36;
+        ph += 2 * Math.PI * f / sr;
+        const drop = Math.sin(ph) * Math.exp(-lt * 2.4) * 0.55;
+        const chimeL = (Math.sin(2 * Math.PI * 587.33 * lt) + 0.5 * Math.sin(2 * Math.PI * 880 * lt)) * Math.exp(-lt * 3.5) * 0.18;
+        const chimeR = (Math.sin(2 * Math.PI * 590.0 * lt) + 0.5 * Math.sin(2 * Math.PI * 1174.66 * lt)) * Math.exp(-lt * 3.5) * 0.16;
+        const impactNoise = noiseTab[i % noiseLen] * Math.exp(-lt * 18) * 0.25;
+        left[i] += drop + chimeL + impactNoise;
+        right[i] += drop + chimeR - impactNoise * 0.6;
+      }
+    }
+
+    // 6. 第 7 幕 49.6s 印章重击 + 结尾 68.5s 温暖钟琴琶音
+    {
+      const st0 = Math.floor(49.6 * sr);
+      const st1 = Math.min(totalSamples, st0 + Math.floor(0.65 * sr));
+      let ph = 0;
+      for (let i = st0; i < st1; i++) {
+        const lt = (i - st0) / sr;
+        ph += 2 * Math.PI * (120 * Math.exp(-lt * 6) + 42) / sr;
+        const hit = Math.sin(ph) * Math.exp(-lt * 5.5) * 0.42;
+        left[i] += hit;
+        right[i] += hit;
+      }
+
+      const arpNotes = [523.25, 659.25, 783.99, 987.77, 1046.5];
+      for (let k = 0; k < 14; k++) {
+        const nt = 69.0 + k * 1.4;
+        if (nt >= DURATION - 1) break;
+        const n0 = Math.floor(nt * sr);
+        const n1 = Math.min(totalSamples, n0 + Math.floor(1.8 * sr));
+        const freq = arpNotes[k % arpNotes.length];
+        for (let i = n0; i < n1; i++) {
+          const lt = (i - n0) / sr;
+          const bell = Math.sin(2 * Math.PI * freq * lt) * Math.exp(-lt * 2.4) * 0.085;
+          left[i] += bell * (k % 2 === 0 ? 0.9 : 0.55);
+          right[i] += bell * (k % 2 === 0 ? 0.55 : 0.9);
+        }
+      }
+    }
+
+    // 限幅防削波 + 末尾 3 秒平滑淡出
+    const fadeSamples = Math.min(totalSamples, 3 * sr);
+    for (let i = 0; i < totalSamples; i++) {
+      let fade = 1;
+      if (i >= totalSamples - fadeSamples) {
+        fade = (totalSamples - i) / fadeSamples;
+      }
+      left[i] = Math.tanh(left[i] * fade);
+      right[i] = Math.tanh(right[i] * fade);
+    }
+
+    cachedAudio = { sampleRate: sr, numberOfChannels: 2, channels: [left, right] };
+    return cachedAudio;
+  }
+
+  // ---------------- 播放控制与导出接口 ----------------
+  let currentTime = 0;
+  let isPlaying = false;
+  let exportMode = false;
+  let rafId = 0;
+  let lastWall = 0;
+
+  let audioCtx = null;
+  let audioSource = null;
+
+  function stopAudio() {
+    if (audioSource) {
+      try { audioSource.stop(); } catch (_) {}
+      audioSource.disconnect();
+      audioSource = null;
+    }
+  }
+
+  function startAudioAt(t) {
+    if (exportMode) return;
+    stopAudio();
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    const pcm = generateTrackPCM(audioCtx.sampleRate);
+    const buf = audioCtx.createBuffer(2, pcm.channels[0].length, pcm.sampleRate);
+    buf.copyToChannel(pcm.channels[0], 0);
+    buf.copyToChannel(pcm.channels[1], 1);
+
+    audioSource = audioCtx.createBufferSource();
+    audioSource.buffer = buf;
+    audioSource.connect(audioCtx.destination);
+    audioSource.start(0, Math.max(0, Math.min(DURATION - 0.05, t)));
+  }
+
+  function syncUI() {
+    seekBar.value = currentTime.toFixed(2);
+    timeLabel.textContent = `${currentTime.toFixed(1).padStart(4, '0')} / ${DURATION.toFixed(1)}s`;
+    playPauseBtn.textContent = isPlaying ? '暂停' : '播放';
+  }
+
+  function tick(now) {
+    if (!isPlaying || exportMode) return;
+    const dt = Math.min(0.1, (now - lastWall) / 1000);
+    lastWall = now;
+    currentTime += dt;
+    if (currentTime >= DURATION) {
+      currentTime = DURATION;
+      isPlaying = false;
+      stopAudio();
+    }
+    renderFrame(currentTime);
+    syncUI();
+    if (isPlaying) rafId = requestAnimationFrame(tick);
+  }
+
+  function play() {
+    if (exportMode) return;
+    if (currentTime >= DURATION) currentTime = 0;
+    isPlaying = true;
+    overlay.classList.add('hidden');
+    startAudioAt(currentTime);
+    lastWall = performance.now();
+    syncUI();
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function pause() {
+    isPlaying = false;
+    cancelAnimationFrame(rafId);
+    stopAudio();
+    syncUI();
+  }
+
+  playStartBtn.addEventListener('click', play);
+  playPauseBtn.addEventListener('click', () => (isPlaying ? pause() : play()));
+  seekBar.addEventListener('input', () => {
+    const t = parseFloat(seekBar.value);
+    currentTime = t;
+    renderFrame(t);
+    syncUI();
+    if (isPlaying) startAudioAt(t);
+  });
+
+  // 初始化首帧
+  renderFrame(0);
+  syncUI();
+
+  // 暴露给导出工具的标准接口
+  window.__duration = DURATION;
+  window.__climaxAt = CLIMAX_T;
+  window.__getCanvas = () => canvas;
+  window.__setExportMode = (flag) => {
+    exportMode = !!flag;
+    if (exportMode) pause();
+  };
+  window.__seekTo = (t) => {
+    if (isPlaying) pause();
+    currentTime = Math.max(0, Math.min(DURATION, Number(t) || 0));
+    renderFrame(currentTime);
+    syncUI();
+  };
+  window.__renderAudio = (sr = 44100) => generateTrackPCM(sr);
+})();
+</script>
+</body>
+</html>
