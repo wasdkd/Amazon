@@ -365,6 +365,12 @@
     font-size: 22px; font-weight: 900; color: var(--accent); pointer-events: none; text-align: center; padding: 20px;
   }
   #dropOverlayTip.show { display: flex; }
+
+  /* 隐藏图片/视频上的编号角标与标题文字 */
+  body.hide-card-text .card-badge,
+  body.hide-card-text .card-title {
+    display: none !important;
+  }
 </style>
 </head>
 <body class="fit-contain">
@@ -409,6 +415,7 @@
       <button class="hud-btn primary" id="motionBtn">▶ 旋转中</button>
       <button class="hud-btn" id="muteAllBtn">🔇 静音</button>
       <button class="hud-btn" id="fitModeBtn">🖼 原图不裁剪</button>
+      <button class="hud-btn" id="textToggleBtn">🏷 文字: 显示</button>
       <button class="hud-btn" id="resetLensBtn">🎯 复位</button>
       <button class="hud-btn" id="mobileToggleDock">⚙ 调层数/参数</button>
     </div>
@@ -1077,6 +1084,13 @@
     document.body.classList.toggle('fit-contain', !state.fitCover);
     e.target.textContent = state.fitCover ? '📐 满框铺满' : '🖼 原图不裁剪';
     cardNodes.forEach(n => n.applySize(n.item.aspect));
+  });
+  let hideCardText = false;
+  document.getElementById('textToggleBtn').addEventListener('click', e => {
+    hideCardText = !hideCardText;
+    document.body.classList.toggle('hide-card-text', hideCardText);
+    e.target.textContent = hideCardText ? '🚫 文字: 已隐藏' : '🏷 文字: 显示';
+    e.target.classList.toggle('primary', hideCardText);
   });
 
   document.getElementById('resetLensBtn').addEventListener('click', () => {
