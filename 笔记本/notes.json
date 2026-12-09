@@ -1,5 +1,5 @@
 {
-  "updatedAt": 1796800364484,
+  "updatedAt": 1796800389323,
   "notes": [
     {
       "id": "mxfsann8v2tmqy",
@@ -7,9 +7,9 @@
       "tags": [],
       "pinned": false,
       "links": [],
-      "content": "<b># 下载 pyinstaller&nbsp;</b><div><blockquote>pip install pyinstaller</blockquote><div><b># 打包图片重新命名.py</b></div><blockquote>pyinstaller -F.\\数据分析_标准色优化_面料更新对接\\图片重命名\\图片重新命名2.py</blockquote><div><br></div><div>#带库打包</div><div>第二步（推荐首选）：核武器 - 纯净虚拟环境打包</div><div>这是成功率最高（超过95%）的方法。它能排除你主环境的所有干扰。</div><div><br></div><div>找一个干净的目录（比如桌面），新建一个文件夹 clean_build。</div><div><br></div><div>在此文件夹打开命令行，创建并激活虚拟环境：</div><div><br></div><div>bash</div><div>python -m venv venv</div><div>venv\\Scripts\\activate</div><div>（看到命令提示符前有 (venv) 就表示成功了）。</div><div><br></div><div>安装最小化依赖：</div><div><br></div><div>bash</div><div>pip install flask flask-cors openai requests pyinstaller</div><div>把你的源代码复制过来：将 server_硅基流动.py 和任何它需要的文件（如 vocab.py）复制到 clean_build 文件夹。</div><div><br></div><div>执行一个简洁但精准的打包命令：</div><div><br></div><div>bash</div><div>pyinstaller -F --clean \"server_硅基流动.py\"</div></div>",
+      "content": "<b># 下载 pyinstaller&nbsp;</b><div><blockquote><b>pip install pyinstaller</b></blockquote><div><b># 打包图片重新命名.py</b></div><blockquote><b>pyinstaller -F.\\数据分析_标准色优化_面料更新对接\\图片重命名\\图片重新命名2.py</b></blockquote><div><br></div><div>#带库打包</div><div>第二步（推荐首选）：核武器 - 纯净虚拟环境打包</div><div>这是成功率最高（超过95%）的方法。它能排除你主环境的所有干扰。</div><div><br></div><div>找一个干净的目录（比如桌面），新建一个文件夹 clean_build。</div><div><br></div><div>在此文件夹打开命令行，创建并激活虚拟环境：</div><div><br></div><div>bash</div><div>python -m venv venv</div><div>venv\\Scripts\\activate</div><div>（看到命令提示符前有 (venv) 就表示成功了）。</div><div><br></div><div>安装最小化依赖：</div><div><br></div><div>bash</div><div>pip install flask flask-cors openai requests pyinstaller</div><div>把你的源代码复制过来：将 server_硅基流动.py 和任何它需要的文件（如 vocab.py）复制到 clean_build 文件夹。</div><div><br></div><div>执行一个简洁但精准的打包命令：</div><div><br></div><div>bash</div><div>pyinstaller -F --clean \"server_硅基流动.py\"</div></div>",
       "createdAt": 1796799946292,
-      "updatedAt": 1796800314790
+      "updatedAt": 1796800389322
     },
     {
       "id": "mxfs4yruryjfwl",
