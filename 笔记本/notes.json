@@ -1,5 +1,5 @@
 {
-  "updatedAt": 1796800347239,
+  "updatedAt": 1796800364484,
   "notes": [
     {
       "id": "mxfsann8v2tmqy",
@@ -27,9 +27,9 @@
       "tags": [],
       "pinned": false,
       "links": [],
-      "content": "<h2><b># 在图片文件夹里面创建 tet 文本文件，输入：</b></h2><h2><b>ren *.png *.jpg&nbsp;</b></h2><h2><b>(根据实际写后缀)<br></b><b># 保持，更改文本文件后缀为&nbsp; .bat<br></b><b># 双击即可</b></h2>",
+      "content": "<h2><span style=\"font-weight: normal;\"># 在图片文件夹里面创建 tet 文本文件，输入：</span></h2><blockquote><b>ren *.png *.jpg&nbsp;</b></blockquote><h2><span style=\"font-weight: normal;\">(根据实际写后缀)<br># 保持，更改文本文件后缀为&nbsp; .bat<br># 双击即可</span></h2>",
       "createdAt": 1796799580348,
-      "updatedAt": 1796799628445
+      "updatedAt": 1796800364484
     },
     {
       "id": "mxfrx4rogvj1z0",
