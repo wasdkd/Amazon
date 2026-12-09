@@ -1,5 +1,5 @@
 {
-  "updatedAt": 1796800314791,
+  "updatedAt": 1796800347239,
   "notes": [
     {
       "id": "mxfsann8v2tmqy",
@@ -17,9 +17,9 @@
       "tags": [],
       "pinned": false,
       "links": [],
-      "content": "# git checkout -b main<div>方法1：命令行批量上传（最推荐）</div><div>bash</div><div># 1. 将所有要上传的文件复制到仓库目录</div><div>cp /path/to/files/*.html .</div><div><br></div><div># 2. 添加所有HTML文件</div><div>git add *.html</div><div><br></div><div># 或添加所有修改过的文件</div><div>git add .</div><div><br></div><div># 3. 提交所有更改</div><div>git commit -m \"批量上传多个HTML文件2\"</div><div><br></div><div># 4. 一次性推送到远程仓库</div><div>git push origin main</div><div><br></div><div><br></div><div># 拉取最新的到本地</div><div>git pull origin main --rebase</div><div>git push origin main</div><div><br></div><div><img src=\"./笔记本/images/img_mxfs75x3ex3ghk.png\" style=\"width: 100%;\" data-gh-path=\"笔记本/images/img_mxfs75x3ex3ghk.png\"><p><br></p><br></div>",
+      "content": "# git checkout -b main<div>方法1：命令行批量上传（最推荐）</div><div>bash</div><div># 1. 将所有要上传的文件复制到仓库目录</div><div>cp /path/to/files/*.html .</div><div><br></div><div># 2. 添加所有HTML文件</div><div>git add *.html</div><div><br></div><div># 或添加所有修改过的文件</div><blockquote>git add .</blockquote><div><br></div><div># 3. 提交所有更改</div><blockquote>git commit -m \"批量上传多个HTML文件2\"</blockquote><div><br></div><div># 4. 一次性推送到远程仓库</div><blockquote>git push origin main</blockquote><div><br></div><div><br></div><div># 拉取最新的到本地</div><blockquote>git pull origin main</blockquote><div>git push origin main</div><div><br></div><div><img src=\"./笔记本/images/img_mxfs75x3ex3ghk.png\" style=\"width: 100%;\" data-gh-path=\"笔记本/images/img_mxfs75x3ex3ghk.png\"><p><br></p><br></div>",
       "createdAt": 1796799680778,
-      "updatedAt": 1796799783351
+      "updatedAt": 1796800347239
     },
     {
       "id": "mxfs2ta4409ntw",
