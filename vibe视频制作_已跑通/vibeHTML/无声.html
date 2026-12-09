@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>被一个人全网拉黑删除、一句话也没有，到底意味着什么？</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #03050b;
+    overflow: hidden;
+    font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", system-ui, -apple-system, sans-serif;
+    color: #e6f1ff;
+    user-select: none;
+  }
+  #stage {
+    position: relative;
+    width: 100vw; height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 50%, #0d1428 0%, #020409 100%);
+  }
+  canvas#mainCanvas {
+    width: min(100vw, 177.7778vh);
+    height: min(100vh, 56.25vw);
+    display: block;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85), 0 0 1px rgba(255, 80, 130, 0.25);
+    background: #04070f;
+  }
+  #startOverlay {
+    position: fixed; inset: 0; z-index: 40;
+    background: radial-gradient(circle at 50% 45%, rgba(16, 18, 38, 0.94), rgba(3, 5, 11, 0.98));
+    backdrop-filter: blur(18px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 22px; text-align: center; padding: 32px;
+    transition: opacity 0.55s ease, visibility 0.55s ease;
+  }
+  #startOverlay.hidden {
+    opacity: 0; visibility: hidden; pointer-events: none;
+  }
+  .badge-pill {
+    font-family: "JetBrains Mono", "SF Mono", Consolas, monospace;
+    font-size: 12px; letter-spacing: 3px; text-transform: uppercase;
+    color: #ff6e9c;
+    border: 1px solid rgba(255, 110, 156, 0.4);
+    background: rgba(255, 110, 156, 0.08);
+    padding: 6px 16px; border-radius: 999px;
+  }
+  .overlay-title {
+    font-size: clamp(24px, 3.5vw, 44px);
+    font-weight: 800; line-height: 1.32; letter-spacing: 1px;
+    background: linear-gradient(120deg, #ffffff 8%, #ff79a4 52%, #68eaff 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    max-width: 880px;
+  }
+  .overlay-sub {
+    font-size: 15px; color: rgba(215, 226, 248, 0.74);
+    max-width: 620px; line-height: 1.65;
+  }
+  #startBtn {
+    margin-top: 8px;
+    padding: 15px 42px;
+    font-size: 16px; font-weight: 700; letter-spacing: 2px;
+    color: #040812;
+    background: linear-gradient(135deg, #ff5e93 0%, #ff9370 42%, #5ef2ff 100%);
+    border: none; border-radius: 999px; cursor: pointer;
+    box-shadow: 0 0 36px rgba(255, 94, 147, 0.45), 0 8px 24px rgba(0, 0, 0, 0.5);
+    transition: filter 0.25s ease, box-shadow 0.25s ease;
+  }
+  #startBtn:hover {
+    filter: brightness(1.12);
+    box-shadow: 0 0 54px rgba(94, 242, 255, 0.65), 0 8px 28px rgba(0, 0, 0, 0.6);
+  }
+  #controls {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+    z-index: 30;
+    width: min(860px, 92vw);
+    display: flex; align-items: center; gap: 14px;
+    padding: 10px 18px;
+    background: rgba(8, 13, 26, 0.8);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 110, 156, 0.24);
+    border-radius: 999px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.62);
+    transition: opacity 0.35s ease, visibility 0.35s ease;
+  }
+  #controls.hidden {
+    opacity: 0; visibility: hidden; pointer-events: none;
+  }
+  .ctrl-btn {
+    background: rgba(94, 231, 255, 0.12);
+    border: 1px solid rgba(94, 231, 255, 0.3);
+    color: #d8f6ff; font-size: 13px; font-weight: 600;
+    padding: 6px 14px; border-radius: 999px; cursor: pointer;
+    white-space: nowrap;
+  }
+  .ctrl-btn:hover { background: rgba(94, 231, 255, 0.24); }
+  #timeLabel {
+    font-family: "JetBrains Mono", "SF Mono", Consolas, monospace;
+    font-size: 12px; color: #9ec5eb; min-width: 106px; text-align: center;
+  }
+  #sceneTag {
+    font-family: "JetBrains Mono", "SF Mono", Consolas, monospace;
+    font-size: 11px; color: #ff77a3; min-width: 58px;
+  }
+  #seekBar {
+    flex: 1; height: 5px; accent-color: #ff6296; cursor: pointer;
+    background: rgba(255, 255, 255, 0.12); border-radius: 4px;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="mainCanvas" width="1920" height="1080"></canvas>
+</div>
+
+<div id="startOverlay">
+  <div class="badge-pill">VIBE 3D MG CINEMA · 16:9 · 90.0S</div>
+  <div class="overlay-title">没有任何告别，被她全网拉黑删除，<br>再也找不到人了……</div>
+  <div class="overlay-sub">一段关于「一夜之间突然彻底失联」的真实情感切面，结合脆性断裂力学、皮质醇熔断与蔡格尼克反刍效应的 3D 光学视听演绎。</div>
+  <button id="startBtn">▶ 开启声画体验</button>
+</div>
+
+<div id="controls">
+  <button id="playPauseBtn" class="ctrl-btn">▶ 播放</button>
+  <span id="sceneTag">SEQ 01</span>
+  <input id="seekBar" type="range" min="0" max="90" step="0.01" value="0">
+  <span id="timeLabel">00:00.0 / 01:30.0</span>
+  <button id="muteBtn" class="ctrl-btn">🔊 原声</button>
+  <button id="replayBtn" class="ctrl-btn">↺ 重播</button>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const W = 1920;
+  const H = 1080;
+  const DURATION = 90.0;
+  const FONT_MAIN = '"PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", system-ui, sans-serif';
+  const FONT_MONO = '"JetBrains Mono", "SF Mono", Consolas, monospace';
+
+  const mainCanvas = document.getElementById('mainCanvas');
+  const ctx = mainCanvas.getContext('2d', { alpha: false });
+  const startOverlay = document.getElementById('startOverlay');
+  const startBtn = document.getElementById('startBtn');
+  const controlsEl = document.getElementById('controls');
+  const playPauseBtn = document.getElementById('playPauseBtn');
+  const seekBar = document.getElementById('seekBar');
+  const timeLabel = document.getElementById('timeLabel');
+  const sceneTag = document.getElementById('sceneTag');
+  const muteBtn = document.getElementById('muteBtn');
+  const replayBtn = document.getElementById('replayBtn');
+
+  // ---------- 1. Deterministic PRNG (No Math.random) ----------
+  function createRNG(seed) {
+    let s = seed >>> 0;
+    return function () {
+      s = (s + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // ---------- 2. Math, Easing & Compatibility Helpers ----------
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const easeInOutCubic = (t) => {
+    const x = clamp(t, 0, 1);
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  };
+  const easeOutBack = (t) => {
+    const x = clamp(t, 0, 1);
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+  };
+
+  function rRect(c, x, y, w, h, r) {
+    const rad = Math.min(r, w * 0.5, h * 0.5);
+    c.beginPath();
+    c.moveTo(x + rad, y);
+    c.lineTo(x + w - rad, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + rad);
+    c.lineTo(x + w, y + h - rad);
+    c.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    c.lineTo(x + rad, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - rad);
+    c.lineTo(x, y + rad);
+    c.quadraticCurveTo(x, y, x + rad, y);
+    c.closePath();
+  }
+
+  // ---------- 3. True 3D Projection Engine ----------
+  function rot3D(p, rx, ry, rz) {
+    let x = p.x, y = p.y, z = p.z;
+    if (rx) {
+      const ca = Math.cos(rx), sa = Math.sin(rx);
+      const ny = y * ca - z * sa;
+      const nz = y * sa + z * ca;
+      y = ny; z = nz;
+    }
+    if (ry) {
+      const cb = Math.cos(ry), sb = Math.sin(ry);
+      const nx = x * cb + z * sb;
+      const nz = -x * sb + z * cb;
+      x = nx; z = nz;
+    }
+    if (rz) {
+      const cc = Math.cos(rz), sc = Math.sin(rz);
+      const nx = x * cc - y * sc;
+      const ny = x * sc + y * cc;
+      x = nx; y = ny;
+    }
+    return { x, y, z };
+  }
+
+  function project3D(x, y, z, fov = 920, dist = 680) {
+    const zCam = z + dist;
+    if (zCam <= 24) return null;
+    const s = fov / zCam;
+    return {
+      x: W * 0.5 + x * s,
+      y: H * 0.5 + y * s,
+      s,
+      z: zCam
+    };
+  }
+
+  // ---------- 4. Three-Layer Optical Neon Bloom ----------
+  function strokeNeonPath(c, pts, color, width, alpha = 1, closed = false) {
+    if (!pts || pts.length < 2) return;
+    c.save();
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    c.globalCompositeOperation = 'lighter';
+
+    const build = () => {
+      c.beginPath();
+      c.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) c.lineTo(pts[i].x, pts[i].y);
+      if (closed) c.closePath();
+    };
+
+    build();
+    c.strokeStyle = color;
+    c.globalAlpha = clamp(0.16 * alpha, 0, 1);
+    c.lineWidth = width * 4.4;
+    c.stroke();
+
+    build();
+    c.globalAlpha = clamp(0.45 * alpha, 0, 1);
+    c.lineWidth = width * 2.0;
+    c.stroke();
+
+    build();
+    c.strokeStyle = '#ffffff';
+    c.globalAlpha = clamp(0.92 * alpha, 0, 1);
+    c.lineWidth = Math.max(1.0, width * 0.62);
+    c.stroke();
+
+    c.restore();
+  }
+
+  function strokeNeonSeg(c, x1, y1, x2, y2, color, width, alpha = 1) {
+    strokeNeonPath(c, [{ x: x1, y: y1 }, { x: x2, y: y2 }], color, width, alpha, false);
+  }
+
+  function strokeNeonCircle(c, x, y, r, color, width, alpha = 1) {
+    if (r <= 0.5) return;
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2);
+    c.strokeStyle = color; c.globalAlpha = 0.15 * alpha; c.lineWidth = width * 4.2; c.stroke();
+
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2);
+    c.globalAlpha = 0.46 * alpha; c.lineWidth = width * 1.9; c.stroke();
+
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2);
+    c.strokeStyle = '#ffffff'; c.globalAlpha = 0.9 * alpha; c.lineWidth = Math.max(1, width * 0.6); c.stroke();
+    c.restore();
+  }
+
+  function drawGlowOrb(c, x, y, r, color, alpha = 1) {
+    if (r <= 0.4 || alpha <= 0.005) return;
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.globalAlpha = clamp(alpha, 0, 1);
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.22, color);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(x, y, r, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+
+  // ---------- 5. Pre-Generated Deterministic Assets ----------
+  const rngStars = createRNG(7701);
+  const STARS = Array.from({ length: 280 }, () => ({
+    x: (rngStars() - 0.5) * 3200,
+    y: (rngStars() - 0.5) * 1900,
+    z: rngStars() * 2400,
+    size: 1.0 + rngStars() * 2.4,
+    hue: rngStars() > 0.65 ? '#ff79a4' : rngStars() > 0.32 ? '#6eeeff' : '#dbe8ff',
+    twinkle: rngStars() * Math.PI * 2
+  }));
+
+  const rngBokeh = createRNG(7702);
+  const BOKEH = Array.from({ length: 22 }, () => ({
+    x: rngBokeh() * W,
+    y: rngBokeh() * H,
+    r: 55 + rngBokeh() * 115,
+    vx: (rngBokeh() - 0.5) * 24,
+    vy: (rngBokeh() - 0.5) * 18,
+    alpha: 0.035 + rngBokeh() * 0.065,
+    color: rngBokeh() > 0.5 ? '#ff558d' : rngBokeh() > 0.22 ? '#54e8ff' : '#ffd27d',
+    phase: rngBokeh() * Math.PI * 2
+  }));
+
+  const rngShards = createRNG(7703);
+  const SUPERNOVA_SHARDS = Array.from({ length: 160 }, () => {
+    const theta = rngShards() * Math.PI * 2;
+    const phi = Math.acos(2 * rngShards() - 1);
+    const speed = 300 + rngShards() * 1080;
+    return {
+      dx: Math.sin(phi) * Math.cos(theta),
+      dy: Math.sin(phi) * Math.sin(theta),
+      dz: Math.cos(phi),
+      speed,
+      size: 6 + rngShards() * 22,
+      rotSpeedX: (rngShards() - 0.5) * 9.5,
+      color: rngShards() > 0.55 ? '#ff3f7f' : rngShards() > 0.22 ? '#5ef2ff' : '#ffd584'
+    };
+  });
+
+  const rngS9 = createRNG(7709);
+  const S9_PARTICLES = Array.from({ length: 160 }, (_, idx) => {
+    const theta = rngS9() * Math.PI * 2;
+    const phi = Math.acos(2 * rngS9() - 1);
+    const rScatter = 360 + rngS9() * 760;
+    const rCore = 115 + (idx % 3) * 18;
+    return {
+      sx: Math.sin(phi) * Math.cos(theta) * rScatter,
+      sy: Math.sin(phi) * Math.sin(theta) * rScatter * 0.72,
+      sz: Math.cos(phi) * rScatter,
+      tx: Math.sin(phi) * Math.cos(theta) * rCore,
+      ty: Math.sin(phi) * Math.sin(theta) * rCore,
+      tz: Math.cos(phi) * rCore,
+      size: 2.2 + rngS9() * 3.8,
+      delay: rngS9() * 0.35,
+      color: rngS9() > 0.62 ? '#ffd479' : rngS9() > 0.28 ? '#5ef2ff' : '#ff80ab'
+    };
+  });
+
+  const rngTerrain = createRNG(7704);
+  const TERRAIN_NOISE = [];
+  for (let i = 0; i < 20 * 16; i++) TERRAIN_NOISE.push((rngTerrain() - 0.5) * 44);
+
+  const rngArc = createRNG(7705);
+  const ARC_SEEDS = Array.from({ length: 48 }, () => rngArc());
+
+  const rngGlitch = createRNG(7706);
+  const GLITCH_BANDS = Array.from({ length: 18 }, () => ({
+    y: rngGlitch() * H,
+    h: 12 + rngGlitch() * 58,
+    dx: (rngGlitch() - 0.5) * 180,
+    color: rngGlitch() > 0.45 ? 'rgba(255, 42, 102, 0.28)' : 'rgba(94, 242, 255, 0.22)'
+  }));
+
+  // ---------- 6. Scene Timeline Metadata ----------
+  const SCENES = [
+    { id: 1, start: 0.0,  end: 6.0,  title: '全网拉黑删除切片', tag: [['全网拉黑删除 · ', 0], ['一句话都没有', 1], [' 彻底失联', 0]] },
+    { id: 2, start: 6.0,  end: 12.0, title: '微裂纹脆性断裂',   tag: [['你以为的突然 · 其实是积攒已久的 ', 0], ['脆性断裂', 1]] },
+    { id: 3, start: 12.0, end: 18.5, title: '17s 超新星清零',   tag: [['零缓冲瞬间切断 · 触发情感 ', 0], ['断崖清零', 1]] },
+    { id: 4, start: 18.5, end: 28.5, title: '皮质醇过载熔断',   tag: [['情绪皮质醇过载 · ', 0], ['神经熔断', 1], [' 关闭一切沟通通道', 0]] },
+    { id: 5, start: 28.5, end: 38.5, title: '蔡格尼克反刍循环', tag: [[ '蔡格尼克效应', 1], [' · 找不到结局的大脑陷入无限反刍', 0]] },
+    { id: 6, start: 38.5, end: 48.5, title: '不对称内心告别',   tag: [['不对称的抽离 · 她在拉黑前早已完成了 ', 0], ['内心告别', 1]] },
+    { id: 7, start: 48.5, end: 58.5, title: '全网零通道隔离',   tag: [['全网 ', 0], ['零通道隔离', 1], [' · 所有的思念都在墙外消散', 0]] },
+    { id: 8, start: 58.5, end: 68.5, title: '切除执念重构闭环', tag: [['放弃虚幻搜寻 · 用理性激光 ', 0], ['重塑自我闭环', 1]] },
+    { id: 9, start: 68.5, end: 81.0, title: '失联后自救三准则', tag: [['收回执念 · ', 0], ['终止反刍', 1], [' · ', 0], ['接纳未完', 1], [' · ', 0], ['停止搜寻', 1]] },
+    { id: 10, start: 81.0, end: 90.0, title: '宽屏极光告别',    tag: [['找不到就别再找了 · 沉默本就是最响亮的告别', 0]] }
+  ];
+
+  function getSceneIndex(t) {
+    for (let i = 0; i < SCENES.length; i++) {
+      if (t >= SCENES[i].start && t < SCENES[i].end) return i;
+    }
+    return SCENES.length - 1;
+  }
+
+  // ---------- 7. Kinetic Typography & Subtitle Engine ----------
+  function drawClipRevealText(c, text, x, y, prog, opts = {}) {
+    const p = easeOutCubic(prog);
+    if (p <= 0.001) return;
+    const font = opts.font || `700 48px ${FONT_MAIN}`;
+    const color = opts.color || '#ffffff';
+    const align = opts.align || 'center';
+    const slideY = (opts.slideY !== undefined ? opts.slideY : 42) * (1 - p);
+    const boxH = opts.boxH || 120;
+
+    c.save();
+    c.font = font;
+    c.textAlign = align;
+    c.textBaseline = 'middle';
+    c.beginPath();
+    c.rect(0, y - boxH * 0.5, W, boxH);
+    c.clip();
+    c.globalAlpha = clamp(p * 1.25, 0, 1) * (opts.alpha ?? 1);
+    if (opts.shadowColor) {
+      c.shadowColor = opts.shadowColor;
+      c.shadowBlur = opts.shadowBlur || 24;
+    }
+    c.fillStyle = color;
+    c.fillText(text, x, y + slideY);
+    c.restore();
+  }
+
+  function drawStaggeredChars(c, text, cx, cy, localT, startT, opts = {}) {
+    const font = opts.font || `800 56px ${FONT_MAIN}`;
+    const color = opts.color || '#ffffff';
+    const step = opts.step || 0.055;
+    const dur = opts.dur || 0.42;
+    const spacing = opts.spacing || 6;
+
+    c.save();
+    c.font = font;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    const chars = Array.from(text);
+    const widths = chars.map((ch) => c.measureText(ch).width + spacing);
+    const totalW = widths.reduce((a, b) => a + b, 0) - spacing;
+    let curX = cx - totalW * 0.5;
+
+    for (let i = 0; i < chars.length; i++) {
+      const chW = widths[i] - spacing;
+      const p = clamp((localT - (startT + i * step)) / dur, 0, 1);
+      if (p > 0.001) {
+        const e = easeOutBack(p);
+        const yOff = (1 - e) * 34;
+        const sc = 0.72 + 0.28 * e;
+        c.save();
+        c.translate(curX + chW * 0.5, cy + yOff);
+        c.scale(sc, sc);
+        c.globalAlpha = clamp(p * 1.6, 0, 1) * (opts.alpha ?? 1);
+        if (opts.glowColor) {
+          c.shadowColor = opts.glowColor;
+          c.shadowBlur = 22;
+        }
+        c.fillStyle = color;
+        c.fillText(chars[i], 0, 0);
+        c.restore();
+      }
+      curX += chW + spacing;
+    }
+    c.restore();
+  }
+
+  function drawChromaticText(c, text, x, y, splitPx, font, mainColor, alpha = 1) {
+    c.save();
+    c.font = font;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    if (Math.abs(splitPx) > 0.5) {
+      c.globalCompositeOperation = 'lighter';
+      c.globalAlpha = 0.78 * alpha;
+      c.fillStyle = '#ff2a6d';
+      c.fillText(text, x - splitPx, y - splitPx * 0.18);
+      c.fillStyle = '#05d9e8';
+      c.fillText(text, x + splitPx, y + splitPx * 0.18);
+    }
+    c.globalCompositeOperation = 'source-over';
+    c.globalAlpha = alpha;
+    c.fillStyle = mainColor;
+    c.fillText(text, x, y);
+    c.restore();
+  }
+
+  function drawSceneTagline(c, localT, sceneDur, segments) {
+    const enterT = 0.9;
+    if (localT < enterT) return;
+    const pIn = easeOutCubic(clamp((localT - enterT) / 0.52, 0, 1));
+    const pOut = clamp((sceneDur - localT) / 0.35, 0, 1);
+    const alpha = pIn * pOut;
+    if (alpha <= 0.01) return;
+
+    const fontNorm = `500 28px ${FONT_MAIN}`;
+    const fontBold = `700 29px ${FONT_MAIN}`;
+
+    c.save();
+    let totalW = 0;
+    const measured = segments.map(([txt, hi]) => {
+      c.font = hi ? fontBold : fontNorm;
+      const w = c.measureText(txt).width;
+      totalW += w;
+      return { txt, hi, w };
+    });
+
+    const boxW = totalW + 76;
+    const boxH = 58;
+    const bx = W * 0.5 - boxW * 0.5;
+    const by = 966;
+    const slideY = (1 - pIn) * 38;
+
+    c.globalAlpha = alpha * 0.88;
+    rRect(c, bx, by + slideY, boxW, boxH, 29);
+    c.fillStyle = 'rgba(8, 11, 24, 0.78)';
+    c.fill();
+    c.lineWidth = 1.2;
+    c.strokeStyle = 'rgba(255, 102, 152, 0.34)';
+    c.stroke();
+
+    const barW = 4 * pIn;
+    rRect(c, bx + 18, by + 16 + slideY, barW, 26, 2);
+    c.fillStyle = '#ff6397';
+    c.fill();
+
+    c.beginPath();
+    c.rect(bx, by, boxW, boxH);
+    c.clip();
+
+    c.globalAlpha = alpha;
+    c.textBaseline = 'middle';
+    c.textAlign = 'left';
+    let curX = W * 0.5 - totalW * 0.5 + 4;
+    const textY = by + boxH * 0.5 + slideY;
+
+    for (const seg of measured) {
+      c.font = seg.hi ? fontBold : fontNorm;
+      if (seg.hi) {
+        c.fillStyle = 'rgba(255, 90, 145, 0.18)';
+        rRect(c, curX - 6, textY - 19, seg.w + 12, 38, 8);
+        c.fill();
+        c.fillStyle = '#ff7da8';
+        c.shadowColor = 'rgba(255, 90, 145, 0.65)';
+        c.shadowBlur = 12;
+      } else {
+        c.fillStyle = '#eaf2ff';
+        c.shadowBlur = 0;
+      }
+      c.fillText(seg.txt, curX, textY);
+      curX += seg.w;
+    }
+    c.restore();
+  }
+
+  // ---------- 8. Virtual 2.5D Camera Rig & Atmosphere ----------
+  function computeCamera(t, sceneIdx) {
+    let zoom = 1.0 + Math.sin(t * 0.42) * 0.012;
+    let panX = Math.sin(t * 0.31) * 14;
+    let panY = Math.cos(t * 0.27) * 9;
+    let rot = Math.sin(t * 0.19) * 0.005;
+    let shake = 0;
+
+    if (t >= 2.2 && t < 2.85) {
+      shake += Math.exp(-(t - 2.2) * 9.5) * 22;
+    }
+    if (sceneIdx === 2) {
+      if (t < 17.0) {
+        const comp = clamp((t - 12.0) / 5.0, 0, 1);
+        zoom += easeInOutCubic(comp) * 0.25;
+        shake += Math.pow(comp, 3) * 6.5;
+      } else {
+        const dt = t - 17.0;
+        zoom += Math.exp(-dt * 4.5) * 0.19;
+        shake += Math.exp(-dt * 4.2) * 35;
+      }
+    }
+    let whip = 0;
+    for (let i = 1; i < SCENES.length; i++) {
+      const bound = SCENES[i].start;
+      const dist = Math.abs(t - bound);
+      if (dist < 0.35) {
+        const w = 1 - dist / 0.35;
+        whip = Math.max(whip, w * w);
+      }
+    }
+    zoom += whip * 0.095;
+
+    const shakeX = shake > 0.1 ? Math.sin(t * 97.3) * shake : 0;
+    const shakeY = shake > 0.1 ? Math.cos(t * 113.7) * shake * 0.78 : 0;
+
+    return { zoom, panX: panX + shakeX, panY: panY + shakeY, rot, whip, shake };
+  }
+
+  function applyCamera(c, cam) {
+    c.translate(W * 0.5 + cam.panX, H * 0.5 + cam.panY);
+    c.rotate(cam.rot);
+    c.scale(cam.zoom, cam.zoom);
+    c.translate(-W * 0.5, -H * 0.5);
+  }
+
+  function renderBackdropAnd3DWorld(c, t, sceneIdx, cam) {
+    const sky = c.createRadialGradient(W * 0.5, H * 0.44, 60, W * 0.5, H * 0.5, 1300);
+    if (sceneIdx === 2 && t >= 17.0 && t < 18.5) {
+      const flash = Math.exp(-(t - 17.0) * 3.5);
+      sky.addColorStop(0, `rgba(${Math.round(55 + 190 * flash)}, ${Math.round(25 + 130 * flash)}, ${Math.round(65 + 160 * flash)}, 1)`);
+      sky.addColorStop(1, '#03050d');
+    } else if (sceneIdx === 0 && t >= 2.2) {
+      sky.addColorStop(0, '#1e0b1a');
+      sky.addColorStop(1, '#03050b');
+    } else if (sceneIdx === 3 || sceneIdx === 6) {
+      sky.addColorStop(0, '#190e26');
+      sky.addColorStop(1, '#03050c');
+    } else if (sceneIdx === 9) {
+      sky.addColorStop(0, '#0a1c32');
+      sky.addColorStop(0.55, '#050b1a');
+      sky.addColorStop(1, '#020409');
+    } else {
+      sky.addColorStop(0, '#0e162e');
+      sky.addColorStop(0.6, '#050916');
+      sky.addColorStop(1, '#02040a');
+    }
+    c.fillStyle = sky;
+    c.fillRect(0, 0, W, H);
+
+    // 3D Infinite Perspective Horizon Grid
+    c.save();
+    const gridScroll = (t * 210) % 160;
+    const gridColor = (sceneIdx === 0 && t >= 2.2) || sceneIdx === 6
+      ? '255, 72, 128'
+      : sceneIdx === 9 ? '94, 242, 255' : '110, 175, 255';
+    c.lineWidth = 1.2;
+
+    for (let gx = -1800; gx <= 1800; gx += 180) {
+      const pNear = project3D(gx, 320, -320);
+      const pFar = project3D(gx, 320, 2100);
+      if (!pNear || !pFar) continue;
+      const g = c.createLinearGradient(pNear.x, pNear.y, pFar.x, pFar.y);
+      g.addColorStop(0, `rgba(${gridColor}, 0.24)`);
+      g.addColorStop(0.6, `rgba(${gridColor}, 0.08)`);
+      g.addColorStop(1, `rgba(${gridColor}, 0)`);
+      c.strokeStyle = g;
+      c.beginPath();
+      c.moveTo(pNear.x, pNear.y);
+      c.lineTo(pFar.x, pFar.y);
+      c.stroke();
+    }
+
+    for (let gz = -160; gz <= 2000; gz += 160) {
+      const zPos = gz - gridScroll;
+      if (zPos < -380) continue;
+      const pL = project3D(-1800, 320, zPos);
+      const pR = project3D(1800, 320, zPos);
+      if (!pL || !pR) continue;
+      const fade = clamp(1 - (zPos + 300) / 2200, 0, 1);
+      c.strokeStyle = `rgba(${gridColor}, ${(fade * fade * 0.26).toFixed(3)})`;
+      c.beginPath();
+      c.moveTo(pL.x, pL.y);
+      c.lineTo(pR.x, pR.y);
+      c.stroke();
+    }
+    c.restore();
+
+    // 3D Depth Warp Starfield
+    c.save();
+    let starSpeed = 155;
+    if (sceneIdx === 2 && t < 17.0) starSpeed = 680;
+    else if (cam.whip > 0.05) starSpeed = 950;
+
+    for (let i = 0; i < STARS.length; i++) {
+      const st = STARS[i];
+      const zSpan = 2400;
+      const z = ((st.z - t * starSpeed) % zSpan + zSpan) % zSpan - 420;
+      const p = project3D(st.x, st.y, z);
+      if (!p || p.x < -40 || p.x > W + 40 || p.y < -40 || p.y > H + 40) continue;
+
+      const alpha = clamp(1 - (z + 420) / zSpan, 0.05, 0.9) * (0.65 + 0.35 * Math.sin(t * 2.5 + st.twinkle));
+      const rad = st.size * p.s * 0.85;
+      c.globalAlpha = alpha;
+      c.fillStyle = st.hue;
+
+      if (starSpeed > 400 || cam.whip > 0.15) {
+        const pTail = project3D(st.x, st.y, z + 65 + cam.whip * 140);
+        if (pTail) {
+          c.strokeStyle = st.hue;
+          c.lineWidth = Math.max(0.8, rad);
+          c.beginPath();
+          c.moveTo(p.x, p.y);
+          c.lineTo(pTail.x, pTail.y);
+          c.stroke();
+          continue;
+        }
+      }
+      c.beginPath();
+      c.arc(p.x, p.y, clamp(rad, 0.6, 4.2), 0, Math.PI * 2);
+      c.fill();
+    }
+    c.restore();
+  }
+
+  function renderForegroundBokehAndHUD(c, t, sceneIdx, cam) {
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < BOKEH.length; i++) {
+      const b = BOKEH[i];
+      const bx = ((b.x + t * b.vx) % (W + 240) + (W + 240)) % (W + 240) - 120;
+      const by = ((b.y + t * b.vy) % (H + 240) + (H + 240)) % (H + 240) - 120;
+      const pulse = 0.78 + 0.22 * Math.sin(t * 0.9 + b.phase);
+      const grad = c.createRadialGradient(bx, by, 0, bx, by, b.r);
+      grad.addColorStop(0, b.color);
+      grad.addColorStop(0.55, b.color);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      c.globalAlpha = b.alpha * pulse;
+      c.fillStyle = grad;
+      c.beginPath();
+      c.arc(bx, by, b.r, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.restore();
+
+    if (cam.whip > 0.02) {
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.strokeStyle = `rgba(255, 110, 156, ${(cam.whip * 0.28).toFixed(3)})`;
+      c.lineWidth = 2;
+      for (let i = 0; i < 36; i++) {
+        const ang = (i / 36) * Math.PI * 2;
+        const r1 = 520 - cam.whip * 120;
+        const r2 = 1150;
+        c.beginPath();
+        c.moveTo(W * 0.5 + Math.cos(ang) * r1, H * 0.5 + Math.sin(ang) * r1);
+        c.lineTo(W * 0.5 + Math.cos(ang) * r2, H * 0.5 + Math.sin(ang) * r2);
+        c.stroke();
+      }
+      c.restore();
+    }
+
+    c.save();
+    const vig = c.createRadialGradient(W * 0.5, H * 0.5, H * 0.36, W * 0.5, H * 0.5, W * 0.68);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, `rgba(2, 4, 10, ${(0.48 + cam.whip * 0.25).toFixed(3)})`);
+    c.fillStyle = vig;
+    c.fillRect(0, 0, W, H);
+    c.restore();
+
+    // Sci-Fi HUD Viewfinder (Hidden cleanly in Scene 10)
+    const hudFade = sceneIdx === 9 ? clamp(1 - (t - 81.0) / 0.8, 0, 1) : 1;
+    if (hudFade > 0.01) {
+      c.save();
+      c.globalAlpha = 0.52 * hudFade;
+      const hudCol = (sceneIdx === 0 && t >= 2.2) || sceneIdx === 6 ? '#ff6496' : '#6feaff';
+      c.strokeStyle = hudCol;
+      c.lineWidth = 2;
+      const m = 42, len = 34;
+
+      const corners = [
+        [m, m, 1, 1],
+        [W - m, m, -1, 1],
+        [m, H - m, 1, -1],
+        [W - m, H - m, -1, -1]
+      ];
+      for (const [cx, cy, sx, sy] of corners) {
+        c.beginPath();
+        c.moveTo(cx + sx * len, cy);
+        c.lineTo(cx, cy);
+        c.lineTo(cx, cy + sy * len);
+        c.stroke();
+      }
+
+      c.font = `600 14px ${FONT_MONO}`;
+      c.fillStyle = hudCol;
+      c.textAlign = 'left';
+      c.textBaseline = 'top';
+      const sec = Math.floor(t);
+      const ms = Math.floor((t - sec) * 100);
+      const tc = `TC 00:${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}:${String(ms).padStart(2, '0')}`;
+      c.fillText(`${tc}  //  SEQ ${String(sceneIdx + 1).padStart(2, '0')}/10`, m + 16, m + 12);
+
+      c.textAlign = 'right';
+      const sigStr = (sceneIdx === 0 && t >= 2.2) ? 'USER: NOT FOUND [ALL BLOCKED]' : `LINK STATUS: ${(sceneIdx >= 6 ? '0.00% [LOCKED]' : 'SEVERED')}`;
+      c.fillText(sigStr, W - m - 16, m + 12);
+
+      for (let i = 0; i < 14; i++) {
+        const barH = (sceneIdx === 0 && t >= 2.2) || sceneIdx >= 6 ? 2 : 4 + Math.abs(Math.sin(t * 6 + i * 0.7)) * 12;
+        c.fillRect(W - m - 16 - i * 7, m + 36, 4, barH);
+      }
+      c.restore();
+    }
+  }
+
+  // ---------- 9. Ten Independent Scene Renderers ----------
+
+  // SCENE 01 (0.0 - 6.0s): "Goodnight" sent -> 2.2s Red Exclamation + Total Cross-Platform Block
+  function renderScene1(c, t, localT) {
+    const glitchActive = t >= 2.2 && t < 2.75;
+    const postTear = t >= 2.2;
+    const tearProg = postTear ? easeOutCubic(clamp((t - 2.2) / 0.55, 0, 1)) : 0;
+
+    const rotY = -0.16 + Math.sin(t * 0.7) * 0.04 + (postTear ? 0.09 * tearProg : 0);
+    const rotX = 0.05;
+
+    // 3D Glassmorphic Hologram Frame
+    const corners3D = [
+      { x: -410, y: -215, z: 0 },
+      { x: 410, y: -215, z: 0 },
+      { x: 410, y: 185, z: 0 },
+      { x: -410, y: 185, z: 0 }
+    ].map((pt) => {
+      const r = rot3D(pt, rotX, rotY, 0);
+      return project3D(r.x, r.y - 25, r.z);
+    }).filter(Boolean);
+
+    if (corners3D.length === 4) {
+      c.save();
+      c.beginPath();
+      c.moveTo(corners3D[0].x, corners3D[0].y);
+      for (let i = 1; i < 4; i++) c.lineTo(corners3D[i].x, corners3D[i].y);
+      c.closePath();
+      c.fillStyle = postTear ? 'rgba(28, 6, 18, 0.62)' : 'rgba(10, 22, 46, 0.58)';
+      c.fill();
+      c.restore();
+      strokeNeonPath(c, corners3D, postTear ? '#ff336d' : '#5ef2ff', 2.2, 0.9, true);
+    }
+
+    // Two 3D Heartbeat Nodes: HIM (#5ef2ff) & HER (#ff6296)
+    const rL = rot3D({ x: -240, y: -125, z: 40 }, rotX, rotY, 0);
+    const rR = rot3D({ x: 240, y: -125, z: 40 }, rotX, rotY, 0);
+    const pLeft = project3D(rL.x, rL.y - 20, rL.z);
+    const pRight = project3D(rR.x, rR.y - 20, rR.z);
+
+    if (pLeft && pRight) {
+      strokeNeonCircle(c, pLeft.x, pLeft.y, 26, '#5ef2ff', 2.2, 0.9);
+      strokeNeonCircle(c, pRight.x, pRight.y, 26, postTear ? '#ff336d' : '#ff85b3', 2.2, postTear ? 0.35 : 0.9);
+
+      if (!postTear) {
+        const wavePts = [];
+        for (let i = 0; i <= 24; i++) {
+          const u = i / 24;
+          const wx = lerp(pLeft.x + 34, pRight.x - 34, u);
+          const wy = lerp(pLeft.y, pRight.y, u) + Math.sin(u * 14 - t * 10) * 10 * Math.sin(u * Math.PI);
+          wavePts.push({ x: wx, y: wy });
+        }
+        strokeNeonPath(c, wavePts, '#ff80ad', 2.2, 0.92);
+      } else {
+        // Snapped line + Her node fades to empty outline
+        const midX = (pLeft.x + pRight.x) * 0.5;
+        const gap = 42 + tearProg * 95;
+        strokeNeonSeg(c, pLeft.x + 34, pLeft.y, midX - gap, pLeft.y, '#ff336d', 2.0, 0.65);
+        strokeNeonSeg(c, midX + gap, pRight.y, pRight.x - 34, pRight.y, '#ff336d', 1.5, 0.2);
+      }
+    }
+
+    // Message bubble sent at 23:40
+    const b1 = easeOutCubic(clamp(localT / 0.55, 0, 1));
+    if (b1 > 0.01) {
+      c.save();
+      c.globalAlpha = b1;
+      const bx = 760, by = 445;
+      rRect(c, bx, by, 445, 58, 16);
+      c.fillStyle = postTear ? 'rgba(42, 24, 40, 0.9)' : 'rgba(22, 68, 92, 0.88)';
+      c.fill();
+      c.strokeStyle = postTear ? 'rgba(255, 60, 110, 0.5)' : 'rgba(94, 242, 255, 0.45)';
+      c.lineWidth = 1.4;
+      c.stroke();
+
+      c.font = `600 22px ${FONT_MAIN}`;
+      c.fillStyle = '#edf7ff';
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      c.fillText('23:40  “今天雨好大，你早点睡”', bx + 26, by + 29);
+
+      // Red Exclamation Icon (!) at t >= 2.2s
+      if (postTear) {
+        const popEx = easeOutBack(clamp((t - 2.2) / 0.25, 0, 1));
+        c.save();
+        c.translate(bx - 30, by + 29);
+        c.scale(popEx, popEx);
+        c.fillStyle = '#ff2a5f';
+        c.beginPath();
+        c.arc(0, 0, 16, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = '#ffffff';
+        c.font = `900 20px ${FONT_MONO}`;
+        c.textAlign = 'center';
+        c.fillText('!', 0, 1);
+        c.restore();
+      }
+      c.restore();
+    }
+
+    // Rejection banner + Cross-platform block cascade after t = 2.2s
+    if (postTear) {
+      drawClipRevealText(c, '消息已发出，但被对方拒收了。', W * 0.5, 542, (t - 2.2) / 0.35, {
+        font: `700 26px ${FONT_MAIN}`,
+        color: '#ff6696',
+        shadowColor: 'rgba(255, 45, 100, 0.6)'
+      });
+
+      const tags = ['微信已删除', '抖音已拉黑', '电话已拦截', '全网查无此人'];
+      const split = glitchActive ? 16 * Math.sin((t - 2.2) * 60) : 2.5;
+      for (let i = 0; i < tags.length; i++) {
+        const tp = easeOutBack(clamp((t - (2.32 + i * 0.14)) / 0.3, 0, 1));
+        if (tp <= 0.01) continue;
+        const tx = 585 + i * 250;
+        const ty = 635;
+        c.save();
+        c.translate(tx, ty);
+        c.scale(tp, tp);
+        rRect(c, -102, -23, 204, 46, 10);
+        c.fillStyle = 'rgba(255, 36, 92, 0.18)';
+        c.fill();
+        c.strokeStyle = 'rgba(255, 70, 120, 0.72)';
+        c.lineWidth = 1.5;
+        c.stroke();
+        drawChromaticText(c, tags[i], 0, 1, split * 0.4, `700 21px ${FONT_MAIN}`, '#ffd8e6', 0.95);
+        c.restore();
+      }
+
+      drawClipRevealText(c, '一句话没留 · 再也联系不到了', W * 0.5, 755, (t - 2.75) / 0.45, {
+        font: `800 48px ${FONT_MAIN}`,
+        color: '#ffffff',
+        shadowColor: 'rgba(255, 50, 110, 0.65)'
+      });
+    } else {
+      drawStaggeredChars(c, '昨天还在聊周末去哪吃', W * 0.5, 188, localT, 0.1, {
+        font: `800 48px ${FONT_MAIN}`,
+        color: '#f2f8ff',
+        glowColor: 'rgba(94, 242, 255, 0.45)'
+      });
+    }
+
+    if (glitchActive) {
+      c.save();
+      for (let i = 0; i < GLITCH_BANDS.length; i++) {
+        const gb = GLITCH_BANDS[i];
+        c.fillStyle = gb.color;
+        const shift = gb.dx * Math.sin(t * 140 + i);
+        c.fillRect(Math.max(0, shift), gb.y, W, gb.h * 0.68);
+      }
+      c.restore();
+    }
+  }
+
+  // SCENE 02 (6.0 - 12.0s): 3D Brittle Fracture Mechanics (Micro-cracks -> Instant Collapse)
+  function renderScene2(c, t, localT) {
+    // Accumulate stress 0..2.2s, then SNAP brittle fracture 2.2..5.5s
+    const stress = clamp(localT / 2.2, 0, 1);
+    const snap = easeInOutCubic(clamp((localT - 2.2) / 2.8, 0, 1));
+    const rows = 14;
+    const rx = 0.52, ry = Math.sin(t * 0.35) * 0.12;
+
+    for (const side of [-1, 1]) {
+      const gap = side * (8 + snap * 215);
+      const dropY = side === 1 ? snap * 115 : snap * 12;
+      const tiltZ = side * snap * 0.16;
+
+      const gridPts = [];
+      for (let r = 0; r < rows; r++) {
+        const rowArr = [];
+        for (let col = 0; col < 8; col++) {
+          const lx = side === -1 ? (col - 7) * 62 : col * 62;
+          const lz = (r - rows * 0.5) * 65;
+          const nIdx = (r * 16 + (side === -1 ? col : col + 8)) % TERRAIN_NOISE.length;
+          const ly = 105 + TERRAIN_NOISE[nIdx] + (side === 1 && col === 0 ? 32 * snap : 0);
+
+          const rp = rot3D({ x: lx + gap, y: ly + dropY, z: lz }, rx, ry, tiltZ);
+          rowArr.push(project3D(rp.x, rp.y, rp.z, 900, 740));
+        }
+        gridPts.push(rowArr);
+      }
+
+      c.save();
+      c.lineWidth = 1.4;
+      const plateCol = side === -1 ? '94, 242, 255' : '255, 76, 130';
+      for (let r = 0; r < rows; r++) {
+        for (let col = 0; col < 8; col++) {
+          const p = gridPts[r][col];
+          if (!p) continue;
+          const alpha = 0.25 + 0.45 * (1 - r / rows);
+          c.strokeStyle = `rgba(${plateCol}, ${alpha.toFixed(2)})`;
+          if (col < 7 && gridPts[r][col + 1]) {
+            c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(gridPts[r][col + 1].x, gridPts[r][col + 1].y); c.stroke();
+          }
+          if (r < rows - 1 && gridPts[r + 1][col]) {
+            c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(gridPts[r + 1][col].x, gridPts[r + 1][col].y); c.stroke();
+          }
+        }
+      }
+      c.restore();
+
+      // Glowing brittle fracture seam
+      const faultEdge = [];
+      for (let r = 0; r < rows; r++) {
+        const edgeCol = side === -1 ? 7 : 0;
+        if (gridPts[r][edgeCol]) faultEdge.push(gridPts[r][edgeCol]);
+      }
+      strokeNeonPath(c, faultEdge, side === -1 ? '#5ef2ff' : '#ff3f7f', 2.4 + stress * 1.4, 0.85);
+    }
+
+    // Above terrain: His trajectory reaches forward vs Hers drops vertically off a cliff
+    const arcProg = easeOutCubic(clamp((localT - 0.5) / 2.6, 0, 1));
+    const hisPts = [];
+    const herPts = [];
+    for (let i = 0; i <= 26; i++) {
+      const u = (i / 26) * arcProg;
+      const p1 = rot3D({ x: -250 + u * 230, y: -135, z: -60 + u * 120 }, 0.2, ry, 0);
+      const pr1 = project3D(p1.x, p1.y, p1.z, 900, 740);
+      if (pr1) hisPts.push(pr1);
+
+      // Her curve drops straight down after u > 0.48
+      const cliffDrop = u > 0.48 ? Math.pow((u - 0.48) / 0.52, 1.8) * 260 : 0;
+      const p2 = rot3D({ x: -250 + Math.min(u, 0.52) * 240 + snap * 180, y: -135 + cliffDrop, z: -60 + u * 120 }, 0.2, ry, 0);
+      const pr2 = project3D(p2.x, p2.y, p2.z, 900, 740);
+      if (pr2) herPts.push(pr2);
+    }
+    strokeNeonPath(c, hisPts, '#5ef2ff', 2.6, 0.85);
+    strokeNeonPath(c, herPts, '#ff4582', 3.0, 0.92);
+
+    drawStaggeredChars(c, '没有征兆的离开 · 其实是脆性断裂', W * 0.5, 168, localT, 0.1, {
+      font: `800 48px ${FONT_MAIN}`,
+      color: '#ffffff',
+      glowColor: 'rgba(255, 76, 130, 0.5)'
+    });
+
+    drawClipRevealText(c, snap > 0.2 ? '微裂纹跨越临界点 · 瞬间整片崩塌' : '隐形疲劳应力正在持续累积', W * 0.5, 240, (localT - 1.0) / 0.55, {
+      font: `600 28px ${FONT_MAIN}`,
+      color: snap > 0.2 ? '#ff7aa6' : '#9ad8ff'
+    });
+  }
+
+  // SCENE 03 (12.0 - 18.5s): 5s High-Speed Compression + 17.0s SUPERNOVA "断崖清零"
+  function renderScene3(c, t, localT) {
+    const isExploded = t >= 17.0;
+
+    if (!isExploded) {
+      const comp = clamp((t - 12.0) / 5.0, 0, 1);
+      const easeComp = comp * comp;
+      const ringRadiusScale = 1.0 - easeComp * 0.7;
+
+      const ringConfigs = [
+        { r: 340 * ringRadiusScale, rx: t * 2.1, ry: t * 1.4, rz: 0.3, col: '#ff427e' },
+        { r: 270 * ringRadiusScale, rx: -t * 1.9, ry: t * 2.7, rz: -0.5, col: '#5ef2ff' },
+        { r: 195 * ringRadiusScale, rx: t * 3.2, ry: -t * 2.2, rz: 1.1, col: '#ffd27d' }
+      ];
+
+      for (const rc of ringConfigs) {
+        const pts = [];
+        for (let i = 0; i <= 48; i++) {
+          const ang = (i / 48) * Math.PI * 2;
+          const p3 = rot3D({ x: Math.cos(ang) * rc.r, y: Math.sin(ang) * rc.r, z: 0 }, rc.rx, rc.ry, rc.rz);
+          const pr = project3D(p3.x, p3.y, p3.z);
+          if (pr) pts.push(pr);
+        }
+        strokeNeonPath(c, pts, rc.col, 2.6 + easeComp * 2.4, 0.88, true);
+      }
+
+      for (let i = 0; i < 90; i++) {
+        const baseAng = (i / 90) * Math.PI * 12 + t * (3.5 + easeComp * 8.5);
+        const rad = ((1 - ((t * 0.65 + i / 90) % 1)) * 560) * (1 - easeComp * 0.56);
+        const p3 = rot3D({ x: Math.cos(baseAng) * rad, y: Math.sin(baseAng) * rad, z: (i - 45) * 8 * (1 - easeComp) }, 0.4, 0.3, 0);
+        const pr = project3D(p3.x, p3.y, p3.z);
+        if (pr) drawGlowOrb(c, pr.x, pr.y, 6 + easeComp * 8, i % 2 === 0 ? '#ff4a85' : '#5ef2ff', 0.72);
+      }
+
+      const coreR = 26 + easeComp * 44 + Math.sin(t * 28) * 6;
+      drawGlowOrb(c, W * 0.5, H * 0.5, coreR * 3.3, '#ff4d88', 0.88);
+      drawGlowOrb(c, W * 0.5, H * 0.5, coreR * 1.4, '#ffffff', 0.95);
+
+      drawClipRevealText(c, '不留解释 · 不留余地 · 抹除开关逼近', W * 0.5, 190, localT / 0.6, {
+        font: `700 42px ${FONT_MAIN}`,
+        color: '#ffdbe8'
+      });
+    } else {
+      // t >= 17.0s SUPERNOVA EXPLOSION!
+      const dt = t - 17.0;
+      const expFast = easeOutCubic(clamp(dt / 0.65, 0, 1));
+
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      const rayAlpha = clamp(1 - dt / 1.4, 0.15, 0.95);
+      for (let i = 0; i < 24; i++) {
+        const ang = (i / 24) * Math.PI * 2 + dt * 0.15;
+        const spread = 0.032 + (i % 3) * 0.015;
+        const len = 1400 * (0.4 + 0.6 * expFast);
+        const grad = c.createRadialGradient(W * 0.5, H * 0.5, 10, W * 0.5, H * 0.5, len);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${(0.52 * rayAlpha).toFixed(3)})`);
+        grad.addColorStop(0.35, i % 2 === 0 ? `rgba(255, 62, 122, ${(0.32 * rayAlpha).toFixed(3)})` : `rgba(94, 242, 255, ${(0.28 * rayAlpha).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = grad;
+        c.beginPath();
+        c.moveTo(W * 0.5, H * 0.5);
+        c.lineTo(W * 0.5 + Math.cos(ang - spread) * len, H * 0.5 + Math.sin(ang - spread) * len);
+        c.lineTo(W * 0.5 + Math.cos(ang + spread) * len, H * 0.5 + Math.sin(ang + spread) * len);
+        c.closePath();
+        c.fill();
+      }
+      c.restore();
+
+      const waves = [
+        { delay: 0.0, col: '#ffffff', w: 5.5, maxR: 1180 },
+        { delay: 0.06, col: '#ff427e', w: 4.2, maxR: 980 },
+        { delay: 0.13, col: '#5ef2ff', w: 3.5, maxR: 820 }
+      ];
+      for (const wv of waves) {
+        const wp = clamp((dt - wv.delay) / 0.85, 0, 1);
+        if (wp > 0 && wp < 1) {
+          strokeNeonCircle(c, W * 0.5, H * 0.5, easeOutCubic(wp) * wv.maxR, wv.col, wv.w, 1 - wp);
+        }
+      }
+
+      // 160 3D Shards Flying Outward
+      for (let i = 0; i < SUPERNOVA_SHARDS.length; i++) {
+        const sh = SUPERNOVA_SHARDS[i];
+        const dist = dt * sh.speed;
+        const pr = project3D(sh.dx * dist, sh.dy * dist, sh.dz * dist);
+        if (!pr) continue;
+        const s = sh.size * pr.s * 0.65;
+        const ang = dt * sh.rotSpeedX;
+        const alpha = clamp(1 - dt / 1.55, 0, 1);
+        c.save();
+        c.translate(pr.x, pr.y);
+        c.rotate(ang);
+        c.globalAlpha = alpha;
+        c.globalCompositeOperation = 'lighter';
+        c.fillStyle = sh.color;
+        c.beginPath();
+        c.moveTo(0, -s);
+        c.lineTo(s * 0.72, s * 0.65);
+        c.lineTo(-s * 0.85, s * 0.45);
+        c.closePath();
+        c.fill();
+        c.restore();
+      }
+
+      // Giant Core Anchor Word: 断崖清零
+      const anchorText = '断崖清零';
+      const pop = easeOutBack(clamp(dt / 0.36, 0, 1));
+      const rgbSplit = Math.exp(-dt * 4.8) * 28;
+
+      c.save();
+      c.translate(W * 0.5, H * 0.49);
+      c.scale(pop, pop);
+
+      const fontHero = `900 176px ${FONT_MAIN}`;
+      if (rgbSplit > 0.4) {
+        drawChromaticText(c, anchorText, 0, 0, rgbSplit, fontHero, 'rgba(255,255,255,0.2)', 0.9);
+      }
+
+      c.font = fontHero;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      const tg = c.createLinearGradient(-320, -80, 320, 80);
+      tg.addColorStop(0, '#ff5c96');
+      tg.addColorStop(0.48, '#ffffff');
+      tg.addColorStop(1, '#5ef2ff');
+
+      c.shadowColor = 'rgba(255, 75, 130, 0.85)';
+      c.shadowBlur = 48;
+      c.fillStyle = tg;
+      c.fillText(anchorText, 0, 0);
+
+      c.lineWidth = 2.5;
+      c.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      c.strokeText(anchorText, 0, 0);
+      c.restore();
+
+      drawClipRevealText(c, 'TOTAL CONTACT WIPE · 0.00 SECONDS LEFT', W * 0.5, H * 0.63, dt / 0.4, {
+        font: `700 22px ${FONT_MONO}`,
+        color: '#ffa8c5'
+      });
+    }
+  }
+
+  // SCENE 04 (18.5 - 28.5s): 3D Runaway Arc Reactor -> Cortisol Circuit Breaker (Trip at 23.0s)
+  function renderScene4(c, t, localT) {
+    const transT = 4.5; // t = 23.0s
+    const isTripped = localT >= transT;
+    const coolProg = isTripped ? easeOutCubic(clamp((localT - transT) / 1.3, 0, 1)) : 0;
+    const arcIntensity = isTripped ? Math.max(0, 1 - coolProg * 1.6) : 1.0;
+
+    const outerRot = isTripped ? 1.8 * (1 - coolProg) : t * 1.4;
+    const innerRot = isTripped ? -2.4 * (1 - coolProg) : -t * 2.3;
+    const ringCol = isTripped && coolProg > 0.35 ? '#4c7299' : '#ff407d';
+
+    for (let k = 0; k < 3; k++) {
+      const r = 240 - k * 52;
+      const pts = [];
+      for (let i = 0; i <= 48; i++) {
+        const ang = (i / 48) * Math.PI * 2;
+        const wob = !isTripped ? Math.sin(ang * 5 + t * 15) * 10 : 0;
+        const p3 = rot3D(
+          { x: Math.cos(ang) * (r + wob), y: Math.sin(ang) * (r + wob), z: 0 },
+          0.45 + k * 0.35 + outerRot * 0.25,
+          innerRot * (k % 2 === 0 ? 0.4 : -0.4),
+          k * 0.6
+        );
+        const pr = project3D(p3.x, p3.y + 15, p3.z);
+        if (pr) pts.push(pr);
+      }
+      strokeNeonPath(c, pts, k === 1 ? '#5ef2ff' : ringCol, 2.4, isTripped ? 0.42 : 0.92, true);
+    }
+
+    if (arcIntensity > 0.04) {
+      for (let a = 0; a < 8; a++) {
+        const baseAng = (a / 8) * Math.PI * 2 + t * 3.3;
+        const arcPts = [];
+        for (let s = 0; s <= 10; s++) {
+          const u = s / 10;
+          const rr = 65 + u * 265;
+          const jit = (ARC_SEEDS[(a * 7 + s + Math.floor(t * 24)) % ARC_SEEDS.length] - 0.5) * 62 * u;
+          const p3 = rot3D({
+            x: Math.cos(baseAng) * rr + jit,
+            y: Math.sin(baseAng) * rr + jit * 0.7,
+            z: Math.sin(u * 5 + t * 12) * 45
+          }, 0.3, t * 0.5, 0);
+          const pr = project3D(p3.x, p3.y + 15, p3.z);
+          if (pr) arcPts.push(pr);
+        }
+        strokeNeonPath(c, arcPts, a % 2 === 0 ? '#ff3f7f' : '#74f5ff', 2.2, arcIntensity);
+      }
+    }
+
+    drawGlowOrb(c, W * 0.5, H * 0.5 + 15, isTripped ? 50 * (1 - coolProg * 0.55) : 94, isTripped ? '#5298cc' : '#ff3d7d', isTripped ? 0.45 : 0.95);
+
+    drawStaggeredChars(c, '皮质醇过载 · 神经熔断机制', W * 0.5, 165, localT, 0.1, {
+      font: `800 50px ${FONT_MAIN}`,
+      color: '#ffffff',
+      glowColor: 'rgba(255, 64, 125, 0.55)'
+    });
+
+    if (!isTripped) {
+      drawClipRevealText(c, '解释等于重揭伤疤 · 情绪电弧剧烈过载', W * 0.5, 240, (localT - 0.8) / 0.5, {
+        font: `600 28px ${FONT_MAIN}`,
+        color: '#ff96b9'
+      });
+    } else {
+      drawClipRevealText(c, '熔断合闸 · 一句话不留以防继续被拉扯', W * 0.5, 240, (localT - transT) / 0.5, {
+        font: `700 30px ${FONT_MAIN}`,
+        color: '#79ebff',
+        shadowColor: 'rgba(94, 242, 255, 0.55)'
+      });
+    }
+  }
+
+  // SCENE 05 (28.5 - 38.5s): 3D Zeigarnik Effect (Her track vanishes; His loops around void)
+  function renderScene5(c, t, localT) {
+    // 28.5->32.5s: 2 tracks together; 32.5s+: Her track vanishes completely, His bends into endless circular rumination loop!
+    const loopTrans = easeInOutCubic(clamp((localT - 3.5) / 2.8, 0, 1));
+    const ry = Math.sin(t * 0.35) * 0.18;
+    const rx = 0.42;
+
+    // Her track fading out into void
+    const herAlpha = clamp(1 - loopTrans * 1.25, 0, 0.9);
+    if (herAlpha > 0.02) {
+      const herTrack = [];
+      for (let i = 0; i <= 36; i++) {
+        const u = i / 36;
+        const p3 = rot3D({ x: 80 + u * 240 * loopTrans, y: Math.sin(u * 6 - t * 2.5) * 35, z: -380 + u * 1050 }, rx, ry, 0);
+        const pr = project3D(p3.x, p3.y + 15, p3.z, 900, 720);
+        if (pr) herTrack.push(pr);
+      }
+      strokeNeonPath(c, herTrack, '#ff4d88', 3.0, herAlpha);
+    }
+
+    // His track morphs from linear rail into a closed 3D Zeigarnik Loop orbiting an empty void!
+    const hisPts = [];
+    const segs = 56;
+    for (let i = 0; i <= segs; i++) {
+      const u = i / segs;
+      const lineP = { x: -80, y: Math.sin(u * 6 - t * 2.5) * 35, z: -380 + u * 1050 };
+      const ang = u * Math.PI * 2;
+      const loopP = { x: Math.cos(ang) * 235, y: 0, z: Math.sin(ang) * 235 };
+      const mx = lerp(lineP.x, loopP.x, loopTrans);
+      const my = lerp(lineP.y, loopP.y, loopTrans);
+      const mz = lerp(lineP.z, loopP.z, loopTrans);
+      const rp = rot3D({ x: mx, y: my, z: mz }, rx, ry, 0);
+      const pr = project3D(rp.x, rp.y + 15, rp.z, 900, 720);
+      if (pr) hisPts.push(pr);
+    }
+    strokeNeonPath(c, hisPts, '#5ef2ff', 3.2, 0.95, loopTrans > 0.85);
+
+    // Searching beacon endlessly orbiting the empty center
+    const orbIdx = Math.floor(((localT * 0.42) % 1) * (hisPts.length - 1));
+    if (hisPts[orbIdx]) drawGlowOrb(c, hisPts[orbIdx].x, hisPts[orbIdx].y, 26, '#5ef2ff', 0.95);
+
+    // Empty coordinate crosshair in center where her signal used to be
+    if (loopTrans > 0.35) {
+      const pVoid = project3D(0, 15, 0, 900, 720);
+      if (pVoid) {
+        strokeNeonCircle(c, pVoid.x, pVoid.y, 44, '#ff4d88', 1.6, 0.45 * loopTrans);
+        c.save();
+        c.globalAlpha = 0.78 * loopTrans;
+        c.font = `700 18px ${FONT_MONO}`;
+        c.fillStyle = '#ff7da8';
+        c.textAlign = 'center';
+        c.fillText('NO CLOSURE // ?', pVoid.x, pVoid.y + 4);
+        c.restore();
+      }
+    }
+
+    drawStaggeredChars(c, '蔡格尼克效应 · 无结局强迫反刍', W * 0.5, 165, localT, 0.1, {
+      font: `800 50px ${FONT_MAIN}`,
+      color: '#ffffff',
+      glowColor: 'rgba(94, 242, 255, 0.5)'
+    });
+
+    drawClipRevealText(c, loopTrans > 0.4 ? '大脑被强行悬置 · 在空白坐标里无限循环' : '当一段关系失去句号', W * 0.5, 240, (localT - 0.7) / 0.5, {
+      font: `600 28px ${FONT_MAIN}`,
+      color: loopTrans > 0.4 ? '#ff8bb3' : '#96ebff'
+    });
+  }
+
+  // SCENE 06 (38.5 - 48.5s): 3D Spinning Octahedron Prism (Asymmetric Pre-Grieving at 42.8s)
+  function renderScene6(c, t, localT) {
+    const detachProg = easeOutCubic(clamp((localT - 4.0) / 1.6, 0, 1));
+    const rx = t * 0.55, ry = t * 0.9, rz = 0.25;
+    const R = 178;
+
+    const rawVerts = [
+      { x: 0, y: -R, z: 0 }, { x: R, y: 0, z: 0 }, { x: 0, y: 0, z: R },
+      { x: -R, y: 0, z: 0 }, { x: 0, y: 0, z: -R }, { x: 0, y: R, z: 0 }
+    ];
+    const projV = rawVerts.map((v) => {
+      const rv = rot3D(v, rx, ry, rz);
+      return project3D(rv.x, rv.y + 20, rv.z);
+    });
+    const edges = [
+      [0, 1], [0, 2], [0, 3], [0, 4],
+      [5, 1], [5, 2], [5, 3], [5, 4],
+      [1, 2], [2, 3], [3, 4], [4, 1]
+    ];
+
+    const beams = [
+      { label: '昔日回忆', y: -140, col: '#5ef2ff' },
+      { label: '共同习惯', y: -70,  col: '#88ffd2' },
+      { label: '未完承诺', y: 0,    col: '#ffd27d' },
+      { label: '情绪依赖', y: 70,   col: '#ff6ca0' },
+      { label: '未来规划', y: 140,  col: '#c47aff' }
+    ];
+
+    const pc = { x: W * 0.5, y: H * 0.5 + 20 };
+
+    for (let i = 0; i < beams.length; i++) {
+      const bm = beams[i];
+      const inY = pc.y + bm.y;
+      const startX = 260;
+      const hitX = pc.x - 110;
+
+      // Incoming beam (Your ongoing memories)
+      strokeNeonSeg(c, startX, inY, hitX, pc.y + bm.y * 0.32, bm.col, 2.4, 0.88);
+      c.save();
+      c.font = `600 22px ${FONT_MAIN}`;
+      c.fillStyle = bm.col;
+      c.textAlign = 'right';
+      c.textBaseline = 'middle';
+      c.fillText(bm.label, startX - 18, inY);
+      c.restore();
+
+      // Outgoing side: as detachProg rises, all outgoing memory beams fade to 0 on her side!
+      const outAlpha = (1 - detachProg * 0.94) * 0.85;
+      if (outAlpha > 0.04) {
+        const dropY = inY + detachProg * (190 + i * 24);
+        const endX = lerp(W - 260, pc.x + 250, detachProg);
+        strokeNeonSeg(c, pc.x + 110, pc.y + bm.y * 0.32, endX, dropY, bm.col, 2.0, outAlpha);
+      }
+    }
+
+    for (const [a, b] of edges) {
+      if (projV[a] && projV[b]) {
+        strokeNeonSeg(c, projV[a].x, projV[a].y, projV[b].x, projV[b].y, detachProg > 0.4 ? '#ff72a0' : '#8cf4ff', 2.2, 0.85);
+      }
+    }
+    drawGlowOrb(c, pc.x, pc.y, 74 + detachProg * 30, detachProg > 0.4 ? '#ff4f8b' : '#5ef2ff', 0.55);
+
+    drawStaggeredChars(c, '时间差悲伤 · 她早已完成内心告别', W * 0.5, 165, localT, 0.1, {
+      font: `800 50px ${FONT_MAIN}`,
+      color: '#ffffff',
+      glowColor: 'rgba(255, 92, 148, 0.5)'
+    });
+
+    drawClipRevealText(c, detachProg > 0.35 ? '按下拉黑键时 · 她的情感剥离已达 100%' : '你仍留在起点 · 她却已经走完了告别全过程', W * 0.5, 240, (localT - 0.8) / 0.5, {
+      font: `600 28px ${FONT_MAIN}`,
+      color: detachProg > 0.35 ? '#ff84ad' : '#96ebff'
+    });
+  }
+
+  // SCENE 07 (48.5 - 58.5s): 3D Cross-Platform Laser One-Way Quarantine (Lock at 53.0s)
+  function renderScene7(c, t, localT) {
+    const shieldLock = easeOutCubic(clamp((localT - 4.2) / 1.0, 0, 1));
+
+    const emitX = -390, rightX = 400;
+    const pEmit = project3D(emitX, 20, 0);
+    const pTarget = project3D(rightX, 20, 0);
+
+    if (pEmit) {
+      strokeNeonCircle(c, pEmit.x, pEmit.y, 44, '#5ef2ff', 2.4, 0.9);
+      drawGlowOrb(c, pEmit.x, pEmit.y, 38, '#5ef2ff', 0.8);
+    }
+    if (pTarget) {
+      strokeNeonCircle(c, pTarget.x, pTarget.y, 44, '#ff3a73', 2.0, 0.35);
+      c.save();
+      c.font = `700 18px ${FONT_MONO}`;
+      c.fillStyle = '#ff5c8d';
+      c.textAlign = 'center';
+      c.fillText('404 // UNREACHABLE', pTarget.x, pTarget.y + 72);
+      c.restore();
+    }
+
+    // Curved 3D Hexagonal Laser Wall
+    for (let r = -3; r <= 3; r++) {
+      for (let col = -2; col <= 2; col++) {
+        const y = r * 58 + (col % 2) * 29;
+        const z = col * 68;
+        const x = 35 - Math.abs(col) * 18;
+        const hexPts = [];
+        for (let k = 0; k < 6; k++) {
+          const ang = (k / 6) * Math.PI * 2;
+          const pt = rot3D({ x, y: y + Math.sin(ang) * 26, z: z + Math.cos(ang) * 26 }, 0.08, -0.32 + Math.sin(t * 0.5) * 0.05, 0);
+          const pr = project3D(pt.x, pt.y + 20, pt.z);
+          if (pr) hexPts.push(pr);
+        }
+        if (hexPts.length === 6) {
+          strokeNeonPath(c, hexPts, shieldLock > 0.3 ? '#ff3a73' : '#7ea8ff', 1.5 + shieldLock * 1.0, 0.38 + shieldLock * 0.54, true);
+        }
+      }
+    }
+
+    // Searching pulses ("微信 / 电话 / 主页") hitting wall and vanishing
+    const labels = ['微信试探', '电话拨号', '社交搜寻'];
+    for (let i = 0; i < 6; i++) {
+      const cycle = (localT * 0.58 + i / 6) % 1;
+      const xPos = lerp(emitX + 40, 20, easeOutCubic(cycle));
+      const pPulse = project3D(xPos, 20 + (i % 3 - 1) * 58, (i - 2.5) * 32);
+      if (pPulse) {
+        const fade = cycle > 0.8 ? (1 - (cycle - 0.8) / 0.2) : 1;
+        drawGlowOrb(c, pPulse.x, pPulse.y, 19 * fade, '#5ef2ff', fade);
+        if (i < 3 && cycle < 0.78) {
+          c.save();
+          c.font = `600 16px ${FONT_MAIN}`;
+          c.fillStyle = `rgba(140, 242, 255, ${(fade * 0.85).toFixed(2)})`;
+          c.textAlign = 'center';
+          c.fillText(labels[i], pPulse.x, pPulse.y - 22);
+          c.restore();
+        }
+        if (cycle > 0.84) {
+          const rp = (cycle - 0.84) / 0.16;
+          strokeNeonCircle(c, pPulse.x, pPulse.y, 10 + rp * 52, '#ff3a73', 2.2, (1 - rp) * 0.9);
+        }
+      }
+    }
+
+    drawStaggeredChars(c, '全网零通道隔离 · 彻底失去坐标', W * 0.5, 165, localT, 0.1, {
+      font: `800 50px ${FONT_MAIN}`,
+      color: '#ffffff',
+      glowColor: 'rgba(255, 58, 115, 0.55)'
+    });
+
+    drawClipRevealText(c, shieldLock > 0.35 ? '渗透率 0% · 所有找寻都在墙外无声熄灭' : '不管再怎么寻找 · 对端永远处于失联态', W * 0.5, 240, (localT - 0.7) / 0.5, {
+      font: `600 28px ${FONT_MAIN}`,
+      color: shieldLock > 0.35 ? '#ff79a4' : '#96ebff'
+    });
+  }
+
+  // SCENE 08 (58.5 - 68.5s): 3D Laser Welding Broken Ring (Cutting Phantom Search at 62.5s)
+  function renderScene8(c, t, localT) {
+    const weldProg = easeInOutCubic(clamp((localT - 4.0) / 3.2, 0, 1));
+    const rx = 0.55, ry = t * 0.45;
+    const segCount = 8;
+
+    for (let s = 0; s < segCount; s++) {
+      const a0 = (s / segCount) * Math.PI * 2 + 0.06;
+      const a1 = ((s + 1) / segCount) * Math.PI * 2 - 0.06;
+      const driftR = 268 + Math.sin(s * 2.1 + t * 1.8) * 52;
+      const targetR = 210;
+      const curR = lerp(driftR, targetR, weldProg);
+      const driftZ = Math.cos(s * 1.7 + t * 1.5) * 85 * (1 - weldProg);
+      const isDiscarded = s % 3 === 2;
+
+      const rFinal = isDiscarded ? lerp(driftR, 430, weldProg) : curR;
+      const alphaFinal = isDiscarded ? clamp(1 - weldProg * 1.3, 0, 1) : 0.92;
+      if (alphaFinal <= 0.02) continue;
+
+      const pts = [];
+      for (let k = 0; k <= 10; k++) {
+        const ang = lerp(a0, a1, k / 10);
+        const p3 = rot3D({ x: Math.cos(ang) * rFinal, y: Math.sin(ang) * rFinal, z: driftZ }, rx, ry, 0);
+        const pr = project3D(p3.x, p3.y + 20, p3.z);
+        if (pr) pts.push(pr);
+      }
+      const segCol = isDiscarded ? '#ff407d' : weldProg > 0.65 ? '#5ef2ff' : '#ffd27d';
+      strokeNeonPath(c, pts, segCol, 3.6, alphaFinal);
+    }
+
+    if (weldProg > 0.02 && weldProg < 0.98) {
+      const laserAng = weldProg * Math.PI * 4;
+      const pSpot3D = rot3D({ x: Math.cos(laserAng) * 210, y: Math.sin(laserAng) * 210, z: 0 }, rx, ry, 0);
+      const pSpot = project3D(pSpot3D.x, pSpot3D.y + 20, pSpot3D.z);
+      if (pSpot) {
+        strokeNeonSeg(c, W * 0.5, 220, pSpot.x, pSpot.y, '#7effd4', 2.8, 0.9);
+        drawGlowOrb(c, pSpot.x, pSpot.y, 44, '#ffffff', 0.95);
+        drawGlowOrb(c, pSpot.x, pSpot.y, 88, '#5ef2ff', 0.65);
+      }
+    }
+
+    drawStaggeredChars(c, '放弃虚幻拼凑 · 焊接自我闭环', W * 0.5, 165, localT, 0.1, {
+      font: `800 50px ${FONT_MAIN}`,
+      color: '#ffffff',
+      glowColor: 'rgba(94, 242, 255, 0.5)'
+    });
+
+    drawClipRevealText(c, weldProg > 0.55 ? '切除不甘与幻觉 · 能量重新回流自身' : '带着残缺信号四处寻找只会加速碎裂', W * 0.5, 240, (localT - 0.7) / 0.5, {
+      font: `600 28px ${FONT_MAIN}`,
+      color: weldProg > 0.55 ? '#7affd4' : '#ff92b8'
+    });
+  }
+
+  // SCENE 09 (68.5 - 81.0s): 160 Particles -> Core -> Laser Beams -> 3 Minimal Holo Modules
+  function renderScene9(c, t, localT) {
+    const gather = easeInOutCubic(clamp(localT / 4.2, 0, 1));
+    const coreYOffset = -20;
+
+    for (let i = 0; i < S9_PARTICLES.length; i++) {
+      const pt = S9_PARTICLES[i];
+      const p = clamp((gather - pt.delay * 0.35) / 0.65, 0, 1);
+      const x = lerp(pt.sx, pt.tx, p);
+      const y = lerp(pt.sy, pt.ty, p);
+      const z = lerp(pt.sz, pt.tz, p);
+      const rp = rot3D({ x, y, z }, t * 0.35, t * 0.72, 0);
+      const pr = project3D(rp.x, rp.y + coreYOffset, rp.z);
+      if (pr) drawGlowOrb(c, pr.x, pr.y, pt.size * pr.s * 2.2, pt.color, 0.75);
+    }
+
+    if (gather > 0.5) {
+      const ringA = (gather - 0.5) * 2;
+      for (let k = 0; k < 3; k++) {
+        const pts = [];
+        for (let i = 0; i <= 40; i++) {
+          const ang = (i / 40) * Math.PI * 2;
+          const rp = rot3D({ x: Math.cos(ang) * 128, y: Math.sin(ang) * 128, z: 0 }, t * 0.8 + k * 1.05, t * 0.6 - k * 0.8, 0);
+          const pr = project3D(rp.x, rp.y + coreYOffset, rp.z);
+          if (pr) pts.push(pr);
+        }
+        strokeNeonPath(c, pts, k === 0 ? '#5ef2ff' : '#ffd479', 2.0, ringA * 0.8, true);
+      }
+      drawGlowOrb(c, W * 0.5, H * 0.5 + coreYOffset, 95 * ringA, '#5ef2ff', 0.75);
+    }
+
+    const modules = [
+      { x: 370,  y: 400, num: '01', title: '终止反刍', sub: '不向沉默的人索要答案', col: '#5ef2ff', delay: 0.0 },
+      { x: 1550, y: 400, num: '02', title: '接纳未完', sub: '没有告别本身就是句号', col: '#ffd479', delay: 0.25 },
+      { x: 960,  y: 785, num: '03', title: '停止搜寻', sub: '体面退回自己的世界',   col: '#ff7da8', delay: 0.5 }
+    ];
+
+    const coreCenter = { x: W * 0.5, y: H * 0.5 + coreYOffset };
+    for (const mod of modules) {
+      const mp = easeOutCubic(clamp((localT - (4.2 + mod.delay)) / 0.85, 0, 1));
+      if (mp <= 0.01) continue;
+
+      strokeNeonSeg(c, coreCenter.x, coreCenter.y, lerp(coreCenter.x, mod.x, mp), lerp(coreCenter.y, mod.y, mp), mod.col, 2.2, 0.85 * mp);
+
+      if (mp > 0.65) {
+        const modIn = easeOutBack(clamp((mp - 0.65) / 0.35, 0, 1));
+        c.save();
+        c.translate(mod.x, mod.y);
+        c.scale(modIn, modIn);
+
+        const hw = 190, hh = 56;
+        c.strokeStyle = mod.col;
+        c.lineWidth = 2.2;
+        c.globalAlpha = 0.88;
+        c.beginPath();
+        c.moveTo(-hw + 22, -hh); c.lineTo(-hw, -hh); c.lineTo(-hw, hh); c.lineTo(-hw + 22, hh);
+        c.moveTo(hw - 22, -hh); c.lineTo(hw, -hh); c.lineTo(hw, hh); c.lineTo(hw - 22, hh);
+        c.stroke();
+
+        const bg = c.createRadialGradient(0, 0, 10, 0, 0, hw);
+        bg.addColorStop(0, 'rgba(10, 22, 46, 0.74)');
+        bg.addColorStop(1, 'rgba(10, 22, 46, 0.16)');
+        c.fillStyle = bg;
+        c.fillRect(-hw, -hh, hw * 2, hh * 2);
+
+        c.font = `700 16px ${FONT_MONO}`;
+        c.fillStyle = mod.col;
+        c.textAlign = 'center';
+        c.fillText(`PROTOCOL // ${mod.num}`, 0, -28);
+
+        c.font = `800 32px ${FONT_MAIN}`;
+        c.fillStyle = '#ffffff';
+        c.fillText(mod.title, 0, 6);
+
+        c.font = `500 19px ${FONT_MAIN}`;
+        c.fillStyle = 'rgba(220, 238, 255, 0.85)';
+        c.fillText(mod.sub, 0, 38);
+        c.restore();
+      }
+    }
+
+    drawStaggeredChars(c, '面对彻底失联 · 成年人的三步自救', W * 0.5, 145, localT, 0.1, {
+      font: `800 48px ${FONT_MAIN}`,
+      color: '#ffffff',
+      glowColor: 'rgba(94, 242, 255, 0.5)'
+    });
+  }
+
+  // SCENE 10 (81.0 - 90.0s): Cinematic Widescreen Letterbox + Aurora Lighthouse + Quote & Question
+  function renderScene10(c, t, localT) {
+    const barIn = easeOutCubic(clamp(localT / 1.1, 0, 1));
+
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    const beamAlpha = easeOutCubic(clamp(localT / 1.5, 0, 1));
+    const beamGrad = c.createLinearGradient(W * 0.5 - 260, 0, W * 0.5 + 260, 0);
+    beamGrad.addColorStop(0, 'rgba(0,0,0,0)');
+    beamGrad.addColorStop(0.32, `rgba(94, 242, 255, ${(0.08 * beamAlpha).toFixed(3)})`);
+    beamGrad.addColorStop(0.5, `rgba(255, 232, 182, ${(0.25 * beamAlpha).toFixed(3)})`);
+    beamGrad.addColorStop(0.68, `rgba(255, 110, 156, ${(0.08 * beamAlpha).toFixed(3)})`);
+    beamGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = beamGrad;
+    c.fillRect(W * 0.5 - 260, 0, 520, H);
+
+    const coreGrad = c.createLinearGradient(0, H, 0, 80);
+    coreGrad.addColorStop(0, `rgba(255, 224, 150, ${(0.55 * beamAlpha).toFixed(3)})`);
+    coreGrad.addColorStop(0.55, `rgba(120, 245, 255, ${(0.25 * beamAlpha).toFixed(3)})`);
+    coreGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = coreGrad;
+    c.fillRect(W * 0.5 - 5, 80, 10, H - 80);
+
+    for (let r = 0; r < 3; r++) {
+      const pts = [];
+      for (let i = 0; i <= 40; i++) {
+        const u = i / 40;
+        const x = u * W;
+        const y = 320 + r * 75 + Math.sin(u * 5 + t * 0.65 + r) * 58 + Math.cos(u * 9 - t * 0.4) * 24;
+        pts.push({ x, y });
+      }
+      strokeNeonPath(c, pts, r === 1 ? '#ffd685' : r === 2 ? '#ff79a8' : '#5ef2ff', 2.4, 0.34 * beamAlpha);
+    }
+    c.restore();
+
+    drawStaggeredChars(c, '找不到，就别再找了', W * 0.5, 435, localT, 0.35, {
+      font: `800 68px ${FONT_MAIN}`,
+      color: '#ffffff',
+      glowColor: 'rgba(94, 242, 255, 0.65)',
+      step: 0.075
+    });
+
+    drawClipRevealText(c, '全网的空白，本就是她留给你最决绝的回答。', W * 0.5, 535, (localT - 1.5) / 0.85, {
+      font: `700 42px ${FONT_MAIN}`,
+      color: '#ffe09e',
+      shadowColor: 'rgba(255, 210, 120, 0.55)'
+    });
+
+    drawClipRevealText(c, '你是否也被一个人，一夜之间全网拉黑删除，连告别都没有？', W * 0.5, 760, (localT - 3.0) / 0.9, {
+      font: `600 30px ${FONT_MAIN}`,
+      color: '#ff9fc0'
+    });
+
+    const barH = 112 * barIn;
+    c.fillStyle = '#010205';
+    c.fillRect(0, 0, W, barH);
+    c.fillRect(0, H - barH, W, barH);
+  }
+
+  const SCENE_RENDERERS = [
+    renderScene1, renderScene2, renderScene3, renderScene4, renderScene5,
+    renderScene6, renderScene7, renderScene8, renderScene9, renderScene10
+  ];
+
+  // ---------- 10. Master Frame Renderer ----------
+  function renderFrame(tRaw) {
+    const t = clamp(tRaw, 0, DURATION);
+    const sceneIdx = getSceneIndex(t);
+    const sc = SCENES[sceneIdx];
+    const localT = t - sc.start;
+    const cam = computeCamera(t, sceneIdx);
+
+    ctx.save();
+    renderBackdropAnd3DWorld(ctx, t, sceneIdx, cam);
+
+    ctx.save();
+    applyCamera(ctx, cam);
+    SCENE_RENDERERS[sceneIdx](ctx, t, localT);
+    ctx.restore();
+
+    if (sceneIdx !== 9) {
+      drawSceneTagline(ctx, localT, sc.end - sc.start, sc.tag);
+    }
+
+    renderForegroundBokehAndHUD(ctx, t, sceneIdx, cam);
+    ctx.restore();
+  }
+
+  // ---------- 11. Deterministic Stereo Audio Synthesis (120 BPM · 90.0s) ----------
+  const rngAudio = createRNG(8801);
+  const NOISE_LEN = 65536;
+  const NOISE_TBL = new Float32Array(NOISE_LEN);
+  for (let i = 0; i < NOISE_LEN; i++) NOISE_TBL[i] = rngAudio() * 2 - 1;
+
+  function generateTrackPCM(sampleRate) {
+    const sr = sampleRate || 44100;
+    const totalSamples = Math.floor(DURATION * sr);
+    const left = new Float32Array(totalSamples);
+    const right = new Float32Array(totalSamples);
+
+    const chords = [
+      { t: 0.0,  root: 55.00, notes: [220.00, 261.63, 329.63, 392.00] }, // Am7
+      { t: 6.0,  root: 43.65, notes: [174.61, 220.00, 261.63, 329.63] }, // Fmaj7
+      { t: 12.0, root: 49.00, notes: [196.00, 246.94, 293.66, 349.23] }, // G7sus4
+      { t: 17.0, root: 55.00, notes: [220.00, 261.63, 329.63, 440.00] }, // Am Drop
+      { t: 18.5, root: 43.65, notes: [174.61, 220.00, 261.63, 329.63] }, // Fmaj7
+      { t: 28.5, root: 65.41, notes: [261.63, 329.63, 392.00, 493.88] }, // Cmaj7
+      { t: 38.5, root: 49.00, notes: [196.00, 246.94, 293.66, 392.00] }, // G6
+      { t: 48.5, root: 36.71, notes: [146.83, 220.00, 261.63, 329.63] }, // Dm9
+      { t: 58.5, root: 41.20, notes: [164.81, 246.94, 293.66, 392.00] }, // Em7
+      { t: 68.5, root: 43.65, notes: [174.61, 261.63, 329.63, 392.00] }, // Fadd9
+      { t: 81.0, root: 65.41, notes: [261.63, 329.63, 392.00, 523.25] }  // Cmaj
+    ];
+
+    const sceneStarts = [6.0, 12.0, 18.5, 28.5, 38.5, 48.5, 58.5, 68.5, 81.0];
+    const keyHits = [2.2, 17.0, 23.0, 32.5, 42.8, 53.0, 62.5, 72.7, 81.0, 84.5];
+    const TWO_PI = Math.PI * 2;
+
+    let chordIdx = 0;
+    let lpWhooshL = 0, lpWhooshR = 0;
+    let phaseSub = 0;
+    let phaseRiser = 0;
+    const phaseNotes = [0, 0, 0, 0];
+
+    for (let i = 0; i < totalSamples; i++) {
+      const t = i / sr;
+      while (chordIdx + 1 < chords.length && t >= chords[chordIdx + 1].t) {
+        chordIdx++;
+      }
+      const ch = chords[chordIdx];
+
+      let padL = 0, padR = 0;
+      const padBreath = 0.72 + 0.28 * Math.sin(TWO_PI * 0.22 * t);
+      const envEnd = t > 86.5 ? clamp((90.0 - t) / 3.5, 0, 1) : 1.0;
+      for (let n = 0; n < 4; n++) {
+        const freq = ch.notes[n];
+        phaseNotes[n] += (TWO_PI * freq) / sr;
+        if (phaseNotes[n] > TWO_PI) phaseNotes[n] -= TWO_PI;
+        const det = Math.sin(phaseNotes[n] + 0.008 * Math.sin(t * 2.1 + n));
+        const harm = Math.sin(phaseNotes[n] * 2) * 0.22;
+        const sig = (det + harm) * 0.085 * padBreath;
+        if (n % 2 === 0) {
+          padL += sig * 1.1; padR += sig * 0.85;
+        } else {
+          padL += sig * 0.85; padR += sig * 1.1;
+        }
+      }
+
+      let subSig = 0;
+      const inPreDropVacuum = t >= 15.6 && t < 17.0;
+      const inEndingFade = t >= 81.0;
+      const beatPhase = (t * 2.0) % 1.0;
+      phaseSub += (TWO_PI * ch.root) / sr;
+      if (phaseSub > TWO_PI) phaseSub -= TWO_PI;
+
+      if (!inPreDropVacuum && !inEndingFade) {
+        const pulseEnv = Math.exp(-beatPhase * 5.2);
+        const drive = t >= 17.0 && t < 68.5 ? 0.34 : 0.24;
+        subSig = Math.sin(phaseSub) * pulseEnv * drive;
+      } else if (inEndingFade) {
+        subSig = Math.sin(phaseSub) * 0.14 * envEnd;
+      }
+
+      let fxL = 0, fxR = 0;
+      // 2.2s Harsh Rejection Glitch Hit
+      if (t >= 2.2 && t < 2.68) {
+        const dt = t - 2.2;
+        const env = Math.exp(-dt * 13);
+        const nVal = NOISE_TBL[(i * 3) & (NOISE_LEN - 1)];
+        const zap = Math.sin(TWO_PI * (460 * Math.exp(-dt * 11)) * dt);
+        fxL += (nVal * 0.32 + zap * 0.44) * env;
+        fxR += (NOISE_TBL[(i * 5 + 17) & (NOISE_LEN - 1)] * 0.32 + zap * 0.44) * env;
+      }
+
+      // 12.0s - 17.0s Riser + 17.0s Supernova Drop
+      if (t >= 12.0 && t < 16.92) {
+        const u = (t - 12.0) / 4.92;
+        const riserFreq = 160 + u * u * 860;
+        phaseRiser += (TWO_PI * riserFreq) / sr;
+        if (phaseRiser > TWO_PI) phaseRiser -= TWO_PI;
+        const accel = Math.pow(Math.sin(TWO_PI * (2 + u * 10) * t) * 0.5 + 0.5, 2);
+        const riserVal = Math.sin(phaseRiser) * (0.04 + 0.22 * u * u) * (0.55 + 0.45 * accel);
+        fxL += riserVal;
+        fxR += riserVal;
+      }
+      if (t >= 17.0 && t < 19.6) {
+        const dt = t - 17.0;
+        const dropFreq = 38 + 75 * Math.exp(-dt * 5.5);
+        const dropEnv = Math.exp(-dt * 2.2);
+        const subDrop = Math.sin(TWO_PI * dropFreq * dt) * dropEnv * 0.62;
+        const bellEnv = Math.exp(-dt * 2.6);
+        const bell = (
+          Math.sin(TWO_PI * 1046.5 * dt + 2.2 * Math.sin(TWO_PI * 1568 * dt) * Math.exp(-dt * 6)) +
+          Math.sin(TWO_PI * 1318.5 * dt) * 0.7
+        ) * bellEnv * 0.16;
+        const boomNoise = NOISE_TBL[i & (NOISE_LEN - 1)] * Math.exp(-dt * 8.5) * 0.32;
+        fxL += subDrop + bell * 1.1 + boomNoise;
+        fxR += subDrop + bell * 0.9 + boomNoise;
+      }
+
+      let whooshAmt = 0;
+      for (let s = 0; s < sceneStarts.length; s++) {
+        const d = Math.abs(t - sceneStarts[s]);
+        if (d < 0.28) {
+          whooshAmt = Math.max(whooshAmt, Math.cos((d / 0.28) * Math.PI * 0.5));
+        }
+      }
+      if (whooshAmt > 0.005) {
+        const wnL = NOISE_TBL[i & (NOISE_LEN - 1)];
+        const wnR = NOISE_TBL[(i + 997) & (NOISE_LEN - 1)];
+        lpWhooshL = lpWhooshL * 0.88 + wnL * 0.12;
+        lpWhooshR = lpWhooshR * 0.88 + wnR * 0.12;
+        fxL += lpWhooshL * whooshAmt * 0.42;
+        fxR += lpWhooshR * whooshAmt * 0.42;
+      }
+
+      let chimeL = 0, chimeR = 0;
+      for (let k = 0; k < keyHits.length; k++) {
+        const dt = t - keyHits[k];
+        if (dt >= 0 && dt < 2.2) {
+          const env = Math.exp(-dt * 3.8);
+          const f1 = k % 2 === 0 ? 523.25 : 659.25;
+          const f2 = k % 2 === 0 ? 783.99 : 987.77;
+          const note = (Math.sin(TWO_PI * f1 * dt) + 0.55 * Math.sin(TWO_PI * f2 * dt)) * env * 0.11;
+          chimeL += note * (k % 2 === 0 ? 1.15 : 0.85);
+          chimeR += note * (k % 2 === 0 ? 0.85 : 1.15);
+        }
+      }
+
+      const mixL = (padL + subSig + fxL + chimeL) * envEnd;
+      const mixR = (padR + subSig + fxR + chimeR) * envEnd;
+
+      left[i] = Math.tanh(mixL * 0.92);
+      right[i] = Math.tanh(mixR * 0.92);
+    }
+
+    return { sampleRate: sr, numberOfChannels: 2, channels: [left, right] };
+  }
+
+  // ---------- 12. Live Playback, Seeking & Export State ----------
+  let currentTime = 0;
+  let isPlaying = false;
+  let isMuted = false;
+  let exportMode = false;
+  let rafId = null;
+
+  let audioCtx = null;
+  let gainNode = null;
+  let cachedPCM = null;
+  let cachedBuffer = null;
+  let activeSource = null;
+  let playAnchorAudioTime = 0;
+  let playAnchorVideoTime = 0;
+
+  function formatTC(sec) {
+    const s = clamp(sec, 0, DURATION);
+    const m = Math.floor(s / 60);
+    const rem = s - m * 60;
+    return `${String(m).padStart(2, '0')}:${rem.toFixed(1).padStart(4, '0')}`;
+  }
+
+  function updateUI(t) {
+    seekBar.value = t.toFixed(2);
+    timeLabel.textContent = `${formatTC(t)} / 01:30.0`;
+    const idx = getSceneIndex(t);
+    sceneTag.textContent = `SEQ ${String(idx + 1).padStart(2, '0')}`;
+    playPauseBtn.textContent = isPlaying ? '❚❚ 暂停' : '▶ 播放';
+  }
+
+  function ensureAudioReady() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      gainNode = audioCtx.createGain();
+      gainNode.gain.value = isMuted ? 0 : 0.88;
+      gainNode.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (!cachedBuffer) {
+      cachedPCM = generateTrackPCM(audioCtx.sampleRate);
+      cachedBuffer = audioCtx.createBuffer(2, cachedPCM.channels[0].length, cachedPCM.sampleRate);
+      cachedBuffer.copyToChannel(cachedPCM.channels[0], 0);
+      cachedBuffer.copyToChannel(cachedPCM.channels[1], 1);
+    }
+  }
+
+  function stopAudioSource() {
+    if (activeSource) {
+      try { activeSource.stop(); } catch (_) {}
+      try { activeSource.disconnect(); } catch (_) {}
+      activeSource = null;
+    }
+  }
+
+  function startAudioAt(offsetSec) {
+    if (exportMode) return;
+    ensureAudioReady();
+    stopAudioSource();
+    const offset = clamp(offsetSec, 0, DURATION - 0.01);
+    const src = audioCtx.createBufferSource();
+    src.buffer = cachedBuffer;
+    src.connect(gainNode);
+    src.start(0, offset);
+    activeSource = src;
+    playAnchorAudioTime = audioCtx.currentTime;
+    playAnchorVideoTime = offset;
+  }
+
+  function stopRaf() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  function tick() {
+    if (!isPlaying || exportMode) return;
+    if (audioCtx && activeSource) {
+      currentTime = playAnchorVideoTime + (audioCtx.currentTime - playAnchorAudioTime);
+    } else {
+      currentTime += 1 / 60;
+    }
+
+    if (currentTime >= DURATION) {
+      currentTime = DURATION;
+      isPlaying = false;
+      stopAudioSource();
+      renderFrame(DURATION);
+      updateUI(DURATION);
+      return;
+    }
+
+    renderFrame(currentTime);
+    updateUI(currentTime);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function playFrom(t) {
+    if (exportMode) return;
+    currentTime = clamp(t, 0, DURATION);
+    if (currentTime >= DURATION - 0.05) currentTime = 0;
+    isPlaying = true;
+    startAudioAt(currentTime);
+    updateUI(currentTime);
+    stopRaf();
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function pausePlayback() {
+    isPlaying = false;
+    stopRaf();
+    if (audioCtx && activeSource) {
+      currentTime = clamp(playAnchorVideoTime + (audioCtx.currentTime - playAnchorAudioTime), 0, DURATION);
+    }
+    stopAudioSource();
+    updateUI(currentTime);
+    renderFrame(currentTime);
+  }
+
+  startBtn.addEventListener('click', () => {
+    startOverlay.classList.add('hidden');
+    playFrom(0);
+  });
+
+  playPauseBtn.addEventListener('click', () => {
+    if (isPlaying) pausePlayback();
+    else playFrom(currentTime);
+  });
+
+  replayBtn.addEventListener('click', () => {
+    startOverlay.classList.add('hidden');
+    playFrom(0);
+  });
+
+  muteBtn.addEventListener('click', () => {
+    isMuted = !isMuted;
+    if (gainNode) gainNode.gain.value = isMuted ? 0 : 0.88;
+    muteBtn.textContent = isMuted ? '🔇 静音' : '🔊 原声';
+  });
+
+  seekBar.addEventListener('input', (e) => {
+    const val = parseFloat(e.target.value);
+    currentTime = clamp(val, 0, DURATION);
+    renderFrame(currentTime);
+    updateUI(currentTime);
+    if (isPlaying) startAudioAt(currentTime);
+  });
+
+  // ---------- 13. Mandatory Global Export Interfaces ----------
+  window.__duration = DURATION;
+
+  window.__seekTo = (t) => {
+    isPlaying = false;
+    stopRaf();
+    stopAudioSource();
+    currentTime = clamp(Number(t) || 0, 0, DURATION);
+    renderFrame(currentTime);
+    updateUI(currentTime);
+  };
+
+  window.__getCanvas = () => mainCanvas;
+
+  window.__setExportMode = (flag) => {
+    exportMode = Boolean(flag);
+    if (exportMode) {
+      isPlaying = false;
+      stopRaf();
+      stopAudioSource();
+      startOverlay.classList.add('hidden');
+      controlsEl.classList.add('hidden');
+    } else {
+      controlsEl.classList.remove('hidden');
+    }
+  };
+
+  window.__renderAudio = (sampleRate) => generateTrackPCM(sampleRate || 44100);
+
+  renderFrame(0);
+  updateUI(0);
+})();
+</script>
+</body>
+</html>
