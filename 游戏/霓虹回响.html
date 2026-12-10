@@ -1,11 +1,12 @@
-
-
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>霓虹回响 ：实景主题 · 背景音乐 & 语音联机</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="screen-orientation" content="landscape" />
+  <meta name="x5-orientation" content="landscape" />
+  <title>霓虹回响 8.2：横屏适配 · 实景主题 & 语音联机</title>
   <script src="https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js"></script>
   <style>
     :root {
@@ -29,6 +30,16 @@
     }
 
     #game-container { position: relative; width: 100%; height: 100%; overflow: hidden; }
+
+    /* 当 iOS 等设备不支持硬件强制横屏时，开启 CSS 90度纯享横屏模式 */
+    body.css-landscape #game-container {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100vh; height: 100vw;
+      transform-origin: 0 0;
+      transform: rotate(90deg) translateY(-100%);
+    }
+
     canvas { display: block; }
     #canvas { width: 100%; height: 100%; }
 
@@ -40,18 +51,18 @@
 
     /* Top HUD */
     #hud {
-      position: absolute; top: 10px; left: 10px; right: 10px;
+      position: absolute; top: 8px; left: 10px; right: 10px;
       display: flex; justify-content: space-between; align-items: flex-start;
-      pointer-events: none; z-index: 16; gap: 8px; flex-wrap: wrap;
+      pointer-events: none; z-index: 16; gap: 6px; flex-wrap: wrap;
     }
-    .hud-group { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+    .hud-group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .hud-card {
       background: var(--panel);
       border: 1px solid rgba(0, 243, 255, 0.28);
       box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
       backdrop-filter: blur(10px);
-      border-radius: 10px; padding: 6px 10px;
-      display: flex; align-items: center; gap: 9px; font-size: 12.5px;
+      border-radius: 10px; padding: 5px 9px;
+      display: flex; align-items: center; gap: 8px; font-size: 12px;
       pointer-events: auto;
     }
     .role-pill { font-size: 11px; font-weight: 800; padding: 3px 7px; border-radius: 6px; }
@@ -59,12 +70,12 @@
     .role-hunter { background: rgba(255, 42, 109, 0.22); color: var(--magenta); border: 1px solid rgba(255, 42, 109, 0.5); }
     .role-time { background: rgba(255, 209, 102, 0.2); color: var(--gold); border: 1px solid rgba(255, 209, 102, 0.45); }
 
-    .stat-item { display: flex; align-items: center; gap: 4px; }
-    .stat-label { color: #849bb8; font-size: 11px; }
-    .stat-val { font-weight: 700; font-size: 14.5px; font-variant-numeric: tabular-nums; }
-    .hearts { color: var(--magenta); letter-spacing: 1px; font-size: 13.5px; }
+    .stat-item { display: flex; align-items: center; gap: 3px; }
+    .stat-label { color: #849bb8; font-size: 10.5px; }
+    .stat-val { font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .hearts { color: var(--magenta); letter-spacing: 1px; font-size: 13px; }
 
-    .skill-bar-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 76px; }
+    .skill-bar-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 72px; }
     .skill-header { display: flex; justify-content: space-between; font-size: 10px; color: #b4c7e0; }
     .bar-bg { width: 100%; height: 5px; background: rgba(255, 255, 255, 0.1); border-radius: 3px; overflow: hidden; }
     .bar-fill { height: 100%; width: 100%; transition: width 0.08s linear; }
@@ -74,12 +85,13 @@
     button.icon-btn {
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.2);
-      color: var(--text); border-radius: 7px; padding: 5px 8px; cursor: pointer; font-size: 12px;
+      color: var(--text); border-radius: 7px; padding: 5px 8px; cursor: pointer; font-size: 11.5px;
       position: relative; transition: all 0.15s;
     }
     button.icon-btn:hover { border-color: var(--cyan); background: rgba(0, 243, 255, 0.15); }
     button.icon-btn.voice-on { border-color: var(--green); background: rgba(6, 214, 160, 0.22); color: #a7f3d0; }
     button.icon-btn.voice-muted { border-color: var(--gold); background: rgba(255, 209, 102, 0.18); color: var(--gold); }
+    button.icon-btn.land-on { border-color: var(--cyan); background: rgba(0, 243, 255, 0.22); color: #fff; }
 
     .unread-dot {
       position: absolute; top: -4px; right: -4px; width: 9px; height: 9px;
@@ -88,15 +100,15 @@
 
     /* Chat Drawer & Toast */
     #chat-drawer {
-      position: absolute; top: 68px; left: 10px; width: min(310px, calc(100vw - 20px));
+      position: absolute; top: 58px; left: 10px; width: min(295px, calc(100% - 20px));
       background: rgba(7, 13, 28, 0.92); border: 1px solid rgba(0, 243, 255, 0.35);
-      border-radius: 12px; padding: 10px; z-index: 25;
-      backdrop-filter: blur(10px); display: flex; flex-direction: column; gap: 7px;
+      border-radius: 12px; padding: 9px; z-index: 25;
+      backdrop-filter: blur(10px); display: flex; flex-direction: column; gap: 6px;
       box-shadow: 0 8px 30px rgba(0,0,0,0.6);
     }
     #chat-drawer.hidden { display: none; }
     #chat-log {
-      max-height: 150px; overflow-y: auto; font-size: 12px; line-height: 1.45;
+      max-height: 115px; overflow-y: auto; font-size: 12px; line-height: 1.4;
       display: flex; flex-direction: column; gap: 4px; text-align: left;
     }
     .chat-msg { background: rgba(255,255,255,0.05); padding: 4px 7px; border-radius: 6px; word-break: break-word; }
@@ -105,13 +117,12 @@
       background: rgba(0, 243, 255, 0.12); border: 1px solid rgba(0, 243, 255, 0.3);
       color: #d9f9ff; border-radius: 5px; padding: 3px 7px; font-size: 11px; cursor: pointer;
     }
-    .qp-btn:hover { background: rgba(0, 243, 255, 0.25); }
 
     #chat-toast {
-      position: absolute; top: 66px; left: 50%; transform: translateX(-50%);
+      position: absolute; top: 58px; left: 50%; transform: translateX(-50%);
       background: rgba(8, 16, 34, 0.9); border: 1px solid rgba(0, 243, 255, 0.4);
-      padding: 6px 14px; border-radius: 20px; font-size: 12.5px; z-index: 18;
-      pointer-events: none; opacity: 0; transition: opacity 0.25s; white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis;
+      padding: 5px 14px; border-radius: 20px; font-size: 12px; z-index: 18;
+      pointer-events: none; opacity: 0; transition: opacity 0.25s; white-space: nowrap; max-width: 90%; overflow: hidden; text-overflow: ellipsis;
     }
     #chat-toast.show { opacity: 1; }
 
@@ -120,17 +131,17 @@
       position: absolute; inset: 0;
       background: radial-gradient(circle at center, rgba(10, 18, 40, 0.94), rgba(2, 4, 10, 0.98));
       display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
-      z-index: 30; padding: 14px 12px 28px; text-align: center;
+      z-index: 30; padding: 12px 12px 24px; text-align: center;
       backdrop-filter: blur(10px); transition: opacity 0.25s ease; overflow-y: auto;
     }
     .overlay.hidden { opacity: 0; pointer-events: none; }
 
     .ov-top-bar {
-      width: 100%; max-width: 900px; display: flex; justify-content: flex-end; gap: 6px; margin-bottom: -8px; z-index: 2;
+      width: 100%; max-width: 900px; display: flex; justify-content: flex-end; gap: 6px; margin-bottom: -4px; z-index: 2; flex-wrap: wrap;
     }
 
     .title {
-      font-size: clamp(22px, 4.5vw, 38px); font-weight: 900; letter-spacing: 2px; margin: 4px 0;
+      font-size: clamp(22px, 4.5vw, 38px); font-weight: 900; letter-spacing: 2px; margin: 2px 0 4px;
       background: linear-gradient(135deg, var(--cyan), #ffffff 50%, var(--magenta));
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
@@ -141,17 +152,16 @@
     }
     .record-badge strong { color: var(--gold); }
 
-    /* Customizer + Live Preview Bar */
     .custom-bar {
       width: 100%; max-width: 900px; margin-bottom: 10px;
       background: rgba(13, 23, 46, 0.92); border: 1px solid rgba(0, 243, 255, 0.28);
-      border-radius: 14px; padding: 12px 14px; text-align: left;
-      display: grid; grid-template-columns: 230px 1fr; gap: 14px; align-items: center;
+      border-radius: 14px; padding: 11px 14px; text-align: left;
+      display: grid; grid-template-columns: 230px 1fr; gap: 12px; align-items: center;
     }
-    @media (max-width: 680px) { .custom-bar { grid-template-columns: 1fr; } }
+    @media (max-width: 660px) { .custom-bar { grid-template-columns: 1fr; } }
 
     .preview-box {
-      position: relative; width: 100%; height: 154px;
+      position: relative; width: 100%; height: 146px;
       border-radius: 10px; overflow: hidden;
       border: 1.5px solid rgba(0, 243, 255, 0.45);
       box-shadow: 0 0 20px rgba(0, 243, 255, 0.15); background: #040812;
@@ -164,7 +174,7 @@
       padding: 3px 8px; border-radius: 6px; font-size: 11px; color: #e2e8f0; pointer-events: none;
     }
 
-    .custom-controls { display: flex; flex-direction: column; gap: 10px; }
+    .custom-controls { display: flex; flex-direction: column; gap: 9px; }
     .section-title {
       font-size: 13px; font-weight: 800; color: var(--cyan); margin: 0 0 6px;
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
@@ -173,7 +183,7 @@
     .swatch-grid { display: flex; gap: 6px; flex-wrap: wrap; }
     .theme-chip {
       background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16);
-      color: #d7e6f9; border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer;
+      color: #d7e6f9; border-radius: 8px; padding: 5px 9px; font-size: 12px; cursor: pointer;
     }
     .theme-chip.active { border-color: var(--cyan); background: rgba(0,243,255,0.22); color: #fff; font-weight: 700; }
 
@@ -186,7 +196,7 @@
     .skin-dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
 
     .home-wrap {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(295px, 1fr));
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
       gap: 12px; width: 100%; max-width: 900px; margin-bottom: 10px;
     }
     .panel-box {
@@ -220,8 +230,7 @@
     .btn-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; }
     .primary-btn {
       background: linear-gradient(135deg, #00b4d8, #00f3ff); color: #031018;
-      border: none; border-radius: 9px; padding: 10px 18px;
-      font-size: 13.5px; font-weight: 800; cursor: pointer;
+      border: none; border-radius: 9px; padding: 10px 18px; font-size: 13.5px; font-weight: 800; cursor: pointer;
     }
     .danger-btn {
       background: linear-gradient(135deg, #ff2a6d, #ff6b6b); color: #fff;
@@ -232,7 +241,6 @@
       border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 9px; padding: 8px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer;
     }
-    .secondary-btn:hover { border-color: var(--cyan); }
 
     /* Lobby */
     .room-header {
@@ -244,14 +252,13 @@
       color: var(--gold); background: rgba(255, 209, 102, 0.12);
       border: 1px solid rgba(255, 209, 102, 0.4); border-radius: 8px; padding: 3px 10px;
     }
-    .player-list { display: flex; flex-direction: column; gap: 6px; max-height: 165px; overflow-y: auto; margin-bottom: 10px; }
+    .player-list { display: flex; flex-direction: column; gap: 6px; max-height: 155px; overflow-y: auto; margin-bottom: 10px; }
     .player-item {
       display: flex; justify-content: space-between; align-items: center;
       background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.1);
       border-radius: 8px; padding: 7px 10px; font-size: 12.5px;
     }
     .player-item.clickable { cursor: pointer; }
-    .player-item.clickable:hover { border-color: var(--magenta); background: rgba(255, 42, 109, 0.08); }
     .player-item.is-hunter { border-color: var(--magenta); background: rgba(255, 42, 109, 0.14); }
 
     .setting-row {
@@ -268,7 +275,7 @@
 
     .lobby-chat-box { margin-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px; }
     #lobby-chat-log {
-      height: 70px; overflow-y: auto; background: rgba(4, 8, 18, 0.65);
+      height: 64px; overflow-y: auto; background: rgba(4, 8, 18, 0.65);
       border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 6px;
       font-size: 11.5px; margin-bottom: 6px; display: flex; flex-direction: column; gap: 3px;
     }
@@ -310,25 +317,26 @@
     #role-splash h2 { font-size: clamp(32px, 8vw, 54px); margin: 0 0 10px; letter-spacing: 3px; }
     #role-splash p { font-size: 14.5px; color: #cfe0f5; max-width: 440px; padding: 0 20px; text-align: center; line-height: 1.6; }
 
+    /* Touch Controls */
     #touch-controls {
-      display: none; position: absolute; bottom: 18px; left: 16px; right: 16px;
+      display: none; position: absolute; bottom: 16px; left: 16px; right: 16px;
       justify-content: space-between; align-items: flex-end; pointer-events: none; z-index: 20;
     }
     @media (pointer: coarse) { #touch-controls { display: flex; } }
     #joy-zone {
-      width: 118px; height: 118px; border-radius: 50%;
+      width: 110px; height: 110px; border-radius: 50%;
       background: rgba(15, 28, 52, 0.55); border: 2px solid rgba(0, 243, 255, 0.38);
       position: relative; pointer-events: auto; touch-action: none;
     }
     #joy-knob {
-      width: 46px; height: 46px; border-radius: 50%;
+      width: 44px; height: 44px; border-radius: 50%;
       background: radial-gradient(circle at 35% 35%, #ffffff, var(--cyan));
       box-shadow: 0 0 14px rgba(0, 243, 255, 0.7);
       position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none;
     }
-    .action-pads { display: flex; gap: 12px; pointer-events: auto; padding-bottom: 6px; }
+    .action-pads { display: flex; gap: 10px; pointer-events: auto; padding-bottom: 4px; }
     .action-circle {
-      width: 64px; height: 64px; border-radius: 50%; font-size: 11.5px; font-weight: 700;
+      width: 60px; height: 60px; border-radius: 50%; font-size: 11px; font-weight: 700;
       border: 2px solid var(--cyan); background: rgba(0, 243, 255, 0.18); color: #fff; touch-action: none;
     }
     .action-circle.alt { border-color: var(--purple); background: rgba(181, 101, 255, 0.22); }
@@ -365,12 +373,13 @@
           </div>
         </div>
 
-        <div class="hud-card" style="padding: 5px 8px; gap: 5px;">
+        <div class="hud-card" style="padding: 5px 7px; gap: 4px;">
+          <button class="icon-btn" id="btn-hud-land" title="切换横屏全屏">📱 横屏</button>
           <button class="icon-btn" id="btn-hud-voice" style="display:none;" title="实时语音">🎙️ 语音</button>
           <button class="icon-btn" id="btn-hud-chat" style="display:none;" title="打开聊天">💬<span class="unread-dot" id="chat-dot"></span></button>
           <button class="icon-btn" id="btn-bgm" title="背景音乐">🎵</button>
           <button class="icon-btn" id="btn-sound" title="游戏音效">🔊</button>
-          <button class="icon-btn" id="btn-action-menu">⏸ 暂停</button>
+          <button class="icon-btn" id="btn-action-menu">⏸</button>
         </div>
       </div>
     </div>
@@ -414,10 +423,11 @@
     <!-- Main Menu / Lobby / Dialog Overlay -->
     <div class="overlay" id="overlay">
       <div class="ov-top-bar">
+        <button class="icon-btn" id="btn-ov-land">📱 一键横屏全屏</button>
         <button class="icon-btn" id="btn-ov-bgm">🎵 音乐: 开</button>
         <button class="icon-btn" id="btn-ov-sfx">🔊 音效: 开</button>
       </div>
-      <h1 class="title" id="ov-title">NEON ECHO </h1>
+      <h1 class="title" id="ov-title">NEON ECHO 8.2</h1>
       <div class="record-badge" id="ov-record">
         <span>肉鸽最高：<strong id="rec-lvl">第 1 层</strong></span>
         <span>最高分：<strong id="rec-score">0</strong></span>
@@ -583,6 +593,79 @@
 
   <script>
     // ==========================================
+    // 0. 手机全屏 & 横屏智能切换引擎 (硬件锁定 + iOS CSS横屏兜底)
+    // ==========================================
+    let cssLandscapeMode = false;
+
+    async function tryNativeLandscape() {
+      try {
+        const el = document.documentElement;
+        if (!document.fullscreenElement) {
+          if (el.requestFullscreen) await el.requestFullscreen();
+          else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+        }
+      } catch (e) {}
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape');
+          cssLandscapeMode = false;
+          document.body.classList.remove('css-landscape');
+          resize();
+          updateLandButtons();
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    async function toggleLandscapeMode() {
+      const isTouch = window.matchMedia('(pointer: coarse)').matches || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+      if (cssLandscapeMode) {
+        cssLandscapeMode = false;
+        document.body.classList.remove('css-landscape');
+        try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {}
+        resize();
+        updateLandButtons();
+        return;
+      }
+      // 先尝试原生全屏横屏锁定（安卓 Chrome/Edge/夸克生效）
+      const locked = await tryNativeLandscape();
+      if (!locked && window.innerWidth < window.innerHeight) {
+        // 如果系统不支持（如 iPhone Safari），启动 90° CSS 模拟横屏！
+        cssLandscapeMode = true;
+        document.body.classList.add('css-landscape');
+        resize();
+      } else if (!isTouch && !document.fullscreenElement) {
+        try { await document.documentElement.requestFullscreen(); } catch (e) {}
+      }
+      updateLandButtons();
+    }
+
+    function autoEnterLandscapeOnMobile() {
+      const isMobile = window.matchMedia('(pointer: coarse)').matches || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+      if (!isMobile || window.innerWidth >= window.innerHeight) return;
+      tryNativeLandscape().then(ok => {
+        if (!ok && window.innerWidth < window.innerHeight && !cssLandscapeMode) {
+          // 如果安卓权限成功则已原生横屏；如果 iOS 拦截则自动切换 CSS 横屏让你开玩即横屏！
+          cssLandscapeMode = true;
+          document.body.classList.add('css-landscape');
+          resize();
+          updateLandButtons();
+        }
+      });
+    }
+
+    function updateLandButtons() {
+      const active = cssLandscapeMode || (document.fullscreenElement && window.innerWidth > window.innerHeight);
+      const b1 = document.getElementById('btn-ov-land');
+      const b2 = document.getElementById('btn-hud-land');
+      b1.classList.toggle('land-on', !!active);
+      b2.classList.toggle('land-on', !!active);
+      b1.textContent = cssLandscapeMode ? '🔄 退出横屏' : '📱 一键横屏全屏';
+      b2.textContent = cssLandscapeMode ? '🔄 竖屏' : '📱 横屏';
+    }
+
+    // ==========================================
     // 1. 主题、皮肤配置 & 确定性地形哈希
     // ==========================================
     const THEMES = {
@@ -699,196 +782,91 @@
     }
     const sfx = new SoundEngine();
 
-    // 主题音阶与节奏编排 (MIDI 音高)
     const BGM_TRACKS = {
-      MENU: {
-        stepMs: 240,
-        lead: [69, 0, 72, 76, 0, 79, 76, 72, 67, 0, 71, 74, 76, 0, 72, 0],
-        bass: [45, 0, 0, 0, 45, 0, 0, 0, 43, 0, 0, 0, 41, 0, 43, 0],
-        leadWave: 'sine', bassWave: 'triangle', cutoff: 1400
-      },
-      CITY: {
-        // 赛博都市：Synthwave 驱动感电音
-        stepMs: 145,
-        lead: [57, 60, 64, 67, 64, 60, 62, 64, 57, 60, 64, 69, 67, 64, 62, 60],
-        bass: [33, 0, 33, 33, 29, 0, 29, 29, 31, 0, 31, 31, 28, 0, 31, 0],
-        leadWave: 'sawtooth', bassWave: 'sawtooth', cutoff: 1100
-      },
-      JUNGLE: {
-        // 迷雾丛林：马林巴木琴神秘氛围
-        stepMs: 175,
-        lead: [62, 0, 65, 69, 0, 72, 69, 65, 62, 67, 65, 0, 60, 64, 62, 0],
-        bass: [38, 0, 0, 45, 38, 0, 0, 0, 36, 0, 0, 43, 38, 0, 45, 0],
-        leadWave: 'triangle', bassWave: 'sine', cutoff: 1600
-      },
-      LAVA: {
-        // 熔岩遗迹：紧张工业重低音
-        stepMs: 135,
-        lead: [52, 0, 53, 52, 55, 0, 53, 52, 52, 59, 57, 55, 53, 0, 52, 47],
-        bass: [28, 28, 0, 29, 28, 28, 0, 31, 28, 28, 0, 29, 31, 0, 29, 28],
-        leadWave: 'sawtooth', bassWave: 'sawtooth', cutoff: 850
-      },
-      ICE: {
-        // 极地冰原：水晶风铃空灵和弦
-        stepMs: 210,
-        lead: [76, 0, 71, 72, 0, 79, 76, 0, 74, 0, 69, 72, 0, 76, 71, 0],
-        bass: [45, 0, 0, 0, 41, 0, 0, 0, 43, 0, 0, 0, 40, 0, 0, 0],
-        leadWave: 'sine', bassWave: 'triangle', cutoff: 2200
-      }
+      MENU: { stepMs: 240, lead: [69, 0, 72, 76, 0, 79, 76, 72, 67, 0, 71, 74, 76, 0, 72, 0], bass: [45, 0, 0, 0, 45, 0, 0, 0, 43, 0, 0, 0, 41, 0, 43, 0], leadWave: 'sine', bassWave: 'triangle', cutoff: 1400 },
+      CITY: { stepMs: 145, lead: [57, 60, 64, 67, 64, 60, 62, 64, 57, 60, 64, 69, 67, 64, 62, 60], bass: [33, 0, 33, 33, 29, 0, 29, 29, 31, 0, 31, 31, 28, 0, 31, 0], leadWave: 'sawtooth', bassWave: 'sawtooth', cutoff: 1100 },
+      JUNGLE: { stepMs: 175, lead: [62, 0, 65, 69, 0, 72, 69, 65, 62, 67, 65, 0, 60, 64, 62, 0], bass: [38, 0, 0, 45, 38, 0, 0, 0, 36, 0, 0, 43, 38, 0, 45, 0], leadWave: 'triangle', bassWave: 'sine', cutoff: 1600 },
+      LAVA: { stepMs: 135, lead: [52, 0, 53, 52, 55, 0, 53, 52, 52, 59, 57, 55, 53, 0, 52, 47], bass: [28, 28, 0, 29, 28, 28, 0, 31, 28, 28, 0, 29, 31, 0, 29, 28], leadWave: 'sawtooth', bassWave: 'sawtooth', cutoff: 850 },
+      ICE: { stepMs: 210, lead: [76, 0, 71, 72, 0, 79, 76, 0, 74, 0, 69, 72, 0, 76, 71, 0], bass: [45, 0, 0, 0, 41, 0, 0, 0, 43, 0, 0, 0, 40, 0, 0, 0], leadWave: 'sine', bassWave: 'triangle', cutoff: 2200 }
     };
-
     function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 
     const bgm = {
-      enabled: localStorage.getItem('neon_bgm') !== '0',
-      masterGain: null,
-      filter: null,
-      step: 0,
-      nextNoteTime: 0,
-      timerId: null,
-      dangerIntensity: 0,
-
+      enabled: localStorage.getItem('neon_bgm') !== '0', masterGain: null, filter: null, step: 0, nextNoteTime: 0, timerId: null, dangerIntensity: 0,
       ensureInit() {
         if (!sfx.ctx) return;
         if (!this.masterGain) {
-          this.filter = sfx.ctx.createBiquadFilter();
-          this.filter.type = 'lowpass';
-          this.filter.frequency.value = 1200;
-
-          this.masterGain = sfx.ctx.createGain();
-          this.masterGain.gain.value = this.enabled ? 0.22 : 0;
-
-          this.filter.connect(this.masterGain);
-          this.masterGain.connect(sfx.ctx.destination);
+          this.filter = sfx.ctx.createBiquadFilter(); this.filter.type = 'lowpass'; this.filter.frequency.value = 1200;
+          this.masterGain = sfx.ctx.createGain(); this.masterGain.gain.value = this.enabled ? 0.22 : 0;
+          this.filter.connect(this.masterGain); this.masterGain.connect(sfx.ctx.destination);
         }
-        if (!this.timerId && this.enabled) {
-          this.nextNoteTime = sfx.ctx.currentTime + 0.05;
-          this.timerId = setInterval(() => this.schedule(), 60);
-        }
+        if (!this.timerId && this.enabled) { this.nextNoteTime = sfx.ctx.currentTime + 0.05; this.timerId = setInterval(() => this.schedule(), 60); }
       },
-
       toggle() {
-        this.enabled = !this.enabled;
-        localStorage.setItem('neon_bgm', this.enabled ? '1' : '0');
-        sfx.init();
-        if (this.enabled) {
-          if (this.masterGain) this.masterGain.gain.setTargetAtTime(voice.active ? 0.08 : 0.22, sfx.ctx.currentTime, 0.08);
-          this.ensureInit();
-        } else {
-          if (this.masterGain) this.masterGain.gain.setTargetAtTime(0, sfx.ctx.currentTime, 0.06);
-        }
+        this.enabled = !this.enabled; localStorage.setItem('neon_bgm', this.enabled ? '1' : '0'); sfx.init();
+        if (this.enabled) { if (this.masterGain) this.masterGain.gain.setTargetAtTime(voice.active ? 0.08 : 0.22, sfx.ctx.currentTime, 0.08); this.ensureInit(); }
+        else { if (this.masterGain) this.masterGain.gain.setTargetAtTime(0, sfx.ctx.currentTime, 0.06); }
         updateAudioButtons();
       },
-
       schedule() {
         if (!this.enabled || !sfx.ctx || sfx.ctx.state !== 'running' || document.visibilityState === 'hidden') return;
-
-        // 开麦语音时自动压低背景音乐，不挡人声
         const targetVol = voice.active ? 0.075 : 0.22;
         if (this.masterGain) this.masterGain.gain.setTargetAtTime(targetVol, sfx.ctx.currentTime, 0.15);
-
         const trackKey = state.mode === 'PLAYING' ? (state.theme || 'CITY') : 'MENU';
         const track = BGM_TRACKS[trackKey] || BGM_TRACKS.MENU;
-
-        // 危险程度越高，滤波越明亮，节奏略加快
         const d = state.mode === 'PLAYING' ? this.dangerIntensity : 0;
-        if (this.filter) {
-          this.filter.frequency.setTargetAtTime(track.cutoff + d * 1400, sfx.ctx.currentTime, 0.1);
-        }
+        if (this.filter) this.filter.frequency.setTargetAtTime(track.cutoff + d * 1400, sfx.ctx.currentTime, 0.1);
         const stepSec = (track.stepMs / 1000) * (1 - d * 0.18);
-
         while (this.nextNoteTime < sfx.ctx.currentTime + 0.15) {
           this.playStep(track, this.step, this.nextNoteTime, stepSec, d);
-          this.nextNoteTime += stepSec;
-          this.step = (this.step + 1) % 16;
+          this.nextNoteTime += stepSec; this.step = (this.step + 1) % 16;
         }
       },
-
       playStep(track, idx, t, stepSec, danger) {
-        const ctx = sfx.ctx;
-        const lNote = track.lead[idx];
-        const bNote = track.bass[idx];
-
-        // 主旋律音符
+        const ctx = sfx.ctx, lNote = track.lead[idx], bNote = track.bass[idx];
         if (lNote > 0) {
-          const osc = ctx.createOscillator(), g = ctx.createGain();
-          osc.type = track.leadWave;
-          osc.frequency.setValueAtTime(midiToFreq(lNote), t);
-          const dur = stepSec * (track.id === 'ICE' ? 1.8 : 0.9);
-          g.gain.setValueAtTime(0.001, t);
-          g.gain.linearRampToValueAtTime(0.14, t + 0.018);
-          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-          osc.connect(g); g.connect(this.filter);
-          osc.start(t); osc.stop(t + dur + 0.02);
+          const osc = ctx.createOscillator(), g = ctx.createGain(); osc.type = track.leadWave; osc.frequency.setValueAtTime(midiToFreq(lNote), t);
+          const dur = stepSec * 0.9; g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.14, t + 0.018); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          osc.connect(g); g.connect(this.filter); osc.start(t); osc.stop(t + dur + 0.02);
         }
-
-        // 贝斯律动
         if (bNote > 0) {
-          const osc = ctx.createOscillator(), g = ctx.createGain();
-          osc.type = track.bassWave;
-          osc.frequency.setValueAtTime(midiToFreq(bNote), t);
-          const dur = stepSec * 1.15;
-          g.gain.setValueAtTime(0.001, t);
-          g.gain.linearRampToValueAtTime(0.22, t + 0.015);
-          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-          osc.connect(g); g.connect(this.filter);
-          osc.start(t); osc.stop(t + dur + 0.02);
+          const osc = ctx.createOscillator(), g = ctx.createGain(); osc.type = track.bassWave; osc.frequency.setValueAtTime(midiToFreq(bNote), t);
+          const dur = stepSec * 1.15; g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.22, t + 0.015); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          osc.connect(g); g.connect(this.filter); osc.start(t); osc.stop(t + dur + 0.02);
         }
-
-        // 危险追击或赛博/熔岩强拍底鼓脉冲
         if ((state.mode === 'PLAYING' && idx % 4 === 0 && (track === BGM_TRACKS.CITY || track === BGM_TRACKS.LAVA || danger > 0.25)) || (danger > 0.45 && idx % 2 === 0)) {
-          const osc = ctx.createOscillator(), g = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(danger > 0.35 ? 130 : 105, t);
-          osc.frequency.exponentialRampToValueAtTime(34, t + 0.11);
-          g.gain.setValueAtTime(0.26 + danger * 0.15, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-          osc.connect(g); g.connect(this.masterGain);
-          osc.start(t); osc.stop(t + 0.13);
+          const osc = ctx.createOscillator(), g = ctx.createGain(); osc.type = 'sine';
+          osc.frequency.setValueAtTime(danger > 0.35 ? 130 : 105, t); osc.frequency.exponentialRampToValueAtTime(34, t + 0.11);
+          g.gain.setValueAtTime(0.26 + danger * 0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+          osc.connect(g); g.connect(this.masterGain); osc.start(t); osc.stop(t + 0.13);
         }
       }
     };
 
     function updateAudioButtons() {
-      const b1 = document.getElementById('btn-bgm'), b2 = document.getElementById('btn-ov-bgm');
-      const s1 = document.getElementById('btn-sound'), s2 = document.getElementById('btn-ov-sfx');
-      b1.textContent = bgm.enabled ? '🎵' : '🔕';
-      b2.textContent = bgm.enabled ? '🎵 音乐: 开' : '🔕 音乐: 关';
-      s1.textContent = sfx.enabled ? '🔊' : '🔇';
-      s2.textContent = sfx.enabled ? '🔊 音效: 开' : '🔇 音效: 关';
+      document.getElementById('btn-bgm').textContent = bgm.enabled ? '🎵' : '🔕';
+      document.getElementById('btn-ov-bgm').textContent = bgm.enabled ? '🎵 音乐: 开' : '🔕 音乐: 关';
+      document.getElementById('btn-sound').textContent = sfx.enabled ? '🔊' : '🔇';
+      document.getElementById('btn-ov-sfx').textContent = sfx.enabled ? '🔊 音效: 开' : '🔇 音效: 关';
     }
-
-    // 首次任意点击自动解锁浏览器音频上下文并淡入背景音乐
-    function unlockAudioFirstTime() { sfx.init(); }
-    window.addEventListener('pointerdown', unlockAudioFirstTime, { once: true });
-    window.addEventListener('keydown', unlockAudioFirstTime, { once: true });
+    window.addEventListener('pointerdown', () => sfx.init(), { once: true });
+    window.addEventListener('keydown', () => sfx.init(), { once: true });
 
     // ==========================================
     // 4. 实时语音连麦 (WebRTC P2P over MQTT)
     // ==========================================
-    const ICE_SERVERS = [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun.miwifi.com:3478' },
-      { urls: 'stun:stun.qq.com:3478' }
-    ];
-
+    const ICE_SERVERS = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.miwifi.com:3478' }, { urls: 'stun:stun.qq.com:3478' }];
     const voice = {
       active: false, muted: false, speaking: false, stream: null, peers: {}, analyser: null, freqData: null,
       async toggle() {
         if (!this.active) {
           try {
             this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-            this.active = true; this.muted = false; this.setupAnalyser();
-            net.sendRtc({ t: 'V_JOIN', id: myId });
-            updateVoiceUI();
-            pushChatMessage('系统', '🎙️ 已开启实时语音，背景音乐已自动降低音量，可直接对话！', '#06d6a0');
-          } catch (err) {
-            pushChatMessage('系统', '⚠️ 无法开启麦克风（可能未授权或非 HTTPS 环境），仍可使用文字聊天。', '#ffd166');
-          }
+            this.active = true; this.muted = false; this.setupAnalyser(); net.sendRtc({ t: 'V_JOIN', id: myId }); updateVoiceUI();
+            pushChatMessage('系统', '🎙️ 已开启实时语音，背景音乐已自动压低音量，可直接对话！', '#06d6a0');
+          } catch (err) { pushChatMessage('系统', '⚠️ 无法开启麦克风（可能未授权或非 HTTPS 环境），仍可使用文字聊天。', '#ffd166'); }
         } else {
-          this.muted = !this.muted;
-          if (this.stream) this.stream.getAudioTracks().forEach(t => t.enabled = !this.muted);
-          updateVoiceUI();
+          this.muted = !this.muted; if (this.stream) this.stream.getAudioTracks().forEach(t => t.enabled = !this.muted); updateVoiceUI();
         }
       },
       setupAnalyser() {
@@ -907,27 +885,16 @@
       },
       handleRtcMsg(msg) {
         if (msg.from === myId || (msg.to && msg.to !== myId)) return;
-        if (msg.t === 'V_JOIN') {
-          if (!this.active) return;
-          net.sendRtc({ t: 'V_HERE', from: myId, to: msg.id });
-          if (myId < msg.id) this.createPeer(msg.id, true);
-        } else if (msg.t === 'V_HERE') {
-          if (!this.active) return;
-          if (myId < msg.from) this.createPeer(msg.from, true);
-        } else if (msg.t === 'V_OFFER') {
-          if (!this.active) return;
-          this.onOffer(msg.from, msg.sdp);
-        } else if (msg.t === 'V_ANSWER') {
-          const p = this.peers[msg.from]; if (p) p.pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)).catch(() => {});
-        } else if (msg.t === 'V_ICE') {
-          const p = this.peers[msg.from]; if (p && msg.cand) p.pc.addIceCandidate(new RTCIceCandidate(msg.cand)).catch(() => {});
-        }
+        if (msg.t === 'V_JOIN') { if (!this.active) return; net.sendRtc({ t: 'V_HERE', from: myId, to: msg.id }); if (myId < msg.id) this.createPeer(msg.id, true); }
+        else if (msg.t === 'V_HERE') { if (this.active && myId < msg.from) this.createPeer(msg.from, true); }
+        else if (msg.t === 'V_OFFER') { if (this.active) this.onOffer(msg.from, msg.sdp); }
+        else if (msg.t === 'V_ANSWER') { const p = this.peers[msg.from]; if (p) p.pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)).catch(() => {}); }
+        else if (msg.t === 'V_ICE') { const p = this.peers[msg.from]; if (p && msg.cand) p.pc.addIceCandidate(new RTCIceCandidate(msg.cand)).catch(() => {}); }
       },
       createPeer(peerId, initiator) {
         if (this.peers[peerId]) { try { this.peers[peerId].pc.close(); } catch (e) {} this.peers[peerId].audioEl?.remove(); }
-        const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
-        const audioEl = document.createElement('audio'); audioEl.autoplay = true; audioEl.playsInline = true;
-        document.getElementById('audio-bin').appendChild(audioEl);
+        const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS }), audioEl = document.createElement('audio');
+        audioEl.autoplay = true; audioEl.playsInline = true; document.getElementById('audio-bin').appendChild(audioEl);
         if (this.stream) this.stream.getTracks().forEach(t => pc.addTrack(t, this.stream));
         pc.ontrack = (e) => { audioEl.srcObject = e.streams[0]; audioEl.play().catch(() => {}); };
         pc.onicecandidate = (e) => { if (e.candidate) net.sendRtc({ t: 'V_ICE', from: myId, to: peerId, cand: e.candidate }); };
@@ -937,11 +904,7 @@
       },
       async onOffer(peerId, sdp) {
         const entry = this.createPeer(peerId, false);
-        try {
-          await entry.pc.setRemoteDescription(new RTCSessionDescription(sdp));
-          const ans = await entry.pc.createAnswer(); await entry.pc.setLocalDescription(ans);
-          net.sendRtc({ t: 'V_ANSWER', from: myId, to: peerId, sdp: entry.pc.localDescription });
-        } catch (e) {}
+        try { await entry.pc.setRemoteDescription(new RTCSessionDescription(sdp)); const ans = await entry.pc.createAnswer(); await entry.pc.setLocalDescription(ans); net.sendRtc({ t: 'V_ANSWER', from: myId, to: peerId, sdp: entry.pc.localDescription }); } catch (e) {}
       },
       shutdown() {
         this.active = false; this.muted = false; this.speaking = false;
@@ -954,8 +917,8 @@
     function updateVoiceUI() {
       [document.getElementById('btn-lobby-voice'), document.getElementById('btn-hud-voice')].forEach(b => {
         b.classList.remove('voice-on', 'voice-muted');
-        if (!voice.active) b.textContent = '🎙️ 开启语音';
-        else if (voice.muted) { b.textContent = '🔇 已闭麦'; b.classList.add('voice-muted'); }
+        if (!voice.active) b.textContent = '🎙️ 语音';
+        else if (voice.muted) { b.textContent = '🔇 闭麦'; b.classList.add('voice-muted'); }
         else { b.textContent = '🎙️ 通话中'; b.classList.add('voice-on'); }
       });
     }
@@ -973,24 +936,20 @@
       mapSize: 33, duration: 300, theme: selectedTheme, lastNetSend: 0, handledEvents: new Set(),
 
       connectAndEnter(roomCode, isHost, onReady, onFail) {
-        this.disconnect();
-        this.roomCode = roomCode; this.isHost = isHost; this.handledEvents.clear();
+        this.disconnect(); this.roomCode = roomCode; this.isHost = isHost; this.handledEvents.clear();
         if (typeof mqtt === 'undefined') { onFail('未能加载联机组件，请检查网络！'); return; }
         let idx = 0;
         const tryConnect = () => {
           setStatus(`正在连接公共量子节点 (${idx + 1}/${BROKERS.length})...`);
           const client = mqtt.connect(BROKERS[idx], { clientId: 'ne_' + myId + '_' + Math.floor(Math.random() * 999), clean: true, connectTimeout: 6000, reconnectPeriod: 2000 });
           this.client = client; let opened = false;
-          const timer = setTimeout(() => {
-            if (!opened) { client.end(true); idx++; if (idx < BROKERS.length) tryConnect(); else onFail('公共联机节点暂不可用，请稍后重试。'); }
-          }, 6500);
+          const timer = setTimeout(() => { if (!opened) { client.end(true); idx++; if (idx < BROKERS.length) tryConnect(); else onFail('公共联机节点暂不可用，请稍后重试。'); } }, 6500);
           client.on('connect', () => {
             opened = true; clearTimeout(timer); this.connected = true;
             const prefix = `neonecho_v8_${this.roomCode}`;
             client.subscribe(`${prefix}/chat`); client.subscribe(`${prefix}/rtc`);
             if (this.isHost) {
-              client.subscribe(`${prefix}/c2h`);
-              this.theme = selectedTheme;
+              client.subscribe(`${prefix}/c2h`); this.theme = selectedTheme;
               this.lobbyPlayers = [{ id: myId, name: myName, skin: selectedSkin, isHost: true, lastSeen: Date.now() }];
               this.manualHunterId = myId; this.broadcastLobby();
             } else {
@@ -1263,6 +1222,7 @@
     // 8. 单人 & 联机关卡初始化
     // ==========================================
     function setupSoloLevel(type, levelNum) {
+      autoEnterLandscapeOnMobile();
       state.gameType = type; state.level = levelNum;
       state.theme = selectedTheme; state.unlimitedTime = false;
       const size = Math.min(31, 15 + (levelNum - 1) * 2);
@@ -1344,6 +1304,7 @@
     }
 
     function restoreSoloRun(res) {
+      autoEnterLandscapeOnMobile();
       state.gameType = 'ROGUELIKE'; state.theme = res.theme || selectedTheme; state.unlimitedTime = false;
       state.level = res.level; state.score = res.score; state.cols = res.cols; state.rows = res.rows;
       state.grid = res.grid; state.plazaTiles = new Set(res.plazaArr || []); state.explored = res.explored;
@@ -1438,6 +1399,7 @@
     }
 
     function enterOnlineMatchScreen() {
+      autoEnterLandscapeOnMobile();
       const me = getMe();
       state.explored = Array.from({ length: state.rows }, () => Array(state.cols).fill(me.role === 'HUNTER' ? 1 : 0));
       state.particles = []; state.ringEffects = []; state.floatingTexts = []; state.sonarWaves = [];
@@ -1475,7 +1437,7 @@
       document.getElementById('lbl-s2').textContent = isHunter ? '扑击 [Shift]' : '冲刺 [Shift]';
       document.getElementById('t-s1').innerHTML = isHunter ? '放置<br>陷阱' : 'EMP<br>声呐';
       document.getElementById('t-s2').innerHTML = isHunter ? '猎手<br>扑击' : '相位<br>冲刺';
-      document.getElementById('btn-action-menu').textContent = isOnline ? '🚪 退出' : '⏸ 暂停';
+      document.getElementById('btn-action-menu').textContent = isOnline ? '🚪' : '⏸';
       updateHUD();
     }
 
@@ -2030,7 +1992,7 @@
     function finishOnlineMatch(title, desc) { state.mode = 'OVER'; if (net.isHost) net.broadcast({ t: 'OVER', title, desc }); showEndDialog(title, desc); }
 
     // ==========================================
-    // 11. 高细节 2.5D 实景主题绘制器 (主地图与预览窗共用)
+    // 11. 高细节 2.5D 实景主题绘制器
     // ==========================================
     function drawThemeFloor(c, gx, gy, tx, ty, T, themeId, grid, plazaSet, time) {
       const h = tileHash(gx, gy);
@@ -2041,10 +2003,8 @@
       if (themeId === 'CITY') {
         c.fillStyle = isPlaza ? '#20283a' : '#161c29'; c.fillRect(tx, ty, T, T);
         c.fillStyle = '#2c354a';
-        if (tWall) c.fillRect(tx, ty, T, 5);
-        if (bWall) c.fillRect(tx, ty + T - 5, T, 5);
-        if (lWall) c.fillRect(tx, ty, 5, T);
-        if (rWall) c.fillRect(tx + T - 5, ty, 5, T);
+        if (tWall) c.fillRect(tx, ty, T, 5); if (bWall) c.fillRect(tx, ty + T - 5, T, 5);
+        if (lWall) c.fillRect(tx, ty, 5, T); if (rWall) c.fillRect(tx + T - 5, ty, 5, T);
 
         if (isPlaza) {
           c.strokeStyle = 'rgba(0, 229, 255, 0.14)'; c.lineWidth = 1; c.strokeRect(tx + 1, ty + 1, T - 2, T - 2);
@@ -2406,11 +2366,12 @@
     }
 
     function drawMinimap(w, h) {
-      const cell = Math.max(2, Math.min(4.2, Math.floor(118 / state.cols)));
-      const mapW = state.cols * cell, mapH = state.rows * cell;
       const isTouch = window.matchMedia('(pointer: coarse)').matches;
-      const hudBottom = document.getElementById('hud').getBoundingClientRect().bottom;
-      const ox = w - mapW - 14, oy = isTouch ? hudBottom + 10 : h - mapH - 14;
+      const cell = Math.max(2, Math.min(4.0, Math.floor((isTouch && h < 480 ? 86 : 114) / state.cols)));
+      const mapW = state.cols * cell, mapH = state.rows * cell;
+      const hudEl = document.getElementById('hud');
+      const hudBottom = hudEl.offsetTop + hudEl.offsetHeight;
+      const ox = w - mapW - 14, oy = isTouch ? hudBottom + 8 : h - mapH - 14;
       const me = getMe();
 
       ctx.save();
@@ -2511,12 +2472,13 @@
 
     function showHomeMenu() {
       state.mode = 'MENU'; document.getElementById('danger-vignette').style.boxShadow = 'none';
-      document.getElementById('ov-title').textContent = 'NEON ECHO 8.1';
+      document.getElementById('ov-title').textContent = 'NEON ECHO 8.2';
       document.getElementById('rec-lvl').textContent = `第 ${saveSystem.data.maxLevel} 层`;
       document.getElementById('rec-score').textContent = saveSystem.data.bestScore;
       document.getElementById('rec-time').textContent = `第 ${saveSystem.data.bestTimeLvl} 层`;
       renderCustomPickers();
       updateAudioButtons();
+      updateLandButtons();
 
       const row = document.getElementById('solo-resume-row'); row.innerHTML = '';
       if (saveSystem.data.resume) {
@@ -2702,6 +2664,8 @@
     document.getElementById('btn-ov-sfx').onclick = toggleSfx;
     document.getElementById('btn-bgm').onclick = toggleBgm;
     document.getElementById('btn-ov-bgm').onclick = toggleBgm;
+    document.getElementById('btn-ov-land').onclick = () => { sfx.init(); toggleLandscapeMode(); };
+    document.getElementById('btn-hud-land').onclick = () => { sfx.init(); toggleLandscapeMode(); };
 
     window.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
@@ -2727,29 +2691,66 @@
     let jTid = null;
     function moveJoy(cx, cy) {
       const r = joyZone.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2, maxR = r.width * 0.36;
-      let dx = cx - x0, dy = cy - y0, d = Math.hypot(dx, dy);
+      const sx = cx - x0, sy = cy - y0;
+      // 如果开启了 CSS 90度横屏模式，将屏幕触摸坐标同步旋转映射为横屏摇杆方向
+      let dx = cssLandscapeMode ? sy : sx;
+      let dy = cssLandscapeMode ? -sx : sy;
+      const d = Math.hypot(dx, dy);
       if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
-      joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`; joy.x = dx / maxR; joy.y = dy / maxR;
+      joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      joy.x = dx / maxR; joy.y = dy / maxR;
     }
-    joyZone.addEventListener('touchstart', (e) => { e.preventDefault(); sfx.init(); const t = e.changedTouches[0]; jTid = t.identifier; joy.active = true; moveJoy(t.clientX, t.clientY); });
-    window.addEventListener('touchmove', (e) => { if (!joy.active) return; for (const t of e.changedTouches) if (t.identifier === jTid) { moveJoy(t.clientX, t.clientY); break; } }, { passive: false });
-    const endJoy = (e) => { for (const t of e.changedTouches) if (t.identifier === jTid) { joy.active = false; joy.x = 0; joy.y = 0; jTid = null; joyKnob.style.transform = 'translate(-50%, -50%)'; break; } };
-    window.addEventListener('touchend', endJoy); window.addEventListener('touchcancel', endJoy);
+
+    joyZone.addEventListener('touchstart', (e) => {
+      e.preventDefault(); sfx.init();
+      const t = e.changedTouches[0]; jTid = t.identifier; joy.active = true;
+      moveJoy(t.clientX, t.clientY);
+    });
+    window.addEventListener('touchmove', (e) => {
+      if (!joy.active) return;
+      for (const t of e.changedTouches) if (t.identifier === jTid) { moveJoy(t.clientX, t.clientY); break; }
+    }, { passive: false });
+    const endJoy = (e) => {
+      for (const t of e.changedTouches) if (t.identifier === jTid) {
+        joy.active = false; joy.x = 0; joy.y = 0; jTid = null;
+        joyKnob.style.transform = 'translate(-50%, -50%)'; break;
+      }
+    };
+    window.addEventListener('touchend', endJoy);
+    window.addEventListener('touchcancel', endJoy);
 
     document.getElementById('t-s1').addEventListener('touchstart', (e) => { e.preventDefault(); sfx.init(); triggerLocalSkill(1); });
     document.getElementById('t-s2').addEventListener('touchstart', (e) => { e.preventDefault(); sfx.init(); triggerLocalSkill(2); });
 
-    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
-    window.addEventListener('resize', resize); resize();
+    function resize() {
+      // 如果用户手动把手机物理横过来了，自动关闭 CSS 模拟旋转，切回原生横屏
+      if (cssLandscapeMode && window.innerWidth >= window.innerHeight) {
+        cssLandscapeMode = false;
+        document.body.classList.remove('css-landscape');
+        updateLandButtons();
+      }
+      if (cssLandscapeMode) {
+        canvas.width = window.innerHeight;
+        canvas.height = window.innerWidth;
+      } else {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+    }
+    window.addEventListener('resize', resize);
+    document.addEventListener('fullscreenchange', () => { resize(); updateLandButtons(); });
+    resize();
     showHomeMenu();
 
     let lastTime = performance.now();
     function loop(now) {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now; update(dt); render(now); requestAnimationFrame(loop);
+      lastTime = now;
+      update(dt);
+      render(now);
+      requestAnimationFrame(loop);
     }
     requestAnimationFrame(loop);
   </script>
 </body>
 </html>
-
