@@ -1,3 +1,5 @@
+
+
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -6,7 +8,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="screen-orientation" content="landscape" />
   <meta name="x5-orientation" content="landscape" />
-  <title>霓虹回响 8.2：横屏适配 · 实景主题 & 语音联机</title>
+  <title>霓虹回响 8.3：横屏适配 · 实景主题 & 语音联机</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2303060d'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%2300f3ff' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23ff2a6d'/%3E%3C/svg%3E" />
   <script src="https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js"></script>
   <style>
     :root {
@@ -290,7 +293,7 @@
     .perk-title { font-weight: 800; font-size: 14px; color: var(--gold); margin-bottom: 4px; }
     .perk-desc { font-size: 11.5px; color: #bfd2eb; line-height: 1.4; }
 
-    .status-line { font-size: 11.5px; color: var(--gold); margin-top: 5px; min-height: 15px; text-align: center; }
+    .status-line { font-size: 11.5px; color: var(--gold); margin-top: 5px; min-height: 15px; text-align: center; line-height: 1.4; }
 
     #save-modal {
       position: absolute; inset: 0; background: rgba(3, 6, 14, 0.85);
@@ -427,7 +430,7 @@
         <button class="icon-btn" id="btn-ov-bgm">🎵 音乐: 开</button>
         <button class="icon-btn" id="btn-ov-sfx">🔊 音效: 开</button>
       </div>
-      <h1 class="title" id="ov-title">NEON ECHO 8.2</h1>
+      <h1 class="title" id="ov-title">NEON ECHO 8.3</h1>
       <div class="record-badge" id="ov-record">
         <span>肉鸽最高：<strong id="rec-lvl">第 1 层</strong></span>
         <span>最高分：<strong id="rec-score">0</strong></span>
@@ -479,19 +482,33 @@
           <div>
             <div class="section-title" style="color: var(--magenta);">
               <span>🌐 多人联机（语音开黑 + 逛图猎杀）</span>
-              <span style="font-size:11px;color:#8aa4c4;">免服务器</span>
+              <span style="font-size:11px;color:#8aa4c4;">多线并发</span>
             </div>
             <p style="font-size:12px;color:#9ab3d1;margin:0 0 9px;line-height:1.45;">
-              每人一台手机点开 GitHub 网址即可开黑！支持<b>实时语音对话、头顶气泡聊天</b>及<b>不限时逛图</b>。
+              自动并发优选国内/443穿透/国际节点！支持<b>实时语音、头顶气泡聊天</b>及<b>不限时逛图</b>。
             </p>
             <div class="input-row">
               <input class="cyber-input" id="inp-name" maxlength="10" placeholder="输入你的昵称（如：幽灵01）" />
+            </div>
+            <div class="input-row">
+              <select class="cyber-input" id="sel-node" style="font-size:12px;">
+                <option value="AUTO">🚀 自动并发优选最快节点（推荐）</option>
+                <option value="C">🇨🇳 国内高速 (EMQX 上海)</option>
+                <option value="E">🛡️ 443 穿透 (Eclipse 全球)</option>
+                <option value="G">🌐 国际节点 (EMQX 全球)</option>
+                <option value="H">🇪🇺 欧洲节点 (HiveMQ)</option>
+                <option value="M">🧪 备用节点 (Mosquitto)</option>
+                <option value="CUSTOM">⚙️ 自定义 WSS 地址</option>
+              </select>
+            </div>
+            <div class="input-row" id="custom-broker-row" style="display:none;">
+              <input class="cyber-input" id="inp-custom-broker" placeholder="输入 wss://地址:端口/路径" value="wss://broker-cn.emqx.io:8084/mqtt" style="font-size:12px;" />
             </div>
             <div class="btn-row" style="justify-content:stretch;margin-bottom:9px;">
               <button class="danger-btn" style="flex:1;" id="btn-create-room">创建联机房间</button>
             </div>
             <div class="input-row" style="margin-bottom:4px;">
-              <input class="cyber-input" id="inp-room" maxlength="6" placeholder="4位房间号" style="text-align:center;font-family:monospace;letter-spacing:2px;font-weight:700;" />
+              <input class="cyber-input" id="inp-room" maxlength="8" placeholder="房间号 (如 C4821)" style="text-align:center;font-family:monospace;letter-spacing:2px;font-weight:700;" />
               <button class="primary-btn" id="btn-join-room">加入房间</button>
             </div>
           </div>
@@ -504,7 +521,8 @@
         <div class="room-header">
           <div>
             <span style="font-size:11px;color:#8aa4c4;display:block;">房间号（发给朋友即可加入）</span>
-            <span class="room-code-badge" id="lobby-code">----</span>
+            <span class="room-code-badge" id="lobby-code">-----</span>
+            <span id="lobby-node-name" style="font-size:11px;color:var(--cyan);display:block;margin-top:3px;"></span>
           </div>
           <div class="btn-row">
             <button class="icon-btn" id="btn-lobby-voice" style="padding:7px 11px;">🎙️ 开启语音</button>
@@ -628,10 +646,8 @@
         updateLandButtons();
         return;
       }
-      // 先尝试原生全屏横屏锁定（安卓 Chrome/Edge/夸克生效）
       const locked = await tryNativeLandscape();
       if (!locked && window.innerWidth < window.innerHeight) {
-        // 如果系统不支持（如 iPhone Safari），启动 90° CSS 模拟横屏！
         cssLandscapeMode = true;
         document.body.classList.add('css-landscape');
         resize();
@@ -646,7 +662,6 @@
       if (!isMobile || window.innerWidth >= window.innerHeight) return;
       tryNativeLandscape().then(ok => {
         if (!ok && window.innerWidth < window.innerHeight && !cssLandscapeMode) {
-          // 如果安卓权限成功则已原生横屏；如果 iOS 拦截则自动切换 CSS 横屏让你开玩即横屏！
           cssLandscapeMode = true;
           document.body.classList.add('css-landscape');
           resize();
@@ -924,40 +939,201 @@
     }
 
     // ==========================================
-    // 5. MQTT 网络同步层
+    // 5. MQTT 多节点并发竞速网络同步层
     // ==========================================
-    const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+    const MQTT_CDNS = [
+      'https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js',
+      'https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js',
+      'https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js'
+    ];
+    function ensureMqttLoaded() {
+      if (typeof mqtt !== 'undefined') return Promise.resolve(true);
+      return new Promise((resolve) => {
+        let i = 1;
+        const tryNext = () => {
+          if (typeof mqtt !== 'undefined') { resolve(true); return; }
+          if (i >= MQTT_CDNS.length) { resolve(false); return; }
+          const s = document.createElement('script');
+          s.src = MQTT_CDNS[i++];
+          s.onload = () => resolve(typeof mqtt !== 'undefined');
+          s.onerror = tryNext;
+          document.head.appendChild(s);
+        };
+        tryNext();
+      });
+    }
+
+    const BROKER_NODES = [
+      { key: 'C', name: '国内高速 (EMQX-CN)', url: 'wss://broker-cn.emqx.io:8084/mqtt' },
+      { key: 'E', name: '443穿透 (Eclipse)', url: 'wss://mqtt.eclipseprojects.io:443/mqtt' },
+      { key: 'G', name: '国际节点 (EMQX)', url: 'wss://broker.emqx.io:8084/mqtt' },
+      { key: 'H', name: '欧洲节点 (HiveMQ)', url: 'wss://broker.hivemq.com:8884/mqtt' },
+      { key: 'M', name: '备用节点 (Mosquitto)', url: 'wss://test.mosquitto.org:8081' }
+    ];
+
     const myId = 'u_' + Math.random().toString(36).slice(2, 9);
     let myName = localStorage.getItem('neon_nick') || ('特工-' + Math.floor(10 + Math.random() * 89));
 
     const net = {
-      client: null, roomCode: '', isHost: false, connected: false,
+      client: null, roomCode: '', isHost: false, connected: false, activeNode: null, _abortConnect: null,
       lobbyPlayers: [], hunterMode: 'RANDOM', manualHunterId: null,
       mapSize: 33, duration: 300, theme: selectedTheme, lastNetSend: 0, handledEvents: new Set(),
 
-      connectAndEnter(roomCode, isHost, onReady, onFail) {
-        this.disconnect(); this.roomCode = roomCode; this.isHost = isHost; this.handledEvents.clear();
-        if (typeof mqtt === 'undefined') { onFail('未能加载联机组件，请检查网络！'); return; }
-        let idx = 0;
-        const tryConnect = () => {
-          setStatus(`正在连接公共量子节点 (${idx + 1}/${BROKERS.length})...`);
-          const client = mqtt.connect(BROKERS[idx], { clientId: 'ne_' + myId + '_' + Math.floor(Math.random() * 999), clean: true, connectTimeout: 6000, reconnectPeriod: 2000 });
-          this.client = client; let opened = false;
-          const timer = setTimeout(() => { if (!opened) { client.end(true); idx++; if (idx < BROKERS.length) tryConnect(); else onFail('公共联机节点暂不可用，请稍后重试。'); } }, 6500);
+      async connectAndEnter(roomInput, isHost, onReady, onFail) {
+        this.disconnect();
+        this.isHost = isHost;
+        this.handledEvents.clear();
+
+        setStatus('正在检查联机组件...');
+        const loaded = await ensureMqttLoaded();
+        if (!loaded || typeof mqtt === 'undefined') {
+          onFail('联机组件 (mqtt.js) 加载失败，请检查网络或刷新重试！');
+          return;
+        }
+
+        const selVal = document.getElementById('sel-node').value;
+        const customUrl = document.getElementById('inp-custom-broker').value.trim();
+        let candidates = [];
+        let digits4 = roomInput;
+
+        if (isHost) {
+          digits4 = String(Math.floor(1000 + Math.random() * 9000));
+          if (selVal === 'CUSTOM') {
+            if (!/^wss?:\/\/.+/.test(customUrl)) { onFail('自定义节点地址需以 wss:// 或 ws:// 开头'); return; }
+            candidates = [{ key: 'X', name: '自定义节点', url: customUrl }];
+          } else if (selVal !== 'AUTO') {
+            const found = BROKER_NODES.find(n => n.key === selVal);
+            candidates = found ? [found] : [...BROKER_NODES];
+          } else {
+            candidates = [...BROKER_NODES];
+            if (location.protocol !== 'https:') {
+              candidates.push({ key: 'W', name: '非加密WS (EMQX-CN)', url: 'ws://broker-cn.emqx.io:8083/mqtt' });
+            }
+          }
+        } else {
+          const clean = roomInput.trim().toUpperCase();
+          const firstChar = clean[0];
+          const matchedNode = BROKER_NODES.find(n => n.key === firstChar);
+          if (firstChar === 'W') {
+            candidates = [location.protocol === 'https:' ? BROKER_NODES[0] : { key: 'W', name: '非加密WS (EMQX-CN)', url: 'ws://broker-cn.emqx.io:8083/mqtt' }];
+          } else if (matchedNode) {
+            candidates = [matchedNode];
+          } else if (firstChar === 'X' || selVal === 'CUSTOM') {
+            if (!/^wss?:\/\/.+/.test(customUrl)) { onFail('该房间使用自定义服务器，请先在上方选择“自定义 WSS 地址”并填写相同地址'); return; }
+            candidates = [{ key: 'X', name: '自定义节点', url: customUrl }];
+          } else if (selVal !== 'AUTO') {
+            const found = BROKER_NODES.find(n => n.key === selVal);
+            candidates = found ? [found] : [...BROKER_NODES];
+          } else {
+            candidates = [...BROKER_NODES];
+          }
+          this.roomCode = clean;
+        }
+
+        if (location.protocol === 'https:') {
+          candidates = candidates.filter(c => c.url.startsWith('wss://'));
+          if (candidates.length === 0) {
+            onFail('HTTPS 网页环境下仅允许加密的 wss:// 连接');
+            return;
+          }
+        }
+
+        setStatus(candidates.length > 1
+          ? `正在并发探测 ${candidates.length} 个联机节点（国内/443穿透/国际）...`
+          : `正在连接 ${candidates[0].name}...`);
+
+        let settled = false;
+        let finishedCount = 0;
+        const attempts = [];
+        const errReasons = [];
+
+        const abortAll = () => {
+          settled = true;
+          clearTimeout(masterTimer);
+          attempts.forEach(a => {
+            if (a.client !== this.client) { try { a.client.end(true); } catch (e) {} }
+          });
+        };
+        this._abortConnect = abortAll;
+
+        const checkAllFailed = () => {
+          if (!settled && finishedCount >= candidates.length) {
+            clearTimeout(masterTimer);
+            this._abortConnect = null;
+            const reasonStr = errReasons.slice(0, 2).join('；') || '节点无响应或被拦截';
+            onFail(`连接失败：候选节点均不可达（${reasonStr}）。建议切换「443穿透」或「国内高速」节点，或检查代理/广告拦截插件。`);
+          }
+        };
+
+        const masterTimer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            this._abortConnect = null;
+            attempts.forEach(a => { try { a.client.end(true); } catch (e) {} });
+            onFail('连接超时 (9秒)：公共节点暂不可达，请尝试切换上方「443穿透 (Eclipse)」或「国内高速」节点重试。');
+          }
+        }, 9000);
+
+        candidates.forEach((node) => {
+          let client;
+          try {
+            client = mqtt.connect(node.url, {
+              clientId: 'ne_' + myId + '_' + Math.floor(Math.random() * 9999),
+              clean: true,
+              connectTimeout: 8500,
+              reconnectPeriod: 0
+            });
+          } catch (e) {
+            finishedCount++;
+            errReasons.push(`${node.key}:${e.message || '连接异常'}`);
+            checkAllFailed();
+            return;
+          }
+
+          const entry = { node, client, failed: false };
+          attempts.push(entry);
+
           client.on('connect', () => {
-            opened = true; clearTimeout(timer); this.connected = true;
+            if (settled) {
+              try { client.end(true); } catch (e) {}
+              return;
+            }
+            settled = true;
+            clearTimeout(masterTimer);
+            this._abortConnect = null;
+            attempts.forEach(a => {
+              if (a.client !== client) { try { a.client.end(true); } catch (e) {} }
+            });
+
+            if (client.options) client.options.reconnectPeriod = 2500;
+            this.client = client;
+            this.connected = true;
+            this.activeNode = node;
+            if (isHost) this.roomCode = `${node.key}${digits4}`;
+
             const prefix = `neonecho_v8_${this.roomCode}`;
-            client.subscribe(`${prefix}/chat`); client.subscribe(`${prefix}/rtc`);
+            client.subscribe(`${prefix}/chat`);
+            client.subscribe(`${prefix}/rtc`);
+
             if (this.isHost) {
-              client.subscribe(`${prefix}/c2h`); this.theme = selectedTheme;
+              client.subscribe(`${prefix}/c2h`);
+              this.theme = selectedTheme;
               this.lobbyPlayers = [{ id: myId, name: myName, skin: selectedSkin, isHost: true, lastSeen: Date.now() }];
-              this.manualHunterId = myId; this.broadcastLobby();
+              this.manualHunterId = myId;
+              this.broadcastLobby();
             } else {
-              client.subscribe(`${prefix}/h2c`);
-              this.sendToHost({ t: 'JOIN', id: myId, name: myName, skin: selectedSkin });
+              client.subscribe(`${prefix}/h2c`, () => {
+                this.sendToHost({ t: 'JOIN', id: myId, name: myName, skin: selectedSkin });
+              });
+              setTimeout(() => {
+                if (this.connected && !this.isHost && state.mode === 'LOBBY' && this.lobbyPlayers.length === 0) {
+                  this.sendToHost({ t: 'JOIN', id: myId, name: myName, skin: selectedSkin });
+                }
+              }, 1100);
             }
             onReady();
           });
+
           client.on('message', (topic, payload) => {
             try {
               const msg = JSON.parse(payload.toString());
@@ -966,14 +1142,39 @@
               else this.handleMessage(msg);
             } catch (e) {}
           });
-          client.on('error', () => {});
-        };
-        tryConnect();
+
+          const onFailAttempt = (err) => {
+            if (this.client === client) {
+              if (this.connected) setStatus('⚠️ 网络波动，正在自动重连...');
+              return;
+            }
+            if (settled || entry.failed) return;
+            entry.failed = true;
+            finishedCount++;
+            if (err && err.message) errReasons.push(`${node.key}:${err.message}`);
+            try { client.end(true); } catch (e) {}
+            checkAllFailed();
+          };
+
+          client.on('error', onFailAttempt);
+          client.on('close', () => onFailAttempt(null));
+        });
       },
+
       disconnect() {
+        if (this._abortConnect) { try { this._abortConnect(); } catch (e) {} this._abortConnect = null; }
         voice.shutdown();
-        if (this.client) { try { if (!this.isHost && this.connected) this.sendToHost({ t: 'LEAVE', id: myId }); this.client.end(true); } catch (e) {} this.client = null; }
-        this.connected = false; this.lobbyPlayers = [];
+        if (this.client) {
+          const old = this.client;
+          this.client = null;
+          try {
+            if (!this.isHost && this.connected) {
+              old.publish(`neonecho_v8_${this.roomCode}/c2h`, JSON.stringify({ t: 'LEAVE', id: myId }), { qos: 0 });
+            }
+            old.end(true);
+          } catch (e) {}
+        }
+        this.connected = false; this.lobbyPlayers = []; this.activeNode = null;
       },
       sendToHost(obj) { if (this.client && this.connected) this.client.publish(`neonecho_v8_${this.roomCode}/c2h`, JSON.stringify(obj), { qos: 0 }); },
       broadcast(obj) { if (this.client && this.connected && this.isHost) this.client.publish(`neonecho_v8_${this.roomCode}/h2c`, JSON.stringify(obj), { qos: 0 }); },
@@ -2472,7 +2673,7 @@
 
     function showHomeMenu() {
       state.mode = 'MENU'; document.getElementById('danger-vignette').style.boxShadow = 'none';
-      document.getElementById('ov-title').textContent = 'NEON ECHO 8.2';
+      document.getElementById('ov-title').textContent = 'NEON ECHO 8.3';
       document.getElementById('rec-lvl').textContent = `第 ${saveSystem.data.maxLevel} 层`;
       document.getElementById('rec-score').textContent = saveSystem.data.bestScore;
       document.getElementById('rec-time').textContent = `第 ${saveSystem.data.bestTimeLvl} 层`;
@@ -2498,6 +2699,7 @@
 
     function renderLobbyUI() {
       document.getElementById('lobby-code').textContent = net.roomCode;
+      document.getElementById('lobby-node-name').textContent = net.activeNode ? `节点：${net.activeNode.name}` : '';
       document.getElementById('lobby-count').textContent = net.lobbyPlayers.length;
       document.getElementById('host-settings').style.display = net.isHost ? 'block' : 'none';
       document.getElementById('guest-waiting').style.display = net.isHost ? 'none' : 'block';
@@ -2595,28 +2797,56 @@
     const inpName = document.getElementById('inp-name'), inpRoom = document.getElementById('inp-room');
     inpName.value = myName;
     inpName.onchange = () => { myName = inpName.value.trim() || myName; localStorage.setItem('neon_nick', myName); };
-    const urlRoom = new URLSearchParams(location.search).get('room'); if (urlRoom) inpRoom.value = urlRoom;
+    const urlRoom = new URLSearchParams(location.search).get('room');
+    if (urlRoom) inpRoom.value = urlRoom.trim().toUpperCase();
+
+    const selNode = document.getElementById('sel-node');
+    const customBrokerRow = document.getElementById('custom-broker-row');
+    const savedNode = localStorage.getItem('neon_node');
+    if (savedNode && [...selNode.options].some(o => o.value === savedNode)) selNode.value = savedNode;
+    const syncCustomRow = () => { customBrokerRow.style.display = selNode.value === 'CUSTOM' ? 'flex' : 'none'; };
+    syncCustomRow();
+    selNode.onchange = () => { localStorage.setItem('neon_node', selNode.value); syncCustomRow(); };
 
     document.getElementById('btn-solo-rogue').onclick = () => { sfx.init(); state.score = 0; state.perks = {}; state.players = []; setupSoloLevel('ROGUELIKE', 1); };
     document.getElementById('btn-solo-time').onclick = () => { sfx.init(); state.score = 0; state.perks = {}; state.players = []; setupSoloLevel('TIME_ATTACK', 1); };
 
-    document.getElementById('btn-create-room').onclick = () => {
+    const btnCreateRoom = document.getElementById('btn-create-room');
+    const btnJoinRoom = document.getElementById('btn-join-room');
+    function setConnectBusy(busy) {
+      btnCreateRoom.disabled = busy; btnJoinRoom.disabled = busy;
+      btnCreateRoom.style.opacity = busy ? '0.6' : '1';
+      btnJoinRoom.style.opacity = busy ? '0.6' : '1';
+    }
+
+    btnCreateRoom.onclick = () => {
       sfx.init(); myName = inpName.value.trim() || myName; localStorage.setItem('neon_nick', myName);
-      const code = String(Math.floor(1000 + Math.random() * 9000));
       document.getElementById('lobby-chat-log').innerHTML = ''; document.getElementById('chat-log').innerHTML = '';
-      net.connectAndEnter(code, true, () => { state.mode = 'LOBBY'; setStatus(''); showScreenPanel('panel-lobby'); renderLobbyUI(); }, (err) => setStatus(err));
+      setConnectBusy(true);
+      net.connectAndEnter('', true,
+        () => { setConnectBusy(false); state.mode = 'LOBBY'; setStatus(''); showScreenPanel('panel-lobby'); renderLobbyUI(); },
+        (err) => { setConnectBusy(false); setStatus(err); }
+      );
     };
 
-    document.getElementById('btn-join-room').onclick = () => {
+    btnJoinRoom.onclick = () => {
       sfx.init(); myName = inpName.value.trim() || myName; localStorage.setItem('neon_nick', myName);
-      const code = inpRoom.value.trim(); if (!code) { setStatus('请输入 4 位房间号!'); return; }
+      const code = inpRoom.value.trim().toUpperCase();
+      if (!code || code.length < 4) { setStatus('请输入完整房间号（如 C4821）!'); return; }
       document.getElementById('lobby-chat-log').innerHTML = ''; document.getElementById('chat-log').innerHTML = '';
-      net.connectAndEnter(code, false, () => { state.mode = 'LOBBY'; setStatus('已连接，等待房主同步...'); showScreenPanel('panel-lobby'); renderLobbyUI(); }, (err) => setStatus(err));
+      setConnectBusy(true);
+      net.connectAndEnter(code, false,
+        () => { setConnectBusy(false); state.mode = 'LOBBY'; setStatus('已连接，等待房主同步...'); showScreenPanel('panel-lobby'); renderLobbyUI(); },
+        (err) => { setConnectBusy(false); setStatus(err); }
+      );
     };
 
     document.getElementById('btn-copy-link').onclick = () => {
-      const link = `${location.origin}${location.pathname}?room=${net.roomCode}`;
-      navigator.clipboard?.writeText(link).catch(() => {}); setStatus(`邀请链接已复制！朋友点开即可进入房间 ${net.roomCode}`);
+      const link = location.protocol === 'file:'
+        ? `房间号：${net.roomCode}`
+        : `${location.origin}${location.pathname}?room=${net.roomCode}`;
+      navigator.clipboard?.writeText(link).catch(() => {});
+      setStatus(`已复制！朋友点开或输入房间号 ${net.roomCode} 即可进入`);
     };
     document.getElementById('btn-leave-lobby').onclick = () => { net.disconnect(); showHomeMenu(); setStatus(''); };
     document.getElementById('opt-rand').onclick = () => { if (net.isHost) { net.hunterMode = 'RANDOM'; net.broadcastLobby(); } };
@@ -2692,7 +2922,6 @@
     function moveJoy(cx, cy) {
       const r = joyZone.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2, maxR = r.width * 0.36;
       const sx = cx - x0, sy = cy - y0;
-      // 如果开启了 CSS 90度横屏模式，将屏幕触摸坐标同步旋转映射为横屏摇杆方向
       let dx = cssLandscapeMode ? sy : sx;
       let dy = cssLandscapeMode ? -sx : sy;
       const d = Math.hypot(dx, dy);
@@ -2723,7 +2952,6 @@
     document.getElementById('t-s2').addEventListener('touchstart', (e) => { e.preventDefault(); sfx.init(); triggerLocalSkill(2); });
 
     function resize() {
-      // 如果用户手动把手机物理横过来了，自动关闭 CSS 模拟旋转，切回原生横屏
       if (cssLandscapeMode && window.innerWidth >= window.innerHeight) {
         cssLandscapeMode = false;
         document.body.classList.remove('css-landscape');
