@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Vibe HTML 一键转 16:9 MP4（Pro 声画同步版）</title>
+<title>Vibe HTML 一键转 MP4（16:9 横屏 / 9:16 竖屏通用 Pro 版）</title>
 <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.min.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -11,13 +11,13 @@
     min-height: 100vh;
     background: radial-gradient(circle at top, #1b1538 0%, #07060e 75%);
     color: #eef2ff;
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
     padding: 20px 16px 60px;
     display: flex; flex-direction: column; align-items: center;
   }
   .card {
-    width: min(820px, 100%);
-    background: rgba(18, 15, 34, 0.9);
+    width: min(860px, 100%);
+    background: rgba(18, 15, 34, 0.92);
     border: 1px solid rgba(255,255,255,0.12);
     border-radius: 20px;
     padding: 24px 22px;
@@ -38,7 +38,7 @@
     border: 2px dashed rgba(56, 189, 248, 0.45);
     background: rgba(56, 189, 248, 0.06);
     border-radius: 14px;
-    padding: 26px 16px;
+    padding: 24px 16px;
     text-align: center;
     cursor: pointer;
     transition: all 0.2s;
@@ -59,13 +59,13 @@
     padding: 12px 14px;
     font-size: 13px;
     margin-bottom: 14px;
-    line-height: 1.7;
+    line-height: 1.75;
   }
   .file-info.show { display: block; }
 
   .row {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-    gap: 10px; margin-bottom: 14px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px; margin-bottom: 12px;
   }
   .field label {
     display: block; font-size: 12px; color: #9aa4c8; margin-bottom: 5px;
@@ -75,8 +75,9 @@
     border: 1px solid rgba(255,255,255,0.16);
     background: #0d0b1d; color: #fff; font-size: 13px;
   }
+  .field select:disabled { opacity: 0.45; cursor: not-allowed; }
 
-  .btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
   .btn {
     flex: 1; min-width: 180px;
     padding: 14px; border: none; border-radius: 12px;
@@ -114,9 +115,9 @@
   canvas#liveMonitor {
     width: 192px; height: 108px; border-radius: 8px;
     background: #000; border: 1px solid rgba(255,255,255,0.15);
-    flex-shrink: 0;
+    flex-shrink: 0; object-fit: contain;
   }
-  .monitor-meta { flex: 1; min-width: 200px; font-size: 12px; color: #cbd5f5; line-height: 1.7; }
+  .monitor-meta { flex: 1; min-width: 200px; font-size: 12px; color: #cbd5f5; line-height: 1.75; }
   .p-bar {
     width: 100%; height: 10px; border-radius: 999px;
     background: rgba(255,255,255,0.1); overflow: hidden; margin-bottom: 8px;
@@ -132,10 +133,14 @@
     margin-top: 16px; display: none;
     border-radius: 12px; overflow: hidden;
     border: 1px solid rgba(255,255,255,0.12);
-    background: #000;
+    background: #05050a;
+    text-align: center;
   }
   .preview-wrap.show { display: block; }
-  .preview-wrap video { width: 100%; display: block; }
+  .preview-wrap video {
+    max-width: 100%; max-height: 62vh;
+    display: block; margin: 0 auto;
+  }
 
   iframe#sandboxFrame {
     position: fixed; left: -99999px; top: 0;
@@ -147,14 +152,14 @@
 <body>
 
 <div class="card">
-  <h1>🎬 Vibe HTML → 16:9 MP4 导出器 (Pro)</h1>
-  <div class="sub">支持 Canvas 动效、DOM/SVG 动画与 HTML 内置双声道原声直出，浏览器本地合成 1920×1080 高清成片。</div>
+  <h1>🎬 Vibe HTML → 横/竖屏 MP4 导出器 (Pro)</h1>
+  <div class="sub">上传 9:16 导 9:16、上传 16:9 导 16:9，或直接将 16:9 一键封装转为 9:16 竖屏成片。</div>
 
   <div id="envBadge" class="env-badge env-ok">检测运行环境中...</div>
 
   <div class="drop-zone" id="dropZone">
-    <div class="drop-title">📂 点击或拖入动画 HTML 文件（如 分手需要理由吗.html）</div>
-    <div class="drop-hint">支持手机文件管理器与电脑拖拽 · 全程本地离线运算</div>
+    <div class="drop-title">📂 点击或拖入动画 HTML 文件</div>
+    <div class="drop-hint">自动识别 16:9 / 9:16 原片尺寸 · 全程本地离线渲染编码</div>
     <input type="file" id="htmlInput" accept=".html,.htm,text/html" hidden />
   </div>
 
@@ -162,12 +167,31 @@
 
   <div class="row">
     <div class="field">
+      <label>导出画幅与分辨率</label>
+      <select id="aspectSelect">
+        <option value="auto" selected>自动识别原片（9:16→9:16 / 16:9→16:9）</option>
+        <option value="16:9">强制输出 16:9 横屏 (1920×1080)</option>
+        <option value="9:16">强制输出 9:16 竖屏 (1080×1920)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>跨画幅适配方式（横转竖/竖转横时生效）</label>
+      <select id="fitSelect">
+        <option value="blur" selected>完整保留 + 氛围模糊背景（推荐）</option>
+        <option value="matte">完整保留 + 纯黑极简背景</option>
+        <option value="cover">居中放大裁切铺满</option>
+      </select>
+    </div>
+    <div class="field">
       <label>导出帧率</label>
       <select id="fpsSelect">
         <option value="30">30 fps（快速稳定 · 推荐手机）</option>
-        <option value="60" selected>60 fps（抖音丝滑动效 · 推荐电脑）</option>
+        <option value="60" selected>60 fps（丝滑动效 · 推荐电脑）</option>
       </select>
     </div>
+  </div>
+
+  <div class="row">
     <div class="field">
       <label>画质码率</label>
       <select id="bitrateSelect">
@@ -176,13 +200,21 @@
       </select>
     </div>
     <div class="field">
-      <label>音频源（默认优先使用 HTML 内置原声）</label>
+      <label>外部配音 / BGM（可选 mp3/wav）</label>
       <input type="file" id="audioInput" accept="audio/*" />
+    </div>
+    <div class="field">
+      <label>音频合成策略</label>
+      <select id="audioModeSelect">
+        <option value="mix" selected>智能混音（上传配音 + 35%内置音效BGM）</option>
+        <option value="replace">仅用上传音频（无上传则用内置原声）</option>
+        <option value="builtin">强制仅用 HTML 内置原声</option>
+      </select>
     </div>
   </div>
 
   <div class="btn-group">
-    <button class="btn btn-primary" id="exportBtn" disabled>🚀 开始导出 16:9 视频</button>
+    <button class="btn btn-primary" id="exportBtn" disabled>🚀 开始导出视频</button>
     <button class="btn btn-abort" id="abortBtn">⏹ 中止</button>
   </div>
   <button class="btn btn-download" id="downloadBtn">⬇️ 保存视频到设备</button>
@@ -191,7 +223,7 @@
     <div class="monitor-row">
       <canvas id="liveMonitor" width="384" height="216"></canvas>
       <div class="monitor-meta">
-        <div id="mSpeed">编码速率：计算中...</div>
+        <div id="mSpeed">编码速率：待开始</div>
         <div id="mEta">预计剩余：--</div>
         <div id="mAudio">音轨状态：待初始化</div>
       </div>
@@ -218,6 +250,9 @@
   const dropZone = document.getElementById('dropZone');
   const htmlInput = document.getElementById('htmlInput');
   const audioInput = document.getElementById('audioInput');
+  const aspectSelect = document.getElementById('aspectSelect');
+  const fitSelect = document.getElementById('fitSelect');
+  const audioModeSelect = document.getElementById('audioModeSelect');
   const fileInfo = document.getElementById('fileInfo');
   const exportBtn = document.getElementById('exportBtn');
   const abortBtn = document.getElementById('abortBtn');
@@ -241,8 +276,8 @@
   if (hasWebCodecs) {
     envBadge.className = 'env-badge env-ok';
     envBadge.textContent = hasAudioEnc
-      ? '⚡ 极速硬件导出就绪（WebCodecs H.264 + AAC 立体声/单声道）'
-      : '⚡ 硬件视频导出就绪（当前浏览器将导出无声 MP4 或兼容录制）';
+      ? '⚡ 极速硬件导出就绪（支持 16:9 / 9:16 H.264 + AAC 立体声混音）'
+      : '⚡ 硬件视频导出就绪（当前浏览器将导出视频或兼容录制）';
   } else {
     envBadge.className = 'env-badge env-warn';
     envBadge.textContent = '⚠️ 当前环境不支持 WebCodecs，将使用实时兼容录制模式';
@@ -260,6 +295,113 @@
     pStatus.textContent = txt;
   }
 
+  function getTargetDimensions(srcW, srcH) {
+    const mode = aspectSelect.value;
+    if (mode === '16:9') return { outW: 1920, outH: 1080 };
+    if (mode === '9:16') return { outW: 1080, outH: 1920 };
+    return { outW: srcW & ~1, outH: srcH & ~1 };
+  }
+
+  function updateMonitorShape(outW, outH) {
+    const isPortrait = outH > outW;
+    liveMonitor.width = isPortrait ? 216 : 384;
+    liveMonitor.height = isPortrait ? 384 : 216;
+    liveMonitor.style.width = isPortrait ? '108px' : '192px';
+    liveMonitor.style.height = isPortrait ? '192px' : '108px';
+  }
+
+  // 统一把任意原画面渲染到指定尺寸的 Canvas 上（支持同比例直出、模糊背景、纯黑边、裁切铺满）
+  function compositeFrame(srcDrawable, srcW, srcH, targetCtx, targetW, targetH, fitMode, blurCanvas, blctx) {
+    if (srcW === targetW && srcH === targetH) {
+      targetCtx.fillStyle = '#07060E';
+      targetCtx.fillRect(0, 0, targetW, targetH);
+      targetCtx.drawImage(srcDrawable, 0, 0, targetW, targetH);
+      return;
+    }
+
+    if (fitMode === 'cover') {
+      const scale = Math.max(targetW / srcW, targetH / srcH);
+      const dw = srcW * scale;
+      const dh = srcH * scale;
+      targetCtx.drawImage(srcDrawable, (targetW - dw) / 2, (targetH - dh) / 2, dw, dh);
+      return;
+    }
+
+    if (fitMode === 'blur') {
+      const bgScale = Math.max(blurCanvas.width / srcW, blurCanvas.height / srcH);
+      const bw = srcW * bgScale;
+      const bh = srcH * bgScale;
+      blctx.clearRect(0, 0, blurCanvas.width, blurCanvas.height);
+      blctx.drawImage(srcDrawable, (blurCanvas.width - bw) / 2, (blurCanvas.height - bh) / 2, bw, bh);
+
+      targetCtx.save();
+      targetCtx.filter = 'blur(26px) brightness(0.42)';
+      targetCtx.drawImage(blurCanvas, -30, -30, targetW + 60, targetH + 60);
+      targetCtx.restore();
+    } else {
+      targetCtx.fillStyle = '#07060E';
+      targetCtx.fillRect(0, 0, targetW, targetH);
+    }
+
+    const scale = Math.min(targetW / srcW, targetH / srcH);
+    const dw = srcW * scale;
+    const dh = srcH * scale;
+    const dx = (targetW - dw) / 2;
+    const dy = (targetH - dh) / 2;
+
+    targetCtx.fillStyle = 'rgba(0,0,0,0.45)';
+    targetCtx.fillRect(dx - 2, dy + 6, dw + 4, dh + 4);
+    targetCtx.drawImage(srcDrawable, dx, dy, dw, dh);
+  }
+
+  function renderMonitorPreview() {
+    if (!loadedMeta || loadedMeta.mode !== 'canvas') return;
+    loadedMeta.win.__seekTo(0);
+    const mw = liveMonitor.width;
+    const mh = liveMonitor.height;
+    const bCanvas = document.createElement('canvas');
+    bCanvas.width = 48;
+    bCanvas.height = Math.round(48 * (mh / mw));
+    compositeFrame(
+      loadedMeta.targetEl,
+      loadedMeta.srcW,
+      loadedMeta.srcH,
+      mCtx,
+      mw,
+      mh,
+      fitSelect.value,
+      bCanvas,
+      bCanvas.getContext('2d')
+    );
+  }
+
+  function refreshMetaDisplay() {
+    if (!loadedMeta) return;
+    const { outW, outH } = getTargetDimensions(loadedMeta.srcW, loadedMeta.srcH);
+    loadedMeta.outW = outW;
+    loadedMeta.outH = outH;
+    updateMonitorShape(outW, outH);
+
+    const isSame = (outW === loadedMeta.srcW && outH === loadedMeta.srcH);
+    fitSelect.disabled = isSame;
+
+    const srcTag = loadedMeta.srcH > loadedMeta.srcW ? '9:16 竖屏' : '16:9 横屏';
+    const outTag = outH > outW ? '9:16 竖屏' : '16:9 横屏';
+    const modeLabel = loadedMeta.mode === 'canvas' ? 'Canvas 极速模式' : 'DOM/SVG 矢量模式';
+    const audioLabel = loadedMeta.hasBuiltinAudio ? '🎵 已识别 HTML 内置定制原声轨' : '🎹 将使用默认氛围音轨';
+    const fitTip = isSame
+      ? '1:1 原画直出'
+      : `跨画幅转换（${srcTag} → ${outTag} · ${fitSelect.options[fitSelect.selectedIndex].text}）`;
+
+    fileInfo.innerHTML = `
+      ✅ 已加载：<b>${loadedMeta.rawFileName}</b>（${modeLabel}）<br>
+      📐 原片尺寸：<b>${loadedMeta.srcW} × ${loadedMeta.srcH}</b> → 导出尺寸：<b>${outW} × ${outH}</b>（${fitTip}）<br>
+      ⏱️ 时长：<b>${loadedMeta.duration.toFixed(1)} 秒</b> · ${audioLabel}
+    `;
+    exportBtn.textContent = `🚀 开始导出 ${outTag} (${outW}×${outH}) 视频`;
+    renderMonitorPreview();
+  }
+
   dropZone.addEventListener('click', () => htmlInput.click());
   dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
   dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
@@ -274,6 +416,8 @@
   audioInput.addEventListener('change', () => {
     customAudioFile = audioInput.files[0] || null;
   });
+  aspectSelect.addEventListener('change', refreshMetaDisplay);
+  fitSelect.addEventListener('change', refreshMetaDisplay);
   abortBtn.addEventListener('click', () => {
     abortRequested = true;
     abortBtn.disabled = true;
@@ -300,6 +444,11 @@
     fileInfo.innerHTML = `正在解析 <b>${file.name}</b> ...`;
 
     const htmlText = await file.text();
+    // 智能识别原片是 9:16 竖屏还是 16:9 横屏，沙盒始终按原片固有尺寸布局
+    const isPortraitHint = /height\s*[:=]\s*["']?1920|1080\s*[,x×*]\s*1920|\bH\s*=\s*1920\b|aspect\s*[:=]\s*["']9:16/i.test(htmlText);
+    frameEl.style.width = isPortraitHint ? '1080px' : '1920px';
+    frameEl.style.height = isPortraitHint ? '1920px' : '1080px';
+
     frameEl.onload = () => {
       try {
         const win = frameEl.contentWindow;
@@ -329,40 +478,34 @@
           realCanvas = canvases[0] || null;
         }
 
-        let mode, targetEl, width, height;
+        let mode, targetEl, srcW, srcH;
         if (realCanvas) {
           mode = 'canvas';
           targetEl = realCanvas;
-          width = realCanvas.width & ~1;
-          height = realCanvas.height & ~1;
+          srcW = realCanvas.width & ~1;
+          srcH = realCanvas.height & ~1;
         } else {
           mode = 'dom';
           targetEl = doc.getElementById('stage') || doc.getElementById('app') || doc.body;
           const rect = targetEl.getBoundingClientRect();
-          const rawW = rect.width >= 320 ? rect.width : 1920;
-          const rawH = rect.height >= 180 ? rect.height : 1080;
-          width = Math.max(2, Math.round(rawW) & ~1);
-          height = Math.max(2, Math.round(rawH) & ~1);
+          const rawW = rect.width >= 320 ? rect.width : parseInt(frameEl.style.width, 10);
+          const rawH = rect.height >= 180 ? rect.height : parseInt(frameEl.style.height, 10);
+          srcW = Math.max(2, Math.round(rawW) & ~1);
+          srcH = Math.max(2, Math.round(rawH) & ~1);
         }
+
+        frameEl.style.width = srcW + 'px';
+        frameEl.style.height = srcH + 'px';
 
         const hasBuiltinAudio = typeof win.__renderAudio === 'function';
         loadedMeta = {
+          rawFileName: file.name,
           name: file.name.replace(/\.(html?|htm)$/i, ''),
-          win, doc, mode, targetEl, width, height, duration, hasBuiltinAudio
+          win, doc, mode, targetEl, srcW, srcH,
+          outW: srcW, outH: srcH,
+          duration, hasBuiltinAudio
         };
-        lastFileName = loadedMeta.name + '.mp4';
-
-        // 预览首帧到小监视器
-        if (realCanvas) {
-          mCtx.drawImage(realCanvas, 0, 0, liveMonitor.width, liveMonitor.height);
-        }
-
-        const modeLabel = mode === 'canvas' ? 'Canvas 极速模式' : 'DOM/SVG 矢量渲染模式';
-        const audioLabel = hasBuiltinAudio ? '🎵 已识别 HTML 内置定制原声轨' : '🎹 将使用工具默认氛围音轨';
-        fileInfo.innerHTML = `
-          ✅ 已加载：<b>${file.name}</b>（${modeLabel}）<br>
-          📐 分辨率：<b>${width} × ${height}</b> · 时长：<b>${duration.toFixed(1)} 秒</b> · ${audioLabel}
-        `;
+        refreshMetaDisplay();
         exportBtn.disabled = false;
       } catch (err) {
         fileInfo.innerHTML = `❌ 解析失败：${err.message}`;
@@ -401,50 +544,89 @@
     return [audio];
   }
 
-  async function prepareAudioChannels(meta) {
-    const sr = 44100;
-    if (customAudioFile) {
-      const buf = await customAudioFile.arrayBuffer();
-      const tmpCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const decoded = await tmpCtx.decodeAudioData(buf);
-      await tmpCtx.close();
-
-      const chCount = Math.min(2, decoded.numberOfChannels);
-      const off = new OfflineAudioContext(chCount, Math.ceil(meta.duration * sr), sr);
-      const src = off.createBufferSource();
-      src.buffer = decoded;
-      src.connect(off.destination);
-      src.start(0);
-      const rendered = await off.startRendering();
-      const list = [];
-      for (let c = 0; c < chCount; c++) list.push(rendered.getChannelData(c));
-      return { sr, channels: list, sourceLabel: '外部上传音频' };
-    }
-
+  function getBuiltinChannels(meta, sr) {
     if (meta.hasBuiltinAudio && typeof meta.win.__renderAudio === 'function') {
       const res = meta.win.__renderAudio(sr);
       if (res instanceof Float32Array) {
-        return { sr, channels: [res], sourceLabel: 'HTML 内置单声道原声' };
+        return { sr, channels: [res], isFallback: false };
       }
       if (res && Array.isArray(res.channels) && res.channels.length >= 1) {
-        return {
-          sr: res.sampleRate || sr,
-          channels: res.channels.slice(0, 2),
-          sourceLabel: res.channels.length >= 2 ? 'HTML 内置立体声原声' : 'HTML 内置单声道原声'
-        };
+        return { sr: res.sampleRate || sr, channels: res.channels.slice(0, 2), isFallback: false };
       }
     }
-
     const climax = Number(meta.win.__climaxAt || 17.0);
+    return { sr, channels: generateFallbackPCM(meta.duration, sr, climax), isFallback: true };
+  }
+
+  async function decodeExternalAudio(file, duration, sr) {
+    const buf = await file.arrayBuffer();
+    const tmpCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const decoded = await tmpCtx.decodeAudioData(buf);
+    await tmpCtx.close();
+
+    const chCount = Math.min(2, decoded.numberOfChannels);
+    const off = new OfflineAudioContext(chCount, Math.ceil(duration * sr), sr);
+    const src = off.createBufferSource();
+    src.buffer = decoded;
+    src.connect(off.destination);
+    src.start(0);
+    const rendered = await off.startRendering();
+    const list = [];
+    for (let c = 0; c < chCount; c++) list.push(rendered.getChannelData(c));
+    return list;
+  }
+
+  async function prepareAudioChannels(meta) {
+    const sr = 44100;
+    const mode = audioModeSelect.value;
+
+    if (mode === 'builtin' || !customAudioFile) {
+      const bi = getBuiltinChannels(meta, sr);
+      return {
+        sr: bi.sr,
+        channels: bi.channels,
+        sourceLabel: bi.isFallback ? '工具合成氛围音轨' : (bi.channels.length >= 2 ? 'HTML 内置立体声原声' : 'HTML 内置单声道原声')
+      };
+    }
+
+    const extChannels = await decodeExternalAudio(customAudioFile, meta.duration, sr);
+    if (mode === 'replace') {
+      return { sr, channels: extChannels, sourceLabel: '外部上传配音/BGM' };
+    }
+
+    const bi = getBuiltinChannels(meta, sr);
+    const n = Math.floor(meta.duration * sr);
+    const outChCount = Math.max(extChannels.length, bi.channels.length) >= 2 ? 2 : 1;
+    const mixed = [];
+    const bgGain = bi.isFallback ? 0.25 : 0.35;
+
+    for (let c = 0; c < outChCount; c++) {
+      const out = new Float32Array(n);
+      const extArr = extChannels[c] || extChannels[0];
+      const biArr = bi.channels[c] || bi.channels[0];
+      const lenE = extArr.length;
+      const lenB = biArr.length;
+      for (let i = 0; i < n; i++) {
+        const vExt = i < lenE ? extArr[i] : 0;
+        const vBi = i < lenB ? biArr[i] : 0;
+        out[i] = Math.tanh(vExt * 0.95 + vBi * bgGain);
+      }
+      mixed.push(out);
+    }
+
     return {
       sr,
-      channels: generateFallbackPCM(meta.duration, sr, climax),
-      sourceLabel: '工具合成氛围音轨'
+      channels: mixed,
+      sourceLabel: '智能混音（上传配音 + HTML内置拟音BGM）'
     };
   }
 
   async function findSupportedVideoCodec(w, h, fps, bitrate) {
-    const candidates = ['avc1.640028', 'avc1.4d0028', 'avc1.4d0034', 'avc1.42E01E'];
+    const candidates = [
+      'avc1.640034', 'avc1.640032', 'avc1.64002a', 'avc1.640028',
+      'avc1.4d0034', 'avc1.4d0032', 'avc1.4d002a', 'avc1.4d0028',
+      'avc1.42E02A', 'avc1.42E01E'
+    ];
     for (const codec of candidates) {
       const res = await VideoEncoder.isConfigSupported({
         codec, width: w, height: h, bitrate, framerate: fps,
@@ -455,11 +637,21 @@
   }
 
   async function createFrameCapturer(meta) {
-    const { win, doc, mode, targetEl, width, height } = meta;
+    const { win, doc, mode, targetEl, srcW, srcH, outW, outH } = meta;
     if (typeof win.__setExportMode === 'function') {
       win.__setExportMode(true);
     }
-    if (mode === 'canvas') {
+
+    const needTransform = (srcW !== outW || srcH !== outH);
+    const fitMode = fitSelect.value;
+
+    let ms = null;
+    if (mode === 'dom') {
+      setProgress(1, '首次加载 DOM/SVG 矢量帧渲染器...');
+      ms = await ensureDomCapturer(win, doc);
+    }
+
+    if (mode === 'canvas' && !needTransform) {
       return {
         canvas: targetEl,
         capture: async (t) => {
@@ -469,30 +661,34 @@
       };
     }
 
-    setProgress(1, '首次加载 DOM/SVG 矢量帧渲染器...');
-    const ms = await ensureDomCapturer(win, doc);
-    const bufCanvas = document.createElement('canvas');
-    bufCanvas.width = width;
-    bufCanvas.height = height;
-    const bctx = bufCanvas.getContext('2d');
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = outW;
+    outCanvas.height = outH;
+    const octx = outCanvas.getContext('2d');
+
+    const blurCanvas = document.createElement('canvas');
+    blurCanvas.width = Math.max(64, Math.round(outW / 8));
+    blurCanvas.height = Math.max(64, Math.round(outH / 8));
+    const blctx = blurCanvas.getContext('2d');
 
     return {
-      canvas: bufCanvas,
+      canvas: outCanvas,
       capture: async (t) => {
         win.__seekTo(t);
-        const snap = await ms.domToCanvas(targetEl, { width, height, scale: 1 });
-        bctx.fillStyle = '#07060E';
-        bctx.fillRect(0, 0, width, height);
-        bctx.drawImage(snap, 0, 0, width, height);
-        return bufCanvas;
+        let srcDrawable = targetEl;
+        if (mode === 'dom') {
+          srcDrawable = await ms.domToCanvas(targetEl, { width: srcW, height: srcH, scale: 1 });
+        }
+        compositeFrame(srcDrawable, srcW, srcH, octx, outW, outH, fitMode, blurCanvas, blctx);
+        return outCanvas;
       }
     };
   }
 
   async function exportWithWebCodecs(meta, fps, bitrate) {
-    const { width: W, height: H, duration } = meta;
+    const { outW: W, outH: H, duration } = meta;
     const vCodec = await findSupportedVideoCodec(W, H, fps, bitrate);
-    if (!vCodec) throw new Error('设备不支持 H.264 硬件编码，将尝试兼容模式');
+    if (!vCodec) throw new Error('设备不支持当前分辨率的 H.264 硬件编码，将尝试兼容模式');
 
     const capturer = await createFrameCapturer(meta);
 
@@ -500,7 +696,7 @@
     let encodedChannels = 1;
     let useAudio = false;
     if (hasAudioEnc) {
-      setProgress(2, '正在生成/解码音轨...');
+      setProgress(2, '正在生成/混音音轨...');
       audioInfo = await prepareAudioChannels(meta);
       const tryCh = audioInfo.channels.length >= 2 ? 2 : 1;
       const resTry = await AudioEncoder.isConfigSupported({
@@ -558,6 +754,9 @@
 
       for (let offset = 0; offset < totalSamples; offset += chunkSize) {
         if (abortRequested) throw new Error('用户中止导出');
+        while (audioEncoder.encodeQueueSize > 32) {
+          await new Promise(r => setTimeout(r, 2));
+        }
         const end = Math.min(totalSamples, offset + chunkSize);
         const len = end - offset;
 
@@ -705,6 +904,7 @@
 
     const fps = Number(document.getElementById('fpsSelect').value);
     const bitrate = Number(document.getElementById('bitrateSelect').value);
+    const ratioSuffix = loadedMeta.outH > loadedMeta.outW ? '_9x16' : '_16x9';
 
     try {
       let res;
@@ -722,13 +922,13 @@
 
       if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
       lastBlobUrl = URL.createObjectURL(res.blob);
-      lastFileName = loadedMeta.name + res.ext;
+      lastFileName = loadedMeta.name + ratioSuffix + res.ext;
 
       previewVideo.src = lastBlobUrl;
       previewWrap.classList.add('show');
       downloadBtn.classList.add('show');
       mEta.textContent = '预计剩余：0.0 秒';
-      setProgress(100, `✅ 导出成功！体积 ${(res.blob.size / 1024 / 1024).toFixed(1)} MB`);
+      setProgress(100, `✅ 导出成功！尺寸 ${loadedMeta.outW}×${loadedMeta.outH} · 体积 ${(res.blob.size / 1024 / 1024).toFixed(1)} MB`);
 
       const a = document.createElement('a');
       a.href = lastBlobUrl;
@@ -755,34 +955,35 @@
 </body>
 </html>
 
+
 <!--<!DOCTYPE html>-->
 <!--<html lang="zh-CN">-->
 <!--<head>-->
 <!--<meta charset="UTF-8" />-->
 <!--<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />-->
-<!--<title>Vibe HTML 一键转 16:9 MP4（手机/电脑通用版）</title>-->
+<!--<title>Vibe HTML 一键转 16:9 MP4（Pro 声画同步版）</title>-->
 <!--<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.min.js"></script>-->
 <!--<style>-->
 <!--  * { box-sizing: border-box; margin: 0; padding: 0; }-->
 <!--  body {-->
 <!--    min-height: 100vh;-->
-<!--    background: radial-gradient(circle at top, #1b1538 0%, #0a0814 70%);-->
+<!--    background: radial-gradient(circle at top, #1b1538 0%, #07060e 75%);-->
 <!--    color: #eef2ff;-->
 <!--    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;-->
 <!--    padding: 20px 16px 60px;-->
 <!--    display: flex; flex-direction: column; align-items: center;-->
 <!--  }-->
 <!--  .card {-->
-<!--    width: min(760px, 100%);-->
-<!--    background: rgba(20, 17, 40, 0.88);-->
+<!--    width: min(820px, 100%);-->
+<!--    background: rgba(18, 15, 34, 0.9);-->
 <!--    border: 1px solid rgba(255,255,255,0.12);-->
-<!--    border-radius: 18px;-->
-<!--    padding: 22px 20px;-->
-<!--    box-shadow: 0 20px 60px rgba(0,0,0,0.5);-->
-<!--    backdrop-filter: blur(12px);-->
+<!--    border-radius: 20px;-->
+<!--    padding: 24px 22px;-->
+<!--    box-shadow: 0 24px 70px rgba(0,0,0,0.6);-->
+<!--    backdrop-filter: blur(14px);-->
 <!--  }-->
-<!--  h1 { font-size: 22px; font-weight: 800; margin-bottom: 6px; }-->
-<!--  .sub { font-size: 13px; color: #9aa4c8; line-height: 1.5; margin-bottom: 14px; }-->
+<!--  h1 { font-size: 22px; font-weight: 800; margin-bottom: 6px; letter-spacing: -0.02em; }-->
+<!--  .sub { font-size: 13px; color: #9aa4c8; line-height: 1.55; margin-bottom: 14px; }-->
 <!--  .env-badge {-->
 <!--    display: inline-flex; align-items: center; gap: 6px;-->
 <!--    padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;-->
@@ -792,8 +993,8 @@
 <!--  .env-warn { background: rgba(255, 209, 102, 0.16); color: #ffd166; border: 1px solid rgba(255,209,102,0.35); }-->
 
 <!--  .drop-zone {-->
-<!--    border: 2px dashed rgba(77, 168, 255, 0.45);-->
-<!--    background: rgba(77, 168, 255, 0.06);-->
+<!--    border: 2px dashed rgba(56, 189, 248, 0.45);-->
+<!--    background: rgba(56, 189, 248, 0.06);-->
 <!--    border-radius: 14px;-->
 <!--    padding: 26px 16px;-->
 <!--    text-align: center;-->
@@ -816,12 +1017,12 @@
 <!--    padding: 12px 14px;-->
 <!--    font-size: 13px;-->
 <!--    margin-bottom: 14px;-->
-<!--    line-height: 1.6;-->
+<!--    line-height: 1.7;-->
 <!--  }-->
 <!--  .file-info.show { display: block; }-->
 
 <!--  .row {-->
-<!--    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));-->
+<!--    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));-->
 <!--    gap: 10px; margin-bottom: 14px;-->
 <!--  }-->
 <!--  .field label {-->
@@ -830,38 +1031,60 @@
 <!--  .field select, .field input[type="file"] {-->
 <!--    width: 100%; padding: 9px 10px; border-radius: 9px;-->
 <!--    border: 1px solid rgba(255,255,255,0.16);-->
-<!--    background: #100d24; color: #fff; font-size: 13px;-->
+<!--    background: #0d0b1d; color: #fff; font-size: 13px;-->
 <!--  }-->
 
+<!--  .btn-group { display: flex; gap: 10px; flex-wrap: wrap; }-->
 <!--  .btn {-->
-<!--    width: 100%; padding: 14px; border: none; border-radius: 12px;-->
+<!--    flex: 1; min-width: 180px;-->
+<!--    padding: 14px; border: none; border-radius: 12px;-->
 <!--    font-size: 15px; font-weight: 800; cursor: pointer;-->
 <!--    transition: transform 0.15s, opacity 0.15s;-->
 <!--  }-->
 <!--  .btn:disabled { opacity: 0.4; cursor: not-allowed; }-->
 <!--  .btn-primary {-->
-<!--    background: linear-gradient(90deg, #FF5E7E, #FFD166);-->
+<!--    background: linear-gradient(90deg, #FF3B6B, #FFD166);-->
 <!--    color: #140f24;-->
 <!--  }-->
 <!--  .btn-primary:hover:not(:disabled) { transform: translateY(-1px); }-->
+<!--  .btn-abort {-->
+<!--    flex: 0 0 120px; min-width: 110px; display: none;-->
+<!--    background: rgba(255, 59, 107, 0.2);-->
+<!--    color: #ff7a99; border: 1px solid rgba(255, 59, 107, 0.45);-->
+<!--  }-->
+<!--  .btn-abort.show { display: block; }-->
 <!--  .btn-download {-->
-<!--    display: none; margin-top: 12px;-->
+<!--    display: none; margin-top: 12px; width: 100%;-->
 <!--    background: #22a06b; color: #fff;-->
 <!--  }-->
 <!--  .btn-download.show { display: block; }-->
 
-<!--  .progress-box { display: none; margin-top: 16px; }-->
+<!--  .progress-box {-->
+<!--    display: none; margin-top: 16px;-->
+<!--    background: rgba(0,0,0,0.28);-->
+<!--    border: 1px solid rgba(255,255,255,0.08);-->
+<!--    border-radius: 12px; padding: 14px;-->
+<!--  }-->
 <!--  .progress-box.show { display: block; }-->
+<!--  .monitor-row {-->
+<!--    display: flex; gap: 14px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;-->
+<!--  }-->
+<!--  canvas#liveMonitor {-->
+<!--    width: 192px; height: 108px; border-radius: 8px;-->
+<!--    background: #000; border: 1px solid rgba(255,255,255,0.15);-->
+<!--    flex-shrink: 0;-->
+<!--  }-->
+<!--  .monitor-meta { flex: 1; min-width: 200px; font-size: 12px; color: #cbd5f5; line-height: 1.7; }-->
 <!--  .p-bar {-->
 <!--    width: 100%; height: 10px; border-radius: 999px;-->
 <!--    background: rgba(255,255,255,0.1); overflow: hidden; margin-bottom: 8px;-->
 <!--  }-->
 <!--  .p-fill {-->
 <!--    width: 0%; height: 100%;-->
-<!--    background: linear-gradient(90deg, #4DA8FF, #FFD166);-->
-<!--    transition: width 0.1s linear;-->
+<!--    background: linear-gradient(90deg, #38BDF8, #FFD166);-->
+<!--    transition: width 0.08s linear;-->
 <!--  }-->
-<!--  .p-text { font-size: 12px; color: #cbd5f5; display: flex; justify-content: space-between; }-->
+<!--  .p-text { font-size: 12px; color: #cbd5f5; display: flex; justify-content: space-between; gap: 8px; }-->
 
 <!--  .preview-wrap {-->
 <!--    margin-top: 16px; display: none;-->
@@ -882,14 +1105,14 @@
 <!--<body>-->
 
 <!--<div class="card">-->
-<!--  <h1>🎬 Vibe HTML → 16:9 MP4 导出器</h1>-->
-<!--  <div class="sub">自动兼容 Canvas 动画与 DIV/SVG 网页动画，直接在浏览器内合成 1920×1080 高清视频。</div>-->
+<!--  <h1>🎬 Vibe HTML → 16:9 MP4 导出器 (Pro)</h1>-->
+<!--  <div class="sub">支持 Canvas 动效、DOM/SVG 动画与 HTML 内置双声道原声直出，浏览器本地合成 1920×1080 高清成片。</div>-->
 
 <!--  <div id="envBadge" class="env-badge env-ok">检测运行环境中...</div>-->
 
 <!--  <div class="drop-zone" id="dropZone">-->
-<!--    <div class="drop-title">📂 点击或拖入你的动画 HTML 文件（如 TA冷淡你上头.html）</div>-->
-<!--    <div class="drop-hint">支持手机文件管理器与电脑拖拽 · 全程本地运算不上传服务器</div>-->
+<!--    <div class="drop-title">📂 点击或拖入动画 HTML 文件（如 分手需要理由吗.html）</div>-->
+<!--    <div class="drop-hint">支持手机文件管理器与电脑拖拽 · 全程本地离线运算</div>-->
 <!--    <input type="file" id="htmlInput" accept=".html,.htm,text/html" hidden />-->
 <!--  </div>-->
 
@@ -899,27 +1122,38 @@
 <!--    <div class="field">-->
 <!--      <label>导出帧率</label>-->
 <!--      <select id="fpsSelect">-->
-<!--        <option value="30" selected>30 fps（推荐 · 更快更稳）</option>-->
-<!--        <option value="60">60 fps（极丝滑 · 耗时翻倍）</option>-->
+<!--        <option value="30">30 fps（快速稳定 · 推荐手机）</option>-->
+<!--        <option value="60" selected>60 fps（抖音丝滑动效 · 推荐电脑）</option>-->
 <!--      </select>-->
 <!--    </div>-->
 <!--    <div class="field">-->
 <!--      <label>画质码率</label>-->
 <!--      <select id="bitrateSelect">-->
-<!--        <option value="6000000" selected>6 Mbps（1080p 标准高清）</option>-->
-<!--        <option value="10000000">10 Mbps（高码率精品）</option>-->
+<!--        <option value="8000000" selected>8 Mbps（1080p 高清成片）</option>-->
+<!--        <option value="14000000">14 Mbps（母带级高码率）</option>-->
 <!--      </select>-->
 <!--    </div>-->
 <!--    <div class="field">-->
-<!--      <label>可选：自定义配音/BGM (mp3/wav)</label>-->
+<!--      <label>音频源（默认优先使用 HTML 内置原声）</label>-->
 <!--      <input type="file" id="audioInput" accept="audio/*" />-->
 <!--    </div>-->
 <!--  </div>-->
 
-<!--  <button class="btn btn-primary" id="exportBtn" disabled>🚀 开始导出 16:9 视频</button>-->
+<!--  <div class="btn-group">-->
+<!--    <button class="btn btn-primary" id="exportBtn" disabled>🚀 开始导出 16:9 视频</button>-->
+<!--    <button class="btn btn-abort" id="abortBtn">⏹ 中止</button>-->
+<!--  </div>-->
 <!--  <button class="btn btn-download" id="downloadBtn">⬇️ 保存视频到设备</button>-->
 
 <!--  <div class="progress-box" id="progressBox">-->
+<!--    <div class="monitor-row">-->
+<!--      <canvas id="liveMonitor" width="384" height="216"></canvas>-->
+<!--      <div class="monitor-meta">-->
+<!--        <div id="mSpeed">编码速率：计算中...</div>-->
+<!--        <div id="mEta">预计剩余：&#45;&#45;</div>-->
+<!--        <div id="mAudio">音轨状态：待初始化</div>-->
+<!--      </div>-->
+<!--    </div>-->
 <!--    <div class="p-bar"><div class="p-fill" id="pFill"></div></div>-->
 <!--    <div class="p-text">-->
 <!--      <span id="pStatus">准备中...</span>-->
@@ -944,8 +1178,14 @@
 <!--  const audioInput = document.getElementById('audioInput');-->
 <!--  const fileInfo = document.getElementById('fileInfo');-->
 <!--  const exportBtn = document.getElementById('exportBtn');-->
+<!--  const abortBtn = document.getElementById('abortBtn');-->
 <!--  const downloadBtn = document.getElementById('downloadBtn');-->
 <!--  const progressBox = document.getElementById('progressBox');-->
+<!--  const liveMonitor = document.getElementById('liveMonitor');-->
+<!--  const mCtx = liveMonitor.getContext('2d');-->
+<!--  const mSpeed = document.getElementById('mSpeed');-->
+<!--  const mEta = document.getElementById('mEta');-->
+<!--  const mAudio = document.getElementById('mAudio');-->
 <!--  const pFill = document.getElementById('pFill');-->
 <!--  const pStatus = document.getElementById('pStatus');-->
 <!--  const pPct = document.getElementById('pPct');-->
@@ -959,8 +1199,8 @@
 <!--  if (hasWebCodecs) {-->
 <!--    envBadge.className = 'env-badge env-ok';-->
 <!--    envBadge.textContent = hasAudioEnc-->
-<!--      ? '⚡ 极速硬件导出就绪（WebCodecs H.264 + AAC 音轨）'-->
-<!--      : '⚡ 硬件视频导出就绪（当前浏览器将导出视频或兼容录制）';-->
+<!--      ? '⚡ 极速硬件导出就绪（WebCodecs H.264 + AAC 立体声/单声道）'-->
+<!--      : '⚡ 硬件视频导出就绪（当前浏览器将导出无声 MP4 或兼容录制）';-->
 <!--  } else {-->
 <!--    envBadge.className = 'env-badge env-warn';-->
 <!--    envBadge.textContent = '⚠️ 当前环境不支持 WebCodecs，将使用实时兼容录制模式';-->
@@ -970,9 +1210,10 @@
 <!--  let customAudioFile = null;-->
 <!--  let lastBlobUrl = null;-->
 <!--  let lastFileName = 'vibe_video.mp4';-->
+<!--  let abortRequested = false;-->
 
 <!--  function setProgress(pct, txt) {-->
-<!--    pFill.style.width = Math.min(100, pct).toFixed(1) + '%';-->
+<!--    pFill.style.width = Math.min(100, Math.max(0, pct)).toFixed(1) + '%';-->
 <!--    pPct.textContent = Math.round(pct) + '%';-->
 <!--    pStatus.textContent = txt;-->
 <!--  }-->
@@ -990,6 +1231,11 @@
 <!--  });-->
 <!--  audioInput.addEventListener('change', () => {-->
 <!--    customAudioFile = audioInput.files[0] || null;-->
+<!--  });-->
+<!--  abortBtn.addEventListener('click', () => {-->
+<!--    abortRequested = true;-->
+<!--    abortBtn.disabled = true;-->
+<!--    setProgress(0, '正在中止导出...');-->
 <!--  });-->
 
 <!--  async function ensureDomCapturer(win, doc) {-->
@@ -1026,14 +1272,20 @@
 <!--          fileInfo.innerHTML = `❌ <b>${file.name}</b> 缺少 <code>window.__seekTo(t)</code> 接口，无法逐帧导出。`;-->
 <!--          return;-->
 <!--        }-->
+<!--        if (typeof win.__setExportMode === 'function') {-->
+<!--          win.__setExportMode(true);-->
+<!--        }-->
+
 <!--        const duration = Number(win.__duration || 90);-->
 <!--        win.__seekTo(0);-->
 
-<!--        // 优先查找真正的 <canvas>（即使被包在 <div id="stage"> 内也能找到）-->
-<!--        const canvases = Array.from(doc.querySelectorAll('canvas'))-->
-<!--          .filter(c => Number(c.width) > 0 && Number(c.height) > 0)-->
-<!--          .sort((a, b) => (b.width * b.height) - (a.width * a.height));-->
-<!--        const realCanvas = canvases[0] || null;-->
+<!--        let realCanvas = typeof win.__getCanvas === 'function' ? win.__getCanvas() : null;-->
+<!--        if (!realCanvas) {-->
+<!--          const canvases = Array.from(doc.querySelectorAll('canvas'))-->
+<!--            .filter(c => Number(c.width) > 0 && Number(c.height) > 0)-->
+<!--            .sort((a, b) => (b.width * b.height) - (a.width * a.height));-->
+<!--          realCanvas = canvases[0] || null;-->
+<!--        }-->
 
 <!--        let mode, targetEl, width, height;-->
 <!--        if (realCanvas) {-->
@@ -1051,15 +1303,23 @@
 <!--          height = Math.max(2, Math.round(rawH) & ~1);-->
 <!--        }-->
 
+<!--        const hasBuiltinAudio = typeof win.__renderAudio === 'function';-->
 <!--        loadedMeta = {-->
 <!--          name: file.name.replace(/\.(html?|htm)$/i, ''),-->
-<!--          win, doc, mode, targetEl, width, height, duration-->
+<!--          win, doc, mode, targetEl, width, height, duration, hasBuiltinAudio-->
 <!--        };-->
 <!--        lastFileName = loadedMeta.name + '.mp4';-->
+
+<!--        // 预览首帧到小监视器-->
+<!--        if (realCanvas) {-->
+<!--          mCtx.drawImage(realCanvas, 0, 0, liveMonitor.width, liveMonitor.height);-->
+<!--        }-->
+
 <!--        const modeLabel = mode === 'canvas' ? 'Canvas 极速模式' : 'DOM/SVG 矢量渲染模式';-->
+<!--        const audioLabel = hasBuiltinAudio ? '🎵 已识别 HTML 内置定制原声轨' : '🎹 将使用工具默认氛围音轨';-->
 <!--        fileInfo.innerHTML = `-->
 <!--          ✅ 已加载：<b>${file.name}</b>（${modeLabel}）<br>-->
-<!--          📐 分辨率：<b>${width} × ${height}</b> · 时长：<b>${duration.toFixed(1)} 秒</b>-->
+<!--          📐 分辨率：<b>${width} × ${height}</b> · 时长：<b>${duration.toFixed(1)} 秒</b> · ${audioLabel}-->
 <!--        `;-->
 <!--        exportBtn.disabled = false;-->
 <!--      } catch (err) {-->
@@ -1069,11 +1329,10 @@
 <!--    frameEl.srcdoc = htmlText;-->
 <!--  }-->
 
-<!--  function generateSynthPCM(duration, sr = 44100, climaxAt = 17.0) {-->
+<!--  function generateFallbackPCM(duration, sr = 44100, climaxAt = 17.0) {-->
 <!--    const n = Math.floor(duration * sr);-->
 <!--    const audio = new Float32Array(n);-->
 <!--    const chords = [196.0, 220.0, 246.94, 293.66];-->
-
 <!--    for (let idx = 0; idx < Math.floor(duration / 2); idx++) {-->
 <!--      const s0 = idx * 2 * sr;-->
 <!--      const s1 = Math.min(n, (idx + 1) * 2 * sr);-->
@@ -1081,55 +1340,65 @@
 <!--      for (let i = s0; i < s1; i++) {-->
 <!--        const lt = (i - s0) / sr;-->
 <!--        const env = Math.min(1, lt / 0.05) * Math.exp(-lt * 1.4);-->
-<!--        audio[i] += (Math.sin(2 * npPI(f) * lt) * 0.14 + Math.sin(2 * npPI(f * 1.5) * lt) * 0.07) * env;-->
-<!--      }-->
-<!--    }-->
-<!--    function npPI(x) { return Math.PI * x; }-->
-
-<!--    for (let b = 0; b < Math.floor(duration * 2); b++) {-->
-<!--      if (b % 4 === 0) continue;-->
-<!--      const s0 = Math.floor(b * 0.5 * sr);-->
-<!--      const s1 = Math.min(n, s0 + Math.floor(0.06 * sr));-->
-<!--      for (let i = s0; i < s1; i++) {-->
-<!--        const lt = (i - s0) / sr;-->
-<!--        audio[i] += Math.sin(2 * Math.PI * 880 * lt) * Math.exp(-lt * 65) * 0.03;-->
+<!--        audio[i] += (Math.sin(2 * Math.PI * f * lt) * 0.14 + Math.sin(2 * Math.PI * f * 1.5 * lt) * 0.07) * env;-->
 <!--      }-->
 <!--    }-->
 <!--    if (climaxAt < duration) {-->
 <!--      const b0 = Math.floor(climaxAt * sr);-->
-<!--      const b1 = Math.min(n, b0 + Math.floor(1.2 * sr));-->
+<!--      const b1 = Math.min(n, b0 + Math.floor(1.4 * sr));-->
 <!--      let phase = 0;-->
 <!--      for (let i = b0; i < b1; i++) {-->
 <!--        const lt = (i - b0) / sr;-->
 <!--        const freq = 135 * Math.exp(-lt * 2.2) + 34;-->
 <!--        phase += 2 * Math.PI * freq / sr;-->
-<!--        const boom = Math.sin(phase) * Math.exp(-lt * 3.0) * 0.45;-->
-<!--        const chime = (Math.sin(2 * Math.PI * 587.33 * lt) + 0.6 * Math.sin(2 * Math.PI * 880 * lt)) * Math.exp(-lt * 4.5) * 0.18;-->
-<!--        audio[i] += boom + chime;-->
+<!--        audio[i] += Math.sin(phase) * Math.exp(-lt * 3.0) * 0.45;-->
 <!--      }-->
 <!--    }-->
 <!--    const fadeN = Math.min(n, 3 * sr);-->
-<!--    for (let i = 0; i < fadeN; i++) {-->
-<!--      audio[n - fadeN + i] *= 1 - i / fadeN;-->
-<!--    }-->
-<!--    return audio;-->
+<!--    for (let i = 0; i < fadeN; i++) audio[n - fadeN + i] *= 1 - i / fadeN;-->
+<!--    return [audio];-->
 <!--  }-->
 
-<!--  async function preparePCM(duration) {-->
+<!--  async function prepareAudioChannels(meta) {-->
 <!--    const sr = 44100;-->
-<!--    if (!customAudioFile) return generateSynthPCM(duration, sr, 17.0);-->
-<!--    const buf = await customAudioFile.arrayBuffer();-->
-<!--    const tmpCtx = new (window.AudioContext || window.webkitAudioContext)();-->
-<!--    const decoded = await tmpCtx.decodeAudioData(buf);-->
-<!--    await tmpCtx.close();-->
+<!--    if (customAudioFile) {-->
+<!--      const buf = await customAudioFile.arrayBuffer();-->
+<!--      const tmpCtx = new (window.AudioContext || window.webkitAudioContext)();-->
+<!--      const decoded = await tmpCtx.decodeAudioData(buf);-->
+<!--      await tmpCtx.close();-->
 
-<!--    const off = new OfflineAudioContext(1, Math.ceil(duration * sr), sr);-->
-<!--    const src = off.createBufferSource();-->
-<!--    src.buffer = decoded;-->
-<!--    src.connect(off.destination);-->
-<!--    src.start(0);-->
-<!--    const rendered = await off.startRendering();-->
-<!--    return rendered.getChannelData(0);-->
+<!--      const chCount = Math.min(2, decoded.numberOfChannels);-->
+<!--      const off = new OfflineAudioContext(chCount, Math.ceil(meta.duration * sr), sr);-->
+<!--      const src = off.createBufferSource();-->
+<!--      src.buffer = decoded;-->
+<!--      src.connect(off.destination);-->
+<!--      src.start(0);-->
+<!--      const rendered = await off.startRendering();-->
+<!--      const list = [];-->
+<!--      for (let c = 0; c < chCount; c++) list.push(rendered.getChannelData(c));-->
+<!--      return { sr, channels: list, sourceLabel: '外部上传音频' };-->
+<!--    }-->
+
+<!--    if (meta.hasBuiltinAudio && typeof meta.win.__renderAudio === 'function') {-->
+<!--      const res = meta.win.__renderAudio(sr);-->
+<!--      if (res instanceof Float32Array) {-->
+<!--        return { sr, channels: [res], sourceLabel: 'HTML 内置单声道原声' };-->
+<!--      }-->
+<!--      if (res && Array.isArray(res.channels) && res.channels.length >= 1) {-->
+<!--        return {-->
+<!--          sr: res.sampleRate || sr,-->
+<!--          channels: res.channels.slice(0, 2),-->
+<!--          sourceLabel: res.channels.length >= 2 ? 'HTML 内置立体声原声' : 'HTML 内置单声道原声'-->
+<!--        };-->
+<!--      }-->
+<!--    }-->
+
+<!--    const climax = Number(meta.win.__climaxAt || 17.0);-->
+<!--    return {-->
+<!--      sr,-->
+<!--      channels: generateFallbackPCM(meta.duration, sr, climax),-->
+<!--      sourceLabel: '工具合成氛围音轨'-->
+<!--    };-->
 <!--  }-->
 
 <!--  async function findSupportedVideoCodec(w, h, fps, bitrate) {-->
@@ -1143,9 +1412,11 @@
 <!--    return null;-->
 <!--  }-->
 
-<!--  // 创建一个统一抓取帧的函数（自动适配 Canvas 或 DOM/SVG）-->
 <!--  async function createFrameCapturer(meta) {-->
 <!--    const { win, doc, mode, targetEl, width, height } = meta;-->
+<!--    if (typeof win.__setExportMode === 'function') {-->
+<!--      win.__setExportMode(true);-->
+<!--    }-->
 <!--    if (mode === 'canvas') {-->
 <!--      return {-->
 <!--        canvas: targetEl,-->
@@ -1168,7 +1439,7 @@
 <!--      capture: async (t) => {-->
 <!--        win.__seekTo(t);-->
 <!--        const snap = await ms.domToCanvas(targetEl, { width, height, scale: 1 });-->
-<!--        bctx.fillStyle = '#0F0C1D';-->
+<!--        bctx.fillStyle = '#07060E';-->
 <!--        bctx.fillRect(0, 0, width, height);-->
 <!--        bctx.drawImage(snap, 0, 0, width, height);-->
 <!--        return bufCanvas;-->
@@ -1183,18 +1454,38 @@
 
 <!--    const capturer = await createFrameCapturer(meta);-->
 
+<!--    let audioInfo = null;-->
+<!--    let encodedChannels = 1;-->
 <!--    let useAudio = false;-->
 <!--    if (hasAudioEnc) {-->
-<!--      const aRes = await AudioEncoder.isConfigSupported({-->
-<!--        codec: 'mp4a.40.2', numberOfChannels: 1, sampleRate: 44100, bitrate: 128000,-->
+<!--      setProgress(2, '正在生成/解码音轨...');-->
+<!--      audioInfo = await prepareAudioChannels(meta);-->
+<!--      const tryCh = audioInfo.channels.length >= 2 ? 2 : 1;-->
+<!--      const resTry = await AudioEncoder.isConfigSupported({-->
+<!--        codec: 'mp4a.40.2', numberOfChannels: tryCh, sampleRate: audioInfo.sr, bitrate: tryCh === 2 ? 192000 : 128000,-->
 <!--      });-->
-<!--      useAudio = !!aRes.supported;-->
+<!--      if (resTry.supported) {-->
+<!--        encodedChannels = tryCh;-->
+<!--        useAudio = true;-->
+<!--      } else if (tryCh === 2) {-->
+<!--        const resMono = await AudioEncoder.isConfigSupported({-->
+<!--          codec: 'mp4a.40.2', numberOfChannels: 1, sampleRate: audioInfo.sr, bitrate: 128000,-->
+<!--        });-->
+<!--        if (resMono.supported) {-->
+<!--          encodedChannels = 1;-->
+<!--          useAudio = true;-->
+<!--        }-->
+<!--      }-->
 <!--    }-->
+
+<!--    mAudio.textContent = useAudio-->
+<!--      ? `音轨状态：${audioInfo.sourceLabel}（${encodedChannels === 2 ? '立体声 AAC' : '单声道 AAC'}）`-->
+<!--      : '音轨状态：当前环境不支持 AAC 编码（仅导出视频）';-->
 
 <!--    const muxer = new Mp4Muxer.Muxer({-->
 <!--      target: new Mp4Muxer.ArrayBufferTarget(),-->
 <!--      video: { codec: 'avc', width: W, height: H },-->
-<!--      audio: useAudio ? { codec: 'aac', numberOfChannels: 1, sampleRate: 44100 } : undefined,-->
+<!--      audio: useAudio ? { codec: 'aac', numberOfChannels: encodedChannels, sampleRate: audioInfo.sr } : undefined,-->
 <!--      fastStart: 'in-memory',-->
 <!--    });-->
 
@@ -1206,40 +1497,73 @@
 <!--    videoEncoder.configure({ codec: vCodec, width: W, height: H, bitrate, framerate: fps });-->
 
 <!--    let audioEncoder = null;-->
-<!--    if (useAudio) {-->
-<!--      setProgress(2, '正在合成音轨...');-->
-<!--      const pcm = await preparePCM(duration);-->
+<!--    if (useAudio && audioInfo) {-->
 <!--      audioEncoder = new AudioEncoder({-->
 <!--        output: (chunk, m) => muxer.addAudioChunk(chunk, m),-->
 <!--        error: e => { encErr = e; },-->
 <!--      });-->
-<!--      audioEncoder.configure({ codec: 'mp4a.40.2', numberOfChannels: 1, sampleRate: 44100, bitrate: 128000 });-->
+<!--      audioEncoder.configure({-->
+<!--        codec: 'mp4a.40.2',-->
+<!--        numberOfChannels: encodedChannels,-->
+<!--        sampleRate: audioInfo.sr,-->
+<!--        bitrate: encodedChannels === 2 ? 192000 : 128000,-->
+<!--      });-->
 
+<!--      const ch0 = audioInfo.channels[0];-->
+<!--      const ch1 = audioInfo.channels[1] || ch0;-->
+<!--      const totalSamples = ch0.length;-->
 <!--      const chunkSize = 1024;-->
-<!--      for (let offset = 0; offset < pcm.length; offset += chunkSize) {-->
-<!--        const end = Math.min(pcm.length, offset + chunkSize);-->
-<!--        const slice = pcm.subarray(offset, end);-->
-<!--        const data = new AudioData({-->
-<!--          format: 'f32',-->
-<!--          sampleRate: 44100,-->
-<!--          numberOfFrames: slice.length,-->
-<!--          numberOfChannels: 1,-->
-<!--          timestamp: Math.round((offset / 44100) * 1_000_000),-->
-<!--          data: slice,-->
+
+<!--      for (let offset = 0; offset < totalSamples; offset += chunkSize) {-->
+<!--        if (abortRequested) throw new Error('用户中止导出');-->
+<!--        const end = Math.min(totalSamples, offset + chunkSize);-->
+<!--        const len = end - offset;-->
+
+<!--        let dataBuf;-->
+<!--        let format;-->
+<!--        if (encodedChannels === 2) {-->
+<!--          format = 'f32-planar';-->
+<!--          dataBuf = new Float32Array(len * 2);-->
+<!--          dataBuf.set(ch0.subarray(offset, end), 0);-->
+<!--          dataBuf.set(ch1.subarray(offset, end), len);-->
+<!--        } else {-->
+<!--          format = 'f32';-->
+<!--          if (audioInfo.channels.length >= 2) {-->
+<!--            dataBuf = new Float32Array(len);-->
+<!--            for (let k = 0; k < len; k++) dataBuf[k] = 0.5 * (ch0[offset + k] + ch1[offset + k]);-->
+<!--          } else {-->
+<!--            dataBuf = ch0.subarray(offset, end);-->
+<!--          }-->
+<!--        }-->
+
+<!--        const audioData = new AudioData({-->
+<!--          format,-->
+<!--          sampleRate: audioInfo.sr,-->
+<!--          numberOfFrames: len,-->
+<!--          numberOfChannels: encodedChannels,-->
+<!--          timestamp: Math.round((offset / audioInfo.sr) * 1_000_000),-->
+<!--          data: dataBuf,-->
 <!--        });-->
-<!--        audioEncoder.encode(data);-->
-<!--        data.close();-->
+<!--        audioEncoder.encode(audioData);-->
+<!--        audioData.close();-->
 <!--      }-->
 <!--    }-->
 
 <!--    const totalFrames = Math.round(duration * fps);-->
 <!--    const frameDurUs = Math.round(1_000_000 / fps);-->
+<!--    const tStart = performance.now();-->
 
 <!--    for (let i = 0; i < totalFrames; i++) {-->
+<!--      if (abortRequested) {-->
+<!--        videoEncoder.close();-->
+<!--        if (audioEncoder) audioEncoder.close();-->
+<!--        throw new Error('已取消导出');-->
+<!--      }-->
 <!--      if (encErr) throw encErr;-->
-<!--      while (videoEncoder.encodeQueueSize > 8) {-->
+<!--      while (videoEncoder.encodeQueueSize > 5) {-->
 <!--        await new Promise(r => setTimeout(r, 4));-->
 <!--      }-->
+
 <!--      const t = i / fps;-->
 <!--      const sourceCanvas = await capturer.capture(t);-->
 <!--      const frame = new VideoFrame(sourceCanvas, {-->
@@ -1249,8 +1573,14 @@
 <!--      videoEncoder.encode(frame, { keyFrame: i % (fps * 2) === 0 });-->
 <!--      frame.close();-->
 
-<!--      if (meta.mode === 'dom' || i % 5 === 0 || i === totalFrames - 1) {-->
-<!--        setProgress(5 + (i + 1) / totalFrames * 92, `编码中：${i + 1} / ${totalFrames} 帧`);-->
+<!--      if (i % 6 === 0 || i === totalFrames - 1) {-->
+<!--        mCtx.drawImage(sourceCanvas, 0, 0, liveMonitor.width, liveMonitor.height);-->
+<!--        const elapsedSec = Math.max(0.05, (performance.now() - tStart) / 1000);-->
+<!--        const curFps = (i + 1) / elapsedSec;-->
+<!--        const remainSec = Math.max(0, (totalFrames - i - 1) / curFps);-->
+<!--        mSpeed.textContent = `编码速率：${curFps.toFixed(1)} 帧/秒`;-->
+<!--        mEta.textContent = `预计剩余：${remainSec.toFixed(1)} 秒`;-->
+<!--        setProgress(5 + (i + 1) / totalFrames * 92, `正在逐帧合成：${i + 1} / ${totalFrames} 帧`);-->
 <!--        await new Promise(r => setTimeout(r, 0));-->
 <!--      }-->
 <!--    }-->
@@ -1270,6 +1600,7 @@
 <!--  }-->
 
 <!--  async function exportWithRecorder(meta, fps, bitrate) {-->
+<!--    mAudio.textContent = '音轨状态：实时兼容录制模式（无独立音轨）';-->
 <!--    const capturer = await createFrameCapturer(meta);-->
 <!--    await capturer.capture(0);-->
 <!--    const stream = capturer.canvas.captureStream(fps);-->
@@ -1288,8 +1619,13 @@
 <!--    rec.start(250);-->
 <!--    const t0 = performance.now();-->
 <!--    let busy = false;-->
-<!--    await new Promise(resolve => {-->
+<!--    await new Promise((resolve, reject) => {-->
 <!--      async function tick(now) {-->
+<!--        if (abortRequested) {-->
+<!--          rec.stop();-->
+<!--          reject(new Error('已取消导出'));-->
+<!--          return;-->
+<!--        }-->
 <!--        const elapsed = (now - t0) / 1000;-->
 <!--        if (elapsed >= meta.duration) {-->
 <!--          await capturer.capture(meta.duration);-->
@@ -1298,9 +1634,12 @@
 <!--        }-->
 <!--        if (!busy) {-->
 <!--          busy = true;-->
-<!--          await capturer.capture(elapsed);-->
+<!--          const sc = await capturer.capture(elapsed);-->
+<!--          mCtx.drawImage(sc, 0, 0, liveMonitor.width, liveMonitor.height);-->
 <!--          busy = false;-->
 <!--        }-->
+<!--        mSpeed.textContent = '编码速率：实时 1.0x 录制';-->
+<!--        mEta.textContent = `预计剩余：${Math.max(0, meta.duration - elapsed).toFixed(1)} 秒`;-->
 <!--        setProgress((elapsed / meta.duration) * 96, `实时录制中（请勿切屏）：${elapsed.toFixed(1)}s / ${meta.duration.toFixed(0)}s`);-->
 <!--        requestAnimationFrame(tick);-->
 <!--      }-->
@@ -1314,7 +1653,10 @@
 
 <!--  exportBtn.addEventListener('click', async () => {-->
 <!--    if (!loadedMeta) return;-->
+<!--    abortRequested = false;-->
 <!--    exportBtn.disabled = true;-->
+<!--    abortBtn.disabled = false;-->
+<!--    abortBtn.classList.add('show');-->
 <!--    downloadBtn.classList.remove('show');-->
 <!--    previewWrap.classList.remove('show');-->
 <!--    progressBox.classList.add('show');-->
@@ -1328,6 +1670,7 @@
 <!--        try {-->
 <!--          res = await exportWithWebCodecs(loadedMeta, fps, bitrate);-->
 <!--        } catch (err) {-->
+<!--          if (abortRequested) throw err;-->
 <!--          console.warn('WebCodecs failed, fallback to MediaRecorder:', err);-->
 <!--          res = await exportWithRecorder(loadedMeta, fps, bitrate);-->
 <!--        }-->
@@ -1342,17 +1685,19 @@
 <!--      previewVideo.src = lastBlobUrl;-->
 <!--      previewWrap.classList.add('show');-->
 <!--      downloadBtn.classList.add('show');-->
-<!--      setProgress(100, `✅ 完成！文件大小 ${(res.blob.size / 1024 / 1024).toFixed(1)} MB`);-->
+<!--      mEta.textContent = '预计剩余：0.0 秒';-->
+<!--      setProgress(100, `✅ 导出成功！体积 ${(res.blob.size / 1024 / 1024).toFixed(1)} MB`);-->
 
 <!--      const a = document.createElement('a');-->
 <!--      a.href = lastBlobUrl;-->
 <!--      a.download = lastFileName;-->
 <!--      a.click();-->
 <!--    } catch (err) {-->
-<!--      setProgress(0, '❌ 导出失败：' + err.message);-->
-<!--      alert('导出失败：' + err.message);-->
+<!--      setProgress(0, '⚠️ ' + err.message);-->
+<!--      if (!abortRequested) alert('导出失败：' + err.message);-->
 <!--    } finally {-->
 <!--      exportBtn.disabled = false;-->
+<!--      abortBtn.classList.remove('show');-->
 <!--    }-->
 <!--  });-->
 
