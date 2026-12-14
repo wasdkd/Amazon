@@ -366,5 +366,14 @@
     "desc": "在线笔记",
     "theme": "from-purple-500 to-indigo-600",
     "isUserCreated": true
+  },
+  {
+    "title": "霓虹回响",
+    "url": "https://wasdkd.github.io/Amz/%E6%B8%B8%E6%88%8F/%E9%9C%93%E8%99%B9%E5%9B%9E%E5%93%8D.html",
+    "category": "tools",
+    "icon": "fa-solid fa-microchip",
+    "desc": "游戏",
+    "theme": "from-cyan-500 to-blue-600",
+    "isUserCreated": true
   }
 ]
