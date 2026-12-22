@@ -759,6 +759,9 @@
       <button class="btn danger-outline" id="clearCacheBtn" title="清空浏览器保存的工作记忆">🗑 清空记忆</button>
       <label class="chk-label"><input type="checkbox" id="overwriteMatChk" checked /> 统一材质写入材质列</label>
       <button class="btn success" id="exportXlsxBtn">⬇ 导出修正后 Excel (.xlsx)</button>
+
+      <button class="btn primary" id="exportHtmlBtn" title="导出与当前界面一致的单文件只读 HTML 可视化看板，可直接发给别人查看">🌐 导出 HTML 看板</button>
+
     </div>
   </header>
 
@@ -2407,6 +2410,7 @@ document.getElementById("prodModalFoot").addEventListener("click", (e) => {
 
 document.getElementById("undoBtn").addEventListener("click", undoLast);
 document.getElementById("exportXlsxBtn").addEventListener("click", exportCleanedExcel);
+document.getElementById("exportHtmlBtn").addEventListener("click", exportDashboardHTML);
 
 const previewBox = document.getElementById("hoverPreview");
 const previewImg = document.getElementById("hoverPreviewImg");
@@ -2501,7 +2505,3492 @@ function renderUploadSamplePreview() {
 
 renderUploadSamplePreview();
 
+// ==================== 导出只读 HTML 可视化看板 ====================
+function runReadonlyDashboard(snap) {
+  var COLOR_MAP = {
+    "黑": "#1e293b", "黑色": "#111827", "固色黑": "#0f172a",
+    "白": "#ffffff", "白色": "#ffffff", "本白": "#fafaf9", "米白": "#fefce8",
+    "灰": "#9ca3af", "灰色": "#9ca3af", "浅灰": "#d1d5db", "深灰": "#4b5563", "麻灰": "#94a3b8", "花灰": "#9ca3af", "浅花灰": "#cbd5e1",
+    "红": "#ef4444", "红色": "#dc2626", "酒红": "#7f1d1d", "枣红": "#881337",
+    "粉": "#f472b6", "粉色": "#f472b6", "浅粉": "#fbcfe8",
+    "蓝": "#3b82f6", "蓝色": "#2563eb", "浅蓝": "#93c5fd", "宝蓝": "#1d4ed8", "藏青": "#1e3a8a",
+    "绿": "#22c55e", "绿色": "#16a34a", "军绿": "#3f6212", "墨绿": "#14532d",
+    "黄": "#eab308", "黄色": "#eab308", "姜黄": "#ca8a04",
+    "紫": "#a855f7", "紫色": "#9333ea", "香芋紫": "#d8b4fe",
+    "棕": "#92400e", "棕色": "#78350f", "咖啡": "#78350f", "深咖": "#451a03",
+    "卡其": "#d6b88d", "杏色": "#fed7aa", "米色": "#f5f5dc", "橙": "#f97316", "橙色": "#f97316"
+  };
+
+  function esc(s) {
+    return (s === null || s === undefined ? "" : String(s))
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function fmtNum(n) {
+    var num = Number(n || 0);
+    if (Math.abs(num - Math.round(num)) < 1e-6) return Math.round(num).toLocaleString("zh-CN");
+    return num.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function getColorHex(name) {
+    var s = String(name || "").trim();
+    if (COLOR_MAP[s]) return COLOR_MAP[s];
+    var keys = Object.keys(COLOR_MAP);
+    for (var i = 0; i < keys.length; i++) {
+      if (s.indexOf(keys[i]) !== -1) return COLOR_MAP[keys[i]];
+    }
+    return "#cbd5e1";
+  }
+
+  var toastTimer = null;
+  function showToast(msg) {
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2600);
+  }
+
+  var rows = (snap.rows || []).map(function (o) {
+    var orig = o.og
+      ? { f: o.og[0], c: o.og[1], cc: o.og[2], m: o.og[3], col: o.og[4], cr: o.og[5], remark: o.og[6] }
+      : { f: o.f, c: o.c, cc: o.cc, m: o.m, col: o.col, cr: o.cr, remark: o.rm };
+    return {
+      _id: o.i,
+      _orig: orig,
+      _edited: Boolean(o.ed),
+      f: o.f, c: o.c, cc: o.cc, m: o.m, col: o.col, cr: o.cr, remark: o.rm,
+      sku: o.sk, asin: o.as, msku: o.ms, ttl: o.tt, grade: o.gr,
+      colEn: o.ce, colTp: o.ct, sales: o.sa, rev: o.rv, img: o.im
+    };
+  });
+
+  var st0 = snap.state || {};
+  var app = {
+    rows: rows,
+    manualGroupMat: snap.manualGroupMat || {},
+    groupMode: st0.groupMode || "fabric_cat_cc",
+    splitCrowd: st0.splitCrowd !== undefined ? st0.splitCrowd : true,
+    crowdFilter: st0.crowdFilter || "ALL",
+    anomalyFilter: st0.anomalyFilter || "all",
+    treeSearch: st0.treeSearch || "",
+    grpSearch: st0.grpSearch || "",
+    grpSort: st0.grpSort || "anomaly",
+    selFabric: st0.selFabric || "ALL",
+    selCat: st0.selCat || "ALL",
+    openFabrics: new Set(st0.openFabrics || []),
+    selGroupKey: st0.selGroupKey || "",
+    viewMode: st0.viewMode || "sku",
+    displayLayout: st0.displayLayout || "gallery",
+    itemSort: st0.itemSort || "mismatch",
+    hoverZoom: st0.hoverZoom !== undefined ? st0.hoverZoom : true,
+    currentItems: [],
+    groups: [],
+    groupMap: new Map()
+  };
+
+  function makeGroupKey(r) {
+    var crPart = app.splitCrowd ? (r.cr || "未标注人群") : "_ALL_";
+    var fPart = r.f || "未标注面料";
+    var cPart = app.groupMode === "fabric_cat_cc" ? (r.c || "未标注品类") : "_ALL_CAT_";
+    var rem = (r.remark || "").trim();
+    if (rem) return crPart + "|||" + fPart + "|||" + cPart + "|||REMARK:" + rem;
+    return crPart + "|||" + fPart + "|||" + cPart + "|||CC:" + (r.cc || "未标注色号");
+  }
+
+  function recomputeGroups() {
+    var gMap = new Map();
+    for (var i = 0; i < app.rows.length; i++) {
+      var r = app.rows[i];
+      var crVal = r.cr || "未标注人群";
+      if (app.splitCrowd && app.crowdFilter !== "ALL" && crVal !== app.crowdFilter) continue;
+
+      var k = makeGroupKey(r);
+      var rem = (r.remark || "").trim();
+      var isRemGrp = Boolean(rem);
+
+      if (!gMap.has(k)) {
+        gMap.set(k, {
+          key: k,
+          isRemarkGroup: isRemGrp,
+          remarkName: rem,
+          crowd: app.splitCrowd ? crVal : "全部人群",
+          fabric: r.f || "未标注面料",
+          category: app.groupMode === "fabric_cat_cc" ? (r.c || "未标注品类") : "全品类合并",
+          colorCode: isRemGrp ? ("备注:" + rem) : (r.cc || "未标注色号"),
+          hasCC: isRemGrp ? true : Boolean(r.cc),
+          rows: [], sales: 0, rev: 0,
+          matStats: new Map(), colStats: new Map(),
+          ccSet: new Set(), catSet: new Set(), skuSet: new Set(),
+          hasEdited: false, repImg: "", bestImgSales: -1
+        });
+      }
+      var g = gMap.get(k);
+      g.rows.push(r);
+      g.sales += r.sales;
+      g.rev += r.rev;
+      if (r.cc) g.ccSet.add(r.cc);
+      if (r.c) g.catSet.add(r.c);
+      g.skuSet.add(r.sku);
+      if (r._edited) g.hasEdited = true;
+
+      if (r.img && (r.sales > g.bestImgSales || !g.repImg)) {
+        g.bestImgSales = r.sales;
+        g.repImg = r.img;
+      }
+      if (r.m) {
+        if (!g.matStats.has(r.m)) g.matStats.set(r.m, { count: 0, sales: 0 });
+        var ms = g.matStats.get(r.m);
+        ms.count += 1;
+        ms.sales += r.sales;
+      }
+      var colLabel = r.col || "空";
+      if (!g.colStats.has(colLabel)) g.colStats.set(colLabel, { count: 0, sales: 0 });
+      var cs = g.colStats.get(colLabel);
+      cs.count += 1;
+      cs.sales += r.sales;
+    }
+
+    gMap.forEach(function (g) {
+      var autoMat = "", bestCount = -1, bestSales = -1;
+      g.matStats.forEach(function (st, mat) {
+        if (st.count > bestCount || (st.count === bestCount && st.sales > bestSales)) {
+          bestCount = st.count;
+          bestSales = st.sales;
+          autoMat = mat;
+        }
+      });
+      g.autoMat = autoMat || "未标注材质";
+      g.isManualMat = app.manualGroupMat[g.key] !== undefined;
+      g.unifiedMat = g.isManualMat ? app.manualGroupMat[g.key] : g.autoMat;
+
+      var nonEmptyCols = [];
+      g.colStats.forEach(function (st, cName) {
+        if (cName !== "空") nonEmptyCols.push(cName);
+      });
+      g.colList = nonEmptyCols;
+      g.colMismatch = g.isRemarkGroup ? false : (nonEmptyCols.length > 1);
+      g.matMismatch = g.matStats.size > 1;
+
+      var matArr = [];
+      g.matStats.forEach(function (st, name) {
+        matArr.push({ name: name, count: st.count, sales: st.sales });
+      });
+      matArr.sort(function (a, b) { return (b.count - a.count) || (b.sales - a.sales); });
+      g.matList = matArr;
+
+      var mainCol = "", mainColCnt = -1, mainColSales = -1;
+      g.colStats.forEach(function (st, c) {
+        if (c !== "空" && (st.count > mainColCnt || (st.count === mainColCnt && st.sales > mainColSales))) {
+          mainColCnt = st.count;
+          mainColSales = st.sales;
+          mainCol = c;
+        }
+      });
+      g.mainColor = mainCol;
+    });
+
+    app.groupMap = gMap;
+    app.groups = Array.from(gMap.values());
+  }
+
+  function matchAnomaly(g) {
+    if (app.anomalyFilter === "colErr") return g.colMismatch;
+    if (app.anomalyFilter === "matErr") return g.matMismatch && !g.isRemarkGroup;
+    if (app.anomalyFilter === "remarkGrp") return g.isRemarkGroup;
+    if (app.anomalyFilter === "noCC") return !g.isRemarkGroup && !g.hasCC;
+    if (app.anomalyFilter === "edited") return g.hasEdited;
+    return true;
+  }
+
+  function renderStatusCounts() {
+    var colErr = 0, matErr = 0, remGrp = 0, noCC = 0, edited = 0;
+    for (var i = 0; i < app.groups.length; i++) {
+      var g = app.groups[i];
+      if (g.colMismatch) colErr++;
+      if (g.matMismatch && !g.isRemarkGroup) matErr++;
+      if (g.isRemarkGroup) remGrp++;
+      if (!g.isRemarkGroup && !g.hasCC) noCC++;
+      if (g.hasEdited) edited++;
+    }
+    document.getElementById("cntAll").textContent = app.groups.length;
+    document.getElementById("cntColErr").textContent = colErr;
+    document.getElementById("cntMatErr").textContent = matErr;
+    document.getElementById("cntRemarkGrp").textContent = remGrp;
+    document.getElementById("cntNoCC").textContent = noCC;
+    document.getElementById("cntEdited").textContent = edited;
+
+    var editedRows = app.rows.filter(function (r) { return r._edited; }).length;
+    var remarkedRows = app.rows.filter(function (r) { return r.remark; }).length;
+    document.getElementById("globalSummaryText").textContent =
+      "总行数:" + app.rows.length.toLocaleString() +
+      " ｜ 独立备注组:" + remGrp + "组(" + remarkedRows + "行)" +
+      " ｜ 已修正:" + editedRows + "行";
+  }
+
+  function renderLeftTree() {
+    var onlyFabric = app.groupMode === "fabric_cc";
+    document.getElementById("leftPaneTitle").textContent = onlyFabric ? "面料列表（不分品类）" : "面料 → 品类";
+
+    var fabMap = new Map();
+    var totalGrp = 0, totalErr = 0;
+    for (var i = 0; i < app.groups.length; i++) {
+      var g = app.groups[i];
+      if (!matchAnomaly(g)) continue;
+      totalGrp++;
+      if (g.colMismatch) totalErr++;
+      if (!fabMap.has(g.fabric)) fabMap.set(g.fabric, { name: g.fabric, cnt: 0, err: 0, sales: 0, cats: new Map() });
+      var f = fabMap.get(g.fabric);
+      f.cnt++;
+      if (g.colMismatch) f.err++;
+      f.sales += g.sales;
+      if (!onlyFabric) {
+        if (!f.cats.has(g.category)) f.cats.set(g.category, { name: g.category, cnt: 0, err: 0, sales: 0 });
+        var c = f.cats.get(g.category);
+        c.cnt++;
+        if (g.colMismatch) c.err++;
+        c.sales += g.sales;
+      }
+    }
+
+    var kw = app.treeSearch.trim().toLowerCase();
+    var fabrics = Array.from(fabMap.values()).sort(function (a, b) {
+      return (b.err - a.err) || (b.sales - a.sales);
+    });
+
+    var html = '<div class="tree-all ' + (app.selFabric === "ALL" ? "tree-active" : "") + '" data-tree-pick="1" data-f="ALL" data-c="ALL">' +
+      '<span>全部 (' + totalGrp + '组)</span>' +
+      (totalErr ? '<span class="badge-err">⚠' + totalErr + '</span>' : '') +
+      '</div>';
+
+    for (var j = 0; j < fabrics.length; j++) {
+      var fab = fabrics[j];
+      var cats = Array.from(fab.cats.values()).sort(function (a, b) {
+        return (b.err - a.err) || (b.sales - a.sales);
+      });
+      var fHit = !kw || fab.name.toLowerCase().indexOf(kw) !== -1;
+      var hitCats = kw ? cats.filter(function (ct) { return fHit || ct.name.toLowerCase().indexOf(kw) !== -1; }) : cats;
+      if (kw && !fHit && hitCats.length === 0) continue;
+
+      var isOpen = !onlyFabric && (app.openFabrics.has(fab.name) || (kw && !fHit && hitCats.length > 0));
+      var isFAct = app.selFabric === fab.name && (onlyFabric || app.selCat === "ALL");
+
+      var catHtml = "";
+      if (!onlyFabric) {
+        catHtml = hitCats.map(function (ct) {
+          var isCAct = app.selFabric === fab.name && app.selCat === ct.name;
+          return '<div class="cat-row ' + (isCAct ? "tree-active" : "") + '" data-tree-pick="1" data-f="' + esc(fab.name) + '" data-c="' + esc(ct.name) + '">' +
+            '<span class="trunc" title="' + esc(ct.name) + '">' + esc(ct.name) + ' (' + ct.cnt + ')</span>' +
+            (ct.err ? '<span class="badge-err">' + ct.err + '</span>' : '') +
+            '</div>';
+        }).join("");
+      }
+
+      html += '<div class="fab-item ' + (isOpen ? "open" : "") + '">' +
+        '<div class="fab-head ' + (isFAct ? "tree-active" : "") + '" data-tree-pick="1" data-f="' + esc(fab.name) + '" data-c="ALL">' +
+        '<div class="fab-left">' +
+        (onlyFabric ? '' : '<span class="arrow" data-fab-arrow="' + esc(fab.name) + '">▶</span>') +
+        '<span class="trunc" title="' + esc(fab.name) + '">' + esc(fab.name) + ' (' + fab.cnt + ')</span>' +
+        '</div>' +
+        (fab.err ? '<span class="badge-err">' + fab.err + '</span>' : '') +
+        '</div>' +
+        (onlyFabric ? '' : '<div class="fab-cats">' + catHtml + '</div>') +
+        '</div>';
+    }
+    document.getElementById("treeBody").innerHTML = html;
+  }
+
+  function getScopedGroups() {
+    var kw = app.grpSearch.trim().toLowerCase();
+    var list = app.groups.filter(function (g) {
+      if (!matchAnomaly(g)) return false;
+      if (app.selFabric !== "ALL" && g.fabric !== app.selFabric) return false;
+      if (app.groupMode === "fabric_cat_cc" && app.selCat !== "ALL" && g.category !== app.selCat) return false;
+      if (kw) {
+        var hay = (g.colorCode + " " + g.remarkName + " " + g.unifiedMat + " " + g.fabric + " " + g.category + " " + g.colList.join(" ")).toLowerCase();
+        var hitRow = g.rows.some(function (r) {
+          return (r.sku + " " + r.cc).toLowerCase().indexOf(kw) !== -1;
+        });
+        if (hay.indexOf(kw) === -1 && !hitRow) return false;
+      }
+      return true;
+    });
+
+    list.sort(function (a, b) {
+      if (app.grpSort === "remarkFirst") {
+        if (a.isRemarkGroup !== b.isRemarkGroup) return a.isRemarkGroup ? -1 : 1;
+        return b.sales - a.sales;
+      }
+      if (app.grpSort === "anomaly") {
+        var sa = (a.colMismatch ? 100 : 0) + (a.isRemarkGroup ? 20 : 0) + (a.matMismatch ? 10 : 0) + (!a.hasCC ? 5 : 0);
+        var sb = (b.colMismatch ? 100 : 0) + (b.isRemarkGroup ? 20 : 0) + (b.matMismatch ? 10 : 0) + (!b.hasCC ? 5 : 0);
+        if (sb !== sa) return sb - sa;
+        return b.sales - a.sales;
+      }
+      if (app.grpSort === "cc") return a.colorCode.localeCompare(b.colorCode, "zh-CN");
+      return b.sales - a.sales;
+    });
+    return list;
+  }
+
+  function renderGroupList() {
+    var list = getScopedGroups();
+    if (!list.some(function (g) { return g.key === app.selGroupKey; })) {
+      app.selGroupKey = list[0] ? list[0].key : "";
+    }
+
+    var maxShow = 220;
+    var shown = list.slice(0, maxShow);
+    var el = document.getElementById("grpListBody");
+    if (!shown.length) {
+      el.innerHTML = '<div style="padding:32px 12px;text-align:center;color:var(--muted);">当前筛选下没有分组</div>';
+      return;
+    }
+
+    el.innerHTML = shown.map(function (g) {
+      var active = g.key === app.selGroupKey ? "active" : "";
+      var errCls = g.isRemarkGroup
+        ? "is-remark-grp"
+        : (g.colMismatch ? "has-col-err" : (g.matMismatch ? "has-mat-err" : ""));
+      var scopeTxt = app.groupMode === "fabric_cat_cc" ? (g.fabric + "·" + g.category) : (g.fabric + "(" + g.catSet.size + "品类)");
+
+      var thumbHtml = g.repImg
+        ? '<img src="' + esc(g.repImg) + '" loading="lazy" class="hover-img" data-cap="' + esc(g.fabric) + '·' + esc(g.category) + ' | ' + esc(g.colorCode) + ' | ' + esc(g.unifiedMat) + '" onerror="this.style.opacity=0.2" />'
+        : '<span style="font-size:10px;color:var(--muted);">无图</span>';
+
+      var titleHtml = g.isRemarkGroup
+        ? '<span class="grp-cc remark-title">🏷 备注：' + esc(g.remarkName) + '</span>'
+        : '<span class="grp-cc">色号：' + esc(g.colorCode) + '</span>';
+
+      var tagsHtml = "";
+      if (g.isRemarkGroup) {
+        var ccPreview = Array.from(g.ccSet).slice(0, 4).join("/");
+        tagsHtml = '<span class="tag tag-purple">独立备注组</span>' +
+          '<span class="tag tag-gray">含色号: ' + esc(ccPreview || "无") + (g.ccSet.size > 4 ? "..." : "") + '</span>' +
+          '<span class="tag tag-gray">' + g.skuSet.size + 'SKU · ' + fmtNum(g.sales) + '</span>';
+      } else {
+        var colTag = g.colMismatch
+          ? '<span class="tag tag-red">⚠ 颜色冲突(' + g.colList.length + '种): ' + esc(g.colList.slice(0, 3).join("/")) + '</span>'
+          : '<span class="tag tag-gray"><span class="color-dot" style="background:' + getColorHex(g.mainColor) + '"></span>' + esc(g.mainColor || "无颜色") + '</span>';
+        var matTag = g.matMismatch
+          ? '<span class="tag tag-amber">材质' + g.matList.length + '种</span>'
+          : '<span class="tag tag-green">材质一致</span>';
+        tagsHtml = colTag + matTag + '<span class="tag tag-gray">' + g.skuSet.size + 'SKU · ' + fmtNum(g.sales) + '</span>';
+      }
+
+      return '<div class="grp-card ' + active + ' ' + errCls + '" data-pick-grp="' + esc(g.key) + '">' +
+        '<div class="grp-thumb">' + thumbHtml + '</div>' +
+        '<div class="grp-info">' +
+        '<div class="grp-top">' + titleHtml +
+        '<span class="grp-scope" title="' + esc(scopeTxt) + '">' + (app.splitCrowd ? '[' + esc(g.crowd) + '] ' : '') + esc(scopeTxt) + '</span></div>' +
+        '<div class="grp-mat" title="' + esc(g.unifiedMat) + '">' + esc(g.unifiedMat) + '</div>' +
+        '<div class="grp-tags">' + tagsHtml + '</div>' +
+        '</div></div>';
+    }).join("") + (list.length > maxShow ? '<div style="text-align:center;padding:8px;color:var(--muted);font-size:11px;">仅展示前 ' + maxShow + ' 组，请用搜索快速定位</div>' : '');
+  }
+
+  function buildItemsForGroup(g) {
+    var items = [];
+    if (app.viewMode === "sku") {
+      var uMap = new Map();
+      for (var i = 0; i < g.rows.length; i++) {
+        var r = g.rows[i];
+        var uk = r.sku + "|||" + r.col + "|||" + r.m + "|||" + r.cc + "|||" + r.c + "|||" + r.remark;
+        if (!uMap.has(uk)) {
+          uMap.set(uk, {
+            uid: uk, rowIds: [], sku: r.sku, f: r.f, c: r.c, cc: r.cc, col: r.col, m: r.m, cr: r.cr,
+            remark: r.remark, grade: r.grade, ttl: r.ttl, img: r.img, colEn: r.colEn, colTp: r.colTp,
+            omSet: new Set(), ocolSet: new Set(), ottlSet: new Set(), rawRows: [], sales: 0, rev: 0, edited: false
+          });
+        }
+        var u = uMap.get(uk);
+        u.rowIds.push(r._id);
+        u.rawRows.push(r);
+        u.sales += r.sales;
+        u.rev += r.rev;
+        if (r._orig.m) u.omSet.add(r._orig.m);
+        if (r._orig.col) u.ocolSet.add(r._orig.col);
+        if (r.ttl) u.ottlSet.add(r.ttl);
+        if (!u.img && r.img) u.img = r.img;
+        if (!u.ttl && r.ttl) u.ttl = r.ttl;
+        if (r._edited) u.edited = true;
+      }
+      items = Array.from(uMap.values());
+    } else {
+      items = g.rows.map(function (r) {
+        return {
+          uid: String(r._id), rowIds: [r._id], rawRows: [r],
+          sku: r.sku, asin: r.asin, msku: r.msku, f: r.f, c: r.c, cc: r.cc, col: r.col, m: r.m, cr: r.cr,
+          remark: r.remark, grade: r.grade, ttl: r.ttl, img: r.img, colEn: r.colEn, colTp: r.colTp,
+          omSet: new Set([r._orig.m]), ocolSet: new Set([r._orig.col]), ottlSet: new Set([r.ttl]),
+          sales: r.sales, rev: r.rev, edited: r._edited
+        };
+      });
+    }
+
+    items.sort(function (a, b) {
+      if (app.itemSort === "mismatch" && g.colMismatch) {
+        var ma = a.col !== g.mainColor ? 1 : 0;
+        var mb = b.col !== g.mainColor ? 1 : 0;
+        if (mb !== ma) return mb - ma;
+      }
+      return b.sales - a.sales;
+    });
+    return items;
+  }
+
+  function renderDetailPane() {
+    var g = app.groupMap.get(app.selGroupKey);
+    var headEl = document.getElementById("detailHead");
+    var bodyEl = document.getElementById("detailBody");
+
+    if (!g) {
+      headEl.innerHTML = '<div style="color:var(--muted);">请在中间选择一个色号或备注分组查看产品大图</div>';
+      bodyEl.innerHTML = "";
+      return;
+    }
+
+    var crowdPrefix = app.splitCrowd ? ("[" + esc(g.crowd) + "] ") : "";
+    var catPart = app.groupMode === "fabric_cat_cc" ? (" · " + esc(g.category)) : "";
+    var titleLabel = g.isRemarkGroup
+      ? (crowdPrefix + esc(g.fabric) + catPart + " · 🏷 备注分组【" + esc(g.remarkName) + "】")
+      : (crowdPrefix + esc(g.fabric) + catPart + " · 色号【" + esc(g.colorCode) + "】");
+
+    var subMeta = g.isRemarkGroup
+      ? ("共 " + g.skuSet.size + " 个SKU / " + g.rows.length + " 条记录 ｜ 包含色号：" + esc(Array.from(g.ccSet).join("、") || "无") + " ｜ 总销量：<b>" + fmtNum(g.sales) + "</b> ｜ 总销售额：<b>" + fmtNum(g.rev) + "</b>")
+      : ("共 " + g.skuSet.size + " 个SKU / " + g.rows.length + " 条记录 ｜ 主色：<b>" + esc(g.mainColor || "无") + "</b> ｜ 总销量：<b>" + fmtNum(g.sales) + "</b> ｜ 总销售额：<b>" + fmtNum(g.rev) + "</b>");
+
+    var colSummary = g.colList.length
+      ? g.colList.map(function (c) {
+          return '<span class="tag ' + (g.colMismatch && c !== g.mainColor ? "tag-red" : "tag-gray") + '"><span class="color-dot" style="background:' + getColorHex(c) + '"></span>' + esc(c) + '</span>';
+        }).join(" ")
+      : '<span class="tag tag-gray">无颜色</span>';
+
+    headEl.innerHTML =
+      '<div class="detail-title-row">' +
+        '<div>' +
+          '<span class="detail-title ' + (g.isRemarkGroup ? "remark-head" : "") + '">' + titleLabel + '</span>' +
+          '<span style="margin-left:10px;font-size:12px;color:var(--sub);">' + subMeta + '</span>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          '<div class="seg" id="itemSortSeg">' +
+            '<button class="seg-btn ' + (app.itemSort === "mismatch" ? "active" : "") + '" data-isort="mismatch">⚠ 异色排前面</button>' +
+            '<button class="seg-btn ' + (app.itemSort === "sales" ? "active" : "") + '" data-isort="sales">销量降序</button>' +
+          '</div>' +
+          '<div class="seg" id="layoutSeg">' +
+            '<button class="seg-btn ' + (app.displayLayout === "gallery" ? "active" : "") + '" data-layout="gallery">🖼 图片大屏幕</button>' +
+            '<button class="seg-btn ' + (app.displayLayout === "table" ? "active" : "") + '" data-layout="table">📋 紧凑列表</button>' +
+          '</div>' +
+          '<div class="seg" id="viewModeSeg">' +
+            '<button class="seg-btn ' + (app.viewMode === "sku" ? "active" : "") + '" data-vmode="sku">按SKU+颜色合并</button>' +
+            '<button class="seg-btn ' + (app.viewMode === "raw" ? "active" : "") + '" data-vmode="raw">逐条ASIN</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="unify-grid ro-summary-bar">' +
+        '<div class="ro-summary-item">' +
+          '<span style="font-size:12px;font-weight:700;color:var(--primary-dark);">整组统一材质：</span>' +
+          '<span class="ro-val">' + esc(g.unifiedMat) + '</span>' +
+          (g.isManualMat ? '<span class="tag tag-amber">手工指定</span>' : '') +
+        '</div>' +
+        '<div class="ro-summary-item">' +
+          '<span style="font-size:12px;font-weight:700;color:var(--sub);">组内颜色：</span>' +
+          '<span style="display:inline-flex;gap:4px;flex-wrap:wrap;align-items:center;">' + colSummary + '</span>' +
+        '</div>' +
+      '</div>';
+
+    var items = buildItemsForGroup(g);
+    app.currentItems = items;
+
+    if (!items.length) {
+      bodyEl.innerHTML = '<div style="padding:36px;text-align:center;color:var(--muted);">暂无产品</div>';
+      return;
+    }
+
+    if (app.displayLayout === "gallery") {
+      bodyEl.innerHTML = '<div class="gallery-grid">' + items.map(function (it, idx) {
+        var isMismatch = g.colMismatch && it.col !== g.mainColor;
+        var imgHtml = it.img
+          ? '<img src="' + esc(it.img) + '" loading="lazy" class="hover-img" data-cap="' + esc(it.sku) + ' | ' + esc(it.col) + ' | 色号:' + esc(it.cc) + ' | 销量:' + fmtNum(it.sales) + '" onerror="this.style.opacity=0.2" />'
+          : '<span style="color:var(--muted);font-size:12px;">暂无图片</span>';
+        var subTxt = app.viewMode === "raw"
+          ? (esc(it.asin || "") + (it.msku ? " · " + esc(it.msku) : ""))
+          : ("含" + it.rowIds.length + "条 · " + esc(it.c));
+
+        return '<div class="gal-card ' + (isMismatch ? "is-mismatch" : "") + ' ' + (it.edited ? "is-edited" : "") + '" data-card-idx="' + idx + '">' +
+          '<div class="gal-top-bar ro-top-bar"><div class="gal-badges">' +
+          (isMismatch ? '<span class="gal-badge gb-err">⚠ 异色(' + esc(it.col) + ')</span>' : '') +
+          (it.edited ? '<span class="gal-badge gb-edit">已修正</span>' : '') +
+          '</div></div>' +
+          '<div class="gal-img-box">' + imgHtml + '</div>' +
+          '<div class="gal-meta">' +
+          '<div class="gal-sku-row"><span class="gal-sku" title="' + esc(it.sku) + '">' + esc(it.sku) + '</span><span class="gal-sales">销量 ' + fmtNum(it.sales) + '</span></div>' +
+          '<div class="gal-col-row"><span><span class="color-dot" style="background:' + getColorHex(it.col) + '"></span><b>' + esc(it.col || "无颜色") + '</b></span><span class="gal-cc">色号:' + esc(it.cc || "空") + '</span></div>' +
+          '<div class="gal-title" title="' + esc(subTxt) + ' | ' + esc(it.ttl) + '">' + subTxt + ' | ' + esc(it.ttl || "") + '</div>' +
+          (it.remark ? '<div class="gal-remark">备注：' + esc(it.remark) + '</div>' : '') +
+          '</div></div>';
+      }).join("") + '</div>';
+    } else {
+      bodyEl.innerHTML = '<table class="prod-table"><thead><tr>' +
+        '<th style="width:66px;">图片</th><th>SKU / 品名</th><th>品类</th><th>色号</th><th>颜色</th><th>原材质</th><th>备注</th><th style="text-align:right;">销量</th>' +
+        '</tr></thead><tbody>' + items.map(function (it, idx) {
+        var isMismatch = g.colMismatch && it.col !== g.mainColor;
+        var imgHtml = it.img ? '<img class="p-img hover-img" src="' + esc(it.img) + '" loading="lazy" data-cap="' + esc(it.sku) + '" />' : '无图';
+        var rowBg = isMismatch ? "background:#fef2f2;" : (it.edited ? "background:#fffbeb;" : "");
+        return '<tr data-card-idx="' + idx + '" style="' + rowBg + '">' +
+          '<td>' + imgHtml + '</td>' +
+          '<td><b>' + esc(it.sku) + '</b><div style="font-size:11px;color:var(--muted);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(it.ttl) + '</div></td>' +
+          '<td>' + esc(it.c) + '</td>' +
+          '<td><b>' + esc(it.cc) + '</b></td>' +
+          '<td><span class="color-dot" style="background:' + getColorHex(it.col) + '"></span>' + esc(it.col) + (isMismatch ? '<span class="tag tag-red" style="margin-left:4px;">异色</span>' : '') + '</td>' +
+          '<td style="max-width:190px;word-break:break-all;">' + esc(it.m) + '</td>' +
+          '<td>' + (it.remark ? '<span class="tag tag-purple">' + esc(it.remark) + '</span>' : '-') + '</td>' +
+          '<td style="text-align:right;font-weight:700;">' + fmtNum(it.sales) + '</td>' +
+          '</tr>';
+      }).join("") + '</tbody></table>';
+    }
+  }
+
+  function openProductModal(itemIdx) {
+    var it = app.currentItems[itemIdx];
+    var g = app.groupMap.get(app.selGroupKey);
+    if (!it) return;
+    document.getElementById("hoverPreview").style.display = "none";
+
+    document.getElementById("prodModalTitle").textContent = "产品详细信息（只读）：" + it.sku + "（共 " + it.rowIds.length + " 条记录）";
+    var imgHtml = it.img ? '<img src="' + esc(it.img) + '" onerror="this.style.opacity=0.2" />' : '<span style="color:var(--muted);">暂无图片</span>';
+
+    var rawRowsHtml = it.rawRows.slice(0, 50).map(function (r) {
+      return '<tr>' +
+        '<td>' + esc(r.asin) + '</td><td>' + esc(r.msku) + '</td><td>' + esc(r.ttl) + '</td>' +
+        '<td>' + esc(r._orig.m) + '</td><td>' + esc(r._orig.col) + '</td><td>' + esc(r._orig.cc) + '</td>' +
+        '<td style="text-align:right;">' + fmtNum(r.sales) + '</td>' +
+        '</tr>';
+    }).join("");
+
+    document.getElementById("prodModalBody").innerHTML =
+      '<div class="modal-grid-top">' +
+        '<div class="modal-img-big">' + imgHtml + '</div>' +
+        '<div class="form-grid">' +
+          '<div class="field"><label>SKU / 运营定级</label><div class="ro">' + esc(it.sku) + ' ｜ ' + esc(it.grade) + '</div></div>' +
+          '<div class="field"><label>人群 / 销量 / 销售额</label><div class="ro">' + esc(it.cr || "未标注") + ' ｜ ' + fmtNum(it.sales) + ' ｜ ' + fmtNum(it.rev) + '</div></div>' +
+          '<div class="field"><label>面料</label><div class="ro">' + esc(it.f || "-") + '</div></div>' +
+          '<div class="field"><label>品类</label><div class="ro">' + esc(it.c || "-") + '</div></div>' +
+          '<div class="field"><label>色号</label><div class="ro">' + esc(it.cc || "-") + '</div></div>' +
+          '<div class="field"><label>当前颜色</label><div class="ro"><span class="color-dot" style="background:' + getColorHex(it.col) + '"></span>' + esc(it.col || "-") + '</div></div>' +
+          '<div class="field full"><label>所属分组统一材质</label><div class="ro" style="font-weight:700;color:var(--primary-dark);">' + esc(g ? g.unifiedMat : (it.m || "-")) + '</div></div>' +
+          '<div class="field full"><label>当前记录材质</label><div class="ro">' + esc(it.m || "-") + '</div></div>' +
+          '<div class="field full"><label>备注</label><div class="ro">' + (it.remark ? esc(it.remark) : "-") + '</div></div>' +
+          '<div class="field"><label>清洗前原颜色 / 英文 / 类型</label><div class="ro">' + esc(Array.from(it.ocolSet).join(" | ") || "-") + (it.colEn ? " / " + esc(it.colEn) : "") + (it.colTp ? " (" + esc(it.colTp) + ")" : "") + '</div></div>' +
+          '<div class="field"><label>清洗前原材质</label><div class="ro">' + esc(Array.from(it.omSet).join(" | ") || "-") + '</div></div>' +
+          '<div class="field full"><label>原品名</label><div class="ro">' + esc(Array.from(it.ottlSet).join(" | ") || "-") + '</div></div>' +
+        '</div>' +
+      '</div>' +
+      '<div style="font-size:12px;font-weight:700;color:var(--sub);">涉及的原始明细行（最多显示前 50 条）：</div>' +
+      '<table class="asin-table"><thead><tr><th>ASIN</th><th>MSKU</th><th>品名</th><th>原材质</th><th>原颜色</th><th>原色号</th><th style="text-align:right;">销量</th></tr></thead>' +
+      '<tbody>' + rawRowsHtml + '</tbody></table>';
+
+    document.getElementById("prodModalFoot").innerHTML =
+      '<span style="font-size:12px;color:var(--sub);">' + (it.edited ? "⚠ 该记录已被人工修正" : "未手工修改") + '</span>' +
+      '<button class="btn primary" id="cancelProdModal">关闭</button>';
+    document.getElementById("prodModal").classList.add("open");
+  }
+
+  function syncControlsFromState() {
+    document.getElementById("fileNameLabel").textContent = snap.fileName + " · " + snap.activeSheet;
+    document.querySelectorAll("#groupModeSeg .seg-btn").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-gmode") === app.groupMode);
+    });
+    document.getElementById("splitCrowdChk").checked = app.splitCrowd;
+
+    var crowdSet = new Set();
+    for (var i = 0; i < app.rows.length; i++) {
+      crowdSet.add(app.rows[i].cr || "未标注人群");
+    }
+    var crowds = Array.from(crowdSet).sort();
+    var cSel = document.getElementById("crowdFilterSel");
+    cSel.innerHTML = '<option value="ALL">全部人群</option>' + crowds.map(function (x) {
+      return '<option value="' + esc(x) + '">' + esc(x) + '</option>';
+    }).join("");
+    cSel.value = (crowds.indexOf(app.crowdFilter) !== -1 || app.crowdFilter === "ALL") ? app.crowdFilter : "ALL";
+    cSel.style.display = app.splitCrowd ? "inline-block" : "none";
+
+    document.querySelectorAll("#anomalyPills .pill").forEach(function (p) {
+      p.classList.toggle("active", p.getAttribute("data-af") === app.anomalyFilter);
+    });
+    document.getElementById("treeSearchInp").value = app.treeSearch;
+    document.getElementById("grpSearchInp").value = app.grpSearch;
+    document.getElementById("grpSortSel").value = app.grpSort;
+    document.getElementById("hoverZoomChk").checked = app.hoverZoom;
+  }
+
+  function renderAll(scrollActiveIntoView) {
+    recomputeGroups();
+    renderStatusCounts();
+    renderLeftTree();
+    renderGroupList();
+    renderDetailPane();
+    if (scrollActiveIntoView) {
+      setTimeout(function () {
+        var actGrp = document.querySelector("#grpListBody .grp-card.active");
+        if (actGrp && actGrp.scrollIntoView) actGrp.scrollIntoView({ block: "nearest" });
+        var actTree = document.querySelector("#treeBody .tree-active");
+        if (actTree && actTree.scrollIntoView) actTree.scrollIntoView({ block: "nearest" });
+      }, 0);
+    }
+  }
+
+  document.getElementById("groupModeSeg").addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-gmode]");
+    if (!btn) return;
+    document.querySelectorAll("#groupModeSeg .seg-btn").forEach(function (b) { b.classList.remove("active"); });
+    btn.classList.add("active");
+    app.groupMode = btn.getAttribute("data-gmode");
+    app.selCat = "ALL";
+    app.selGroupKey = "";
+    renderAll(false);
+  });
+
+  document.getElementById("splitCrowdChk").addEventListener("change", function (e) {
+    app.splitCrowd = e.target.checked;
+    document.getElementById("crowdFilterSel").style.display = app.splitCrowd ? "inline-block" : "none";
+    app.selGroupKey = "";
+    renderAll(false);
+  });
+
+  document.getElementById("crowdFilterSel").addEventListener("change", function (e) {
+    app.crowdFilter = e.target.value;
+    app.selGroupKey = "";
+    renderAll(false);
+  });
+
+  document.getElementById("hoverZoomChk").addEventListener("change", function (e) {
+    app.hoverZoom = e.target.checked;
+    if (!app.hoverZoom) document.getElementById("hoverPreview").style.display = "none";
+  });
+
+  document.getElementById("resetViewBtn").addEventListener("click", function () {
+    var s = snap.state || {};
+    app.groupMode = s.groupMode || "fabric_cat_cc";
+    app.splitCrowd = s.splitCrowd !== undefined ? s.splitCrowd : true;
+    app.crowdFilter = s.crowdFilter || "ALL";
+    app.anomalyFilter = s.anomalyFilter || "all";
+    app.treeSearch = s.treeSearch || "";
+    app.grpSearch = s.grpSearch || "";
+    app.grpSort = s.grpSort || "anomaly";
+    app.selFabric = s.selFabric || "ALL";
+    app.selCat = s.selCat || "ALL";
+    app.openFabrics = new Set(s.openFabrics || []);
+    app.selGroupKey = s.selGroupKey || "";
+    app.viewMode = s.viewMode || "sku";
+    app.displayLayout = s.displayLayout || "gallery";
+    app.itemSort = s.itemSort || "mismatch";
+    app.hoverZoom = s.hoverZoom !== undefined ? s.hoverZoom : true;
+    syncControlsFromState();
+    renderAll(true);
+    showToast("已恢复到导出时的初始视角");
+  });
+
+  document.getElementById("anomalyPills").addEventListener("click", function (e) {
+    var p = e.target.closest("[data-af]");
+    if (!p) return;
+    document.querySelectorAll("#anomalyPills .pill").forEach(function (x) { x.classList.remove("active"); });
+    p.classList.add("active");
+    app.anomalyFilter = p.getAttribute("data-af");
+    app.selGroupKey = "";
+    renderLeftTree();
+    renderGroupList();
+    renderDetailPane();
+  });
+
+  document.getElementById("treeSearchInp").addEventListener("input", function (e) { app.treeSearch = e.target.value; renderLeftTree(); });
+  document.getElementById("grpSearchInp").addEventListener("input", function (e) { app.grpSearch = e.target.value; renderGroupList(); renderDetailPane(); });
+  document.getElementById("grpSortSel").addEventListener("change", function (e) { app.grpSort = e.target.value; renderGroupList(); });
+
+  document.getElementById("treeBody").addEventListener("click", function (e) {
+    var arrow = e.target.closest("[data-fab-arrow]");
+    if (arrow) {
+      e.stopPropagation();
+      var f = arrow.getAttribute("data-fab-arrow");
+      if (app.openFabrics.has(f)) app.openFabrics.delete(f); else app.openFabrics.add(f);
+      renderLeftTree();
+      return;
+    }
+    var pick = e.target.closest("[data-tree-pick]");
+    if (pick) {
+      app.selFabric = pick.getAttribute("data-f");
+      app.selCat = pick.getAttribute("data-c");
+      if (app.selFabric !== "ALL") app.openFabrics.add(app.selFabric);
+      app.selGroupKey = "";
+      renderLeftTree();
+      renderGroupList();
+      renderDetailPane();
+    }
+  });
+
+  document.getElementById("grpListBody").addEventListener("click", function (e) {
+    var card = e.target.closest("[data-pick-grp]");
+    if (!card) return;
+    app.selGroupKey = card.getAttribute("data-pick-grp");
+    renderGroupList();
+    renderDetailPane();
+  });
+
+  document.getElementById("detailHead").addEventListener("click", function (e) {
+    var isbtn = e.target.closest("[data-isort]");
+    if (isbtn) { app.itemSort = isbtn.getAttribute("data-isort"); renderDetailPane(); return; }
+    var lbtn = e.target.closest("[data-layout]");
+    if (lbtn) { app.displayLayout = lbtn.getAttribute("data-layout"); renderDetailPane(); return; }
+    var vbtn = e.target.closest("[data-vmode]");
+    if (vbtn) { app.viewMode = vbtn.getAttribute("data-vmode"); renderDetailPane(); return; }
+  });
+
+  document.getElementById("detailBody").addEventListener("click", function (e) {
+    var card = e.target.closest("[data-card-idx]");
+    if (!card) return;
+    openProductModal(Number(card.getAttribute("data-card-idx")));
+  });
+
+  document.getElementById("closeProdModal").addEventListener("click", function () {
+    document.getElementById("prodModal").classList.remove("open");
+  });
+  document.getElementById("prodModal").addEventListener("click", function (e) {
+    if (e.target.id === "prodModal") document.getElementById("prodModal").classList.remove("open");
+  });
+  document.getElementById("prodModalFoot").addEventListener("click", function (e) {
+    if (e.target.id === "cancelProdModal") document.getElementById("prodModal").classList.remove("open");
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") document.getElementById("prodModal").classList.remove("open");
+  });
+
+  var previewBox = document.getElementById("hoverPreview");
+  var previewImg = document.getElementById("hoverPreviewImg");
+  var previewCap = document.getElementById("hoverPreviewCap");
+  var lastEvt = null;
+  function posPreview() {
+    if (!lastEvt || previewBox.style.display === "none") return;
+    var pad = 12, vw = window.innerWidth, vh = window.innerHeight;
+    var r = previewBox.getBoundingClientRect();
+    var w = r.width || 350, h = r.height || 390;
+    var left = lastEvt.clientX + 18;
+    if (left + w + pad > vw) left = lastEvt.clientX - w - 18;
+    left = Math.max(pad, Math.min(left, vw - w - pad));
+    var top = Math.max(pad, Math.min(lastEvt.clientY - h / 2, vh - h - pad));
+    previewBox.style.left = left + "px";
+    previewBox.style.top = top + "px";
+  }
+  previewImg.addEventListener("load", posPreview);
+  var panesEl = document.querySelector(".panes");
+  panesEl.addEventListener("mouseover", function (e) {
+    if (!app.hoverZoom) return;
+    var img = e.target.closest("img.hover-img");
+    if (!img) return;
+    lastEvt = e;
+    previewImg.src = img.src;
+    previewCap.textContent = img.getAttribute("data-cap") || "";
+    previewBox.style.display = "block";
+    posPreview();
+  });
+  panesEl.addEventListener("mousemove", function (e) {
+    if (app.hoverZoom && previewBox.style.display === "block" && e.target.closest("img.hover-img")) {
+      lastEvt = e;
+      posPreview();
+    }
+  });
+  panesEl.addEventListener("mouseout", function (e) {
+    if (e.target.closest("img.hover-img")) {
+      previewBox.style.display = "none";
+      lastEvt = null;
+    }
+  });
+
+  syncControlsFromState();
+  renderAll(true);
+}
+
+function exportDashboardHTML() {
+  if (!app.rows.length) {
+    showToast("请先上传数据后再导出看板");
+    return;
+  }
+
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+
+  var exportedAt = new Date().toLocaleString("zh-CN");
+  var compactRows = app.rows.map(function (r) {
+    var o = {
+      i: r._id,
+      f: r.f, c: r.c, cc: r.cc, m: r.m, col: r.col, cr: r.cr, rm: r.remark,
+      sk: r.sku, as: r.asin, ms: r.msku, tt: r.ttl, gr: r.grade,
+      ce: r.colEn, ct: r.colTp, sa: r.sales, rv: r.rev, im: r.img
+    };
+    if (r._edited) {
+      o.ed = 1;
+      o.og = [r._orig.f, r._orig.c, r._orig.cc, r._orig.m, r._orig.col, r._orig.cr, r._orig.remark];
+    }
+    return o;
+  });
+
+  var snapshot = {
+    fileName: app.fileName,
+    activeSheet: app.activeSheet,
+    exportedAt: exportedAt,
+    manualGroupMat: app.manualGroupMat,
+    state: {
+      groupMode: app.groupMode,
+      splitCrowd: app.splitCrowd,
+      crowdFilter: app.crowdFilter,
+      anomalyFilter: app.anomalyFilter,
+      treeSearch: app.treeSearch,
+      grpSearch: app.grpSearch,
+      grpSort: app.grpSort,
+      selFabric: app.selFabric,
+      selCat: app.selCat,
+      openFabrics: Array.from(app.openFabrics),
+      selGroupKey: app.selGroupKey,
+      viewMode: app.viewMode,
+      displayLayout: app.displayLayout,
+      itemSort: app.itemSort,
+      hoverZoom: app.hoverZoom
+    },
+    rows: compactRows
+  };
+
+  var safeJson = JSON.stringify(snapshot)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+
+  var styleEl = document.querySelector("style");
+  var rawCss = styleEl ? (styleEl.textContent || "") : "";
+  var styleCloseRe = new RegExp("<\\/" + "style", "gi");
+  var cssText = rawCss.replace(styleCloseRe, "<\\/" + "style");
+
+  var extraCss =
+    ".ro-badge{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe;}" +
+    ".ro-top-bar{justify-content:flex-end;}" +
+    ".ro-summary-bar{justify-content:space-between;}" +
+    ".ro-summary-item{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}" +
+    ".ro-val{font-size:12px;font-weight:700;color:var(--primary-dark);background:#fff;border:1px solid var(--border-light);padding:3px 8px;border-radius:6px;word-break:break-all;}";
+
+  var bodyHtml =
+    '<section class="workbench active" id="workbench">' +
+      '<header class="topbar">' +
+        '<div class="top-left">' +
+          '<span class="file-badge" id="fileNameLabel">-</span>' +
+          '<span class="save-badge ro-badge">👁 只读看板 · 导出于 ' + esc(exportedAt) + '</span>' +
+          '<div class="seg" id="groupModeSeg">' +
+            '<button class="seg-btn active" data-gmode="fabric_cat_cc">面料 + 品类 + 色号</button>' +
+            '<button class="seg-btn" data-gmode="fabric_cc">仅面料 + 色号（不分品类）</button>' +
+          '</div>' +
+          '<label class="chk-label"><input type="checkbox" id="splitCrowdChk" checked /> 区分人群(男女装分开)</label>' +
+          '<select class="sel" id="crowdFilterSel" style="display:none;"></select>' +
+        '</div>' +
+        '<div class="top-right">' +
+          '<label class="chk-label" title="鼠标放到图片上自动放大"><input type="checkbox" id="hoverZoomChk" checked /> 悬停放大</label>' +
+          '<button class="btn" id="resetViewBtn">↻ 恢复导出视角</button>' +
+        '</div>' +
+      '</header>' +
+      '<div class="status-strip">' +
+        '<div class="filter-pills" id="anomalyPills">' +
+          '<button class="pill active" data-af="all">全部分组 (<span id="cntAll">0</span>)</button>' +
+          '<button class="pill warn-pill" data-af="colErr">⚠ 颜色不一致 (<span id="cntColErr">0</span>)</button>' +
+          '<button class="pill" data-af="matErr">材质不统一 (<span id="cntMatErr">0</span>)</button>' +
+          '<button class="pill purple-pill" data-af="remarkGrp">🏷 备注独立分组 (<span id="cntRemarkGrp">0</span>)</button>' +
+          '<button class="pill" data-af="noCC">缺色号 (<span id="cntNoCC">0</span>)</button>' +
+          '<button class="pill" data-af="edited">已手工修正 (<span id="cntEdited">0</span>)</button>' +
+        '</div>' +
+        '<span style="font-size:12px;color:var(--sub);" id="globalSummaryText"></span>' +
+      '</div>' +
+      '<div class="panes">' +
+        '<aside class="pane">' +
+          '<div class="pane-head">' +
+            '<div class="pane-title"><span id="leftPaneTitle">面料 → 品类</span></div>' +
+            '<input type="text" class="inp" id="treeSearchInp" placeholder="快速查找面料或品类..." />' +
+          '</div>' +
+          '<div class="pane-body" id="treeBody"></div>' +
+        '</aside>' +
+        '<section class="pane">' +
+          '<div class="pane-head">' +
+            '<div class="pane-title">' +
+              '<span>色号 / 备注分组列表</span>' +
+              '<select class="sel" id="grpSortSel" style="padding:2px 6px;font-size:11px;">' +
+                '<option value="anomaly">异常优先（备注组紧随）</option>' +
+                '<option value="sales">按总销量排序</option>' +
+                '<option value="remarkFirst">备注分组置顶</option>' +
+                '<option value="cc">按名称排序</option>' +
+              '</select>' +
+            '</div>' +
+            '<input type="text" class="inp" id="grpSearchInp" placeholder="搜色号 / 备注名 / 材质 / 颜色 / SKU..." />' +
+          '</div>' +
+          '<div class="pane-body" id="grpListBody"></div>' +
+        '</section>' +
+        '<main class="pane">' +
+          '<div class="detail-head" id="detailHead"></div>' +
+          '<div class="detail-body" id="detailBody"></div>' +
+        '</main>' +
+      '</div>' +
+    '</section>' +
+    '<div class="modal-mask" id="prodModal">' +
+      '<div class="modal">' +
+        '<div class="modal-head">' +
+          '<h3 id="prodModalTitle">产品详细信息</h3>' +
+          '<button class="modal-close" id="closeProdModal">×</button>' +
+        '</div>' +
+        '<div class="modal-body" id="prodModalBody"></div>' +
+        '<div class="modal-foot" id="prodModalFoot"></div>' +
+      '</div>' +
+    '</div>' +
+    '<div id="hoverPreview"><img id="hoverPreviewImg" src="" alt="" /><div id="hoverPreviewCap"></div></div>' +
+    '<div class="toast" id="toast"></div>';
+
+  var base = app.fileName.replace(/\.(xlsx|xls|csv)$/i, "");
+  var d = new Date();
+  var stamp = d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + "_" + pad2(d.getHours()) + pad2(d.getMinutes());
+  var outName = base + "_可视化看板_" + stamp + ".html";
+
+  var htmlDoc = [
+    "<" + "!DOCTYPE html>",
+    "<" + "html lang=\"zh-CN\">",
+    "<" + "head>",
+    "<meta charset=\"UTF-8\" />",
+    "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />",
+    "<title>" + esc(base) + " · 可视化看板（只读快照）<" + "/title>",
+    "<" + "style>" + cssText + "\n" + extraCss + "<" + "/style>",
+    "<" + "/head>",
+    "<" + "body>",
+    bodyHtml,
+    "<" + "script>window.__SNAPSHOT__ = " + safeJson + ";<" + "/script>",
+    "<" + "script>(" + runReadonlyDashboard.toString() + ")(window.__SNAPSHOT__);<" + "/script>",
+    "<" + "/body>",
+    "<" + "/html>"
+  ].join("\n");
+
+  var blob = new Blob([htmlDoc], { type: "text/html;charset=utf-8;" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = outName;
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  showToast("已导出只读可视化看板：" + outName);
+}
+// ================================================================
+
 tryAutoRestore();
 </script>
 </body>
 </html>
+
+
+<!--<!DOCTYPE html>-->
+<!--<html lang="zh-CN">-->
+<!--<head>-->
+<!--<meta charset="UTF-8" />-->
+<!--<meta name="viewport" content="width=device-width, initial-scale=1.0" />-->
+<!--<title>面料 · 品类 · 材质色号视觉清洗工具</title>-->
+<!--<style>-->
+<!--  :root {-->
+<!--    &#45;&#45;bg: #f1f5f9;-->
+<!--    &#45;&#45;surface: #ffffff;-->
+<!--    &#45;&#45;soft: #f8fafc;-->
+<!--    &#45;&#45;border: #cbd5e1;-->
+<!--    &#45;&#45;border-light: #e2e8f0;-->
+<!--    &#45;&#45;text: #0f172a;-->
+<!--    &#45;&#45;sub: #475569;-->
+<!--    &#45;&#45;muted: #94a3b8;-->
+<!--    &#45;&#45;primary: #2563eb;-->
+<!--    &#45;&#45;primary-dark: #163e6c;-->
+<!--    &#45;&#45;warn: #d97706;-->
+<!--    &#45;&#45;warn-bg: #fffbeb;-->
+<!--    &#45;&#45;danger: #dc2626;-->
+<!--    &#45;&#45;danger-bg: #fef2f2;-->
+<!--    &#45;&#45;success: #059669;-->
+<!--    &#45;&#45;success-bg: #ecfdf5;-->
+<!--    &#45;&#45;purple: #7c3aed;-->
+<!--    &#45;&#45;purple-bg: #f5f3ff;-->
+<!--  }-->
+
+<!--  * { box-sizing: border-box; margin: 0; padding: 0; }-->
+<!--  html, body { height: 100%; overflow: hidden; }-->
+<!--  body {-->
+<!--    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;-->
+<!--    background: var(&#45;&#45;bg);-->
+<!--    color: var(&#45;&#45;text);-->
+<!--    font-size: 13px;-->
+<!--  }-->
+
+<!--  .upload-screen {-->
+<!--    height: 100vh;-->
+<!--    overflow-y: auto;-->
+<!--    display: flex;-->
+<!--    flex-direction: column;-->
+<!--    align-items: center;-->
+<!--    padding: 28px 20px 40px;-->
+<!--    background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 50%, #eef2ff 100%);-->
+<!--  }-->
+<!--  .dropzone {-->
+<!--    width: 100%;-->
+<!--    max-width: 920px;-->
+<!--    background: #ffffff;-->
+<!--    border: 2px dashed #93c5fd;-->
+<!--    border-radius: 16px;-->
+<!--    padding: 36px 28px;-->
+<!--    text-align: center;-->
+<!--    cursor: pointer;-->
+<!--    box-shadow: 0 14px 36px rgba(37, 99, 235, 0.08);-->
+<!--    transition: all 0.2s;-->
+<!--    flex-shrink: 0;-->
+<!--  }-->
+<!--  .dropzone:hover, .dropzone.dragover { border-color: var(&#45;&#45;primary); background: #f0f7ff; transform: translateY(-2px); }-->
+<!--  .drop-icon {-->
+<!--    width: 56px;-->
+<!--    height: 56px;-->
+<!--    margin: 0 auto 12px;-->
+<!--    border-radius: 14px;-->
+<!--    background: linear-gradient(135deg, #2563eb, #0ea5e9);-->
+<!--    color: #fff;-->
+<!--    font-size: 22px;-->
+<!--    font-weight: 800;-->
+<!--    display: flex;-->
+<!--    align-items: center;-->
+<!--    justify-content: center;-->
+<!--  }-->
+<!--  .dropzone h1 { font-size: 19px; margin-bottom: 6px; }-->
+<!--  .dropzone p { font-size: 13px; color: var(&#45;&#45;sub); line-height: 1.65; }-->
+<!--  .engine-status {-->
+<!--    margin-top: 12px;-->
+<!--    font-size: 12px;-->
+<!--    padding: 5px 14px;-->
+<!--    background: #fff;-->
+<!--    border: 1px solid var(&#45;&#45;border-light);-->
+<!--    border-radius: 999px;-->
+<!--    flex-shrink: 0;-->
+<!--  }-->
+
+<!--  /* 新增：上传数据表头与前10行示例预览卡片 */-->
+<!--  .req-preview-card {-->
+<!--    width: 100%;-->
+<!--    max-width: 1240px;-->
+<!--    margin-top: 16px;-->
+<!--    background: #ffffff;-->
+<!--    border: 1px solid var(&#45;&#45;border);-->
+<!--    border-radius: 14px;-->
+<!--    padding: 16px 18px;-->
+<!--    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);-->
+<!--    flex-shrink: 0;-->
+<!--  }-->
+<!--  .req-head {-->
+<!--    display: flex;-->
+<!--    align-items: center;-->
+<!--    justify-content: space-between;-->
+<!--    gap: 10px;-->
+<!--    flex-wrap: wrap;-->
+<!--    margin-bottom: 10px;-->
+<!--  }-->
+<!--  .req-head h2 { font-size: 14px; font-weight: 800; color: var(&#45;&#45;primary-dark); }-->
+<!--  .req-cols-box {-->
+<!--    display: flex;-->
+<!--    flex-direction: column;-->
+<!--    gap: 6px;-->
+<!--    padding: 10px 12px;-->
+<!--    background: #f8fafc;-->
+<!--    border: 1px solid var(&#45;&#45;border-light);-->
+<!--    border-radius: 8px;-->
+<!--    margin-bottom: 12px;-->
+<!--  }-->
+<!--  .req-col-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; }-->
+<!--  .col-tag {-->
+<!--    padding: 2px 8px;-->
+<!--    border-radius: 5px;-->
+<!--    font-size: 11px;-->
+<!--    font-weight: 700;-->
+<!--  }-->
+<!--  .col-must { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }-->
+<!--  .col-opt { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }-->
+<!--  .sample-scroll {-->
+<!--    overflow-x: auto;-->
+<!--    border: 1px solid var(&#45;&#45;border-light);-->
+<!--    border-radius: 8px;-->
+<!--  }-->
+<!--  .sample-table {-->
+<!--    width: 100%;-->
+<!--    border-collapse: collapse;-->
+<!--    font-size: 11px;-->
+<!--    white-space: nowrap;-->
+<!--  }-->
+<!--  .sample-table th {-->
+<!--    background: #163e6c;-->
+<!--    color: #fff;-->
+<!--    padding: 6px 8px;-->
+<!--    text-align: left;-->
+<!--    border-right: 1px solid #2b5482;-->
+<!--  }-->
+<!--  .sample-table th.th-must { background: #1d4ed8; }-->
+<!--  .sample-table td {-->
+<!--    padding: 5px 8px;-->
+<!--    border-bottom: 1px solid #f1f5f9;-->
+<!--    border-right: 1px solid #f1f5f9;-->
+<!--    color: #334155;-->
+<!--    max-width: 180px;-->
+<!--    overflow: hidden;-->
+<!--    text-overflow: ellipsis;-->
+<!--  }-->
+<!--  .sample-table tr:nth-child(even) td { background: #fafcff; }-->
+
+<!--  .workbench { display: none; height: 100vh; flex-direction: column; overflow: hidden; }-->
+<!--  .workbench.active { display: flex; }-->
+
+<!--  .topbar {-->
+<!--    flex-shrink: 0;-->
+<!--    background: #ffffff;-->
+<!--    border-bottom: 1px solid var(&#45;&#45;border);-->
+<!--    padding: 8px 14px;-->
+<!--    display: flex;-->
+<!--    align-items: center;-->
+<!--    justify-content: space-between;-->
+<!--    gap: 10px;-->
+<!--    flex-wrap: wrap;-->
+<!--  }-->
+<!--  .top-left, .top-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }-->
+<!--  .file-badge {-->
+<!--    font-weight: 700;-->
+<!--    font-size: 13px;-->
+<!--    color: var(&#45;&#45;primary-dark);-->
+<!--    max-width: 200px;-->
+<!--    overflow: hidden;-->
+<!--    text-overflow: ellipsis;-->
+<!--    white-space: nowrap;-->
+<!--  }-->
+<!--  .save-badge {-->
+<!--    font-size: 11px;-->
+<!--    padding: 3px 8px;-->
+<!--    border-radius: 999px;-->
+<!--    background: var(&#45;&#45;success-bg);-->
+<!--    color: var(&#45;&#45;success);-->
+<!--    border: 1px solid #a7f3d0;-->
+<!--    font-weight: 600;-->
+<!--  }-->
+<!--  .seg {-->
+<!--    display: inline-flex;-->
+<!--    background: #f1f5f9;-->
+<!--    padding: 3px;-->
+<!--    border-radius: 8px;-->
+<!--    border: 1px solid var(&#45;&#45;border-light);-->
+<!--    gap: 2px;-->
+<!--  }-->
+<!--  .seg-btn {-->
+<!--    border: none;-->
+<!--    background: transparent;-->
+<!--    padding: 4px 10px;-->
+<!--    border-radius: 6px;-->
+<!--    font-size: 12px;-->
+<!--    font-weight: 600;-->
+<!--    color: var(&#45;&#45;sub);-->
+<!--    cursor: pointer;-->
+<!--  }-->
+<!--  .seg-btn.active { background: var(&#45;&#45;primary-dark); color: #fff; }-->
+<!--  .chk-label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(&#45;&#45;sub); cursor: pointer; user-select: none; }-->
+
+<!--  .btn {-->
+<!--    border: 1px solid var(&#45;&#45;border);-->
+<!--    background: #ffffff;-->
+<!--    color: var(&#45;&#45;text);-->
+<!--    padding: 5px 10px;-->
+<!--    border-radius: 7px;-->
+<!--    font-size: 12px;-->
+<!--    font-weight: 600;-->
+<!--    cursor: pointer;-->
+<!--    white-space: nowrap;-->
+<!--  }-->
+<!--  .btn:hover:not(:disabled) { border-color: var(&#45;&#45;primary); color: var(&#45;&#45;primary); }-->
+<!--  .btn:disabled { opacity: 0.45; cursor: not-allowed; }-->
+<!--  .btn.primary { background: var(&#45;&#45;primary); color: #fff; border-color: var(&#45;&#45;primary); }-->
+<!--  .btn.primary:hover:not(:disabled) { background: #1d4ed8; color: #fff; }-->
+<!--  .btn.success { background: var(&#45;&#45;success); color: #fff; border-color: var(&#45;&#45;success); }-->
+<!--  .btn.success:hover:not(:disabled) { background: #047857; color: #fff; }-->
+<!--  .btn.active-mode { background: var(&#45;&#45;purple); color: #fff; border-color: var(&#45;&#45;purple); }-->
+<!--  .btn.danger-outline { border-color: #fca5a5; color: var(&#45;&#45;danger); background: var(&#45;&#45;danger-bg); }-->
+
+<!--  .sel, .inp {-->
+<!--    border: 1px solid var(&#45;&#45;border);-->
+<!--    border-radius: 6px;-->
+<!--    padding: 5px 8px;-->
+<!--    font-size: 12px;-->
+<!--    background: #fff;-->
+<!--    outline: none;-->
+<!--  }-->
+<!--  .inp:focus, .sel:focus { border-color: var(&#45;&#45;primary); }-->
+
+<!--  .status-strip {-->
+<!--    flex-shrink: 0;-->
+<!--    background: #f8fafc;-->
+<!--    border-bottom: 1px solid var(&#45;&#45;border-light);-->
+<!--    padding: 6px 14px;-->
+<!--    display: flex;-->
+<!--    align-items: center;-->
+<!--    justify-content: space-between;-->
+<!--    gap: 10px;-->
+<!--    flex-wrap: wrap;-->
+<!--  }-->
+<!--  .filter-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }-->
+<!--  .pill {-->
+<!--    font-size: 12px;-->
+<!--    padding: 4px 10px;-->
+<!--    border-radius: 999px;-->
+<!--    border: 1px solid var(&#45;&#45;border);-->
+<!--    background: #fff;-->
+<!--    color: var(&#45;&#45;sub);-->
+<!--    cursor: pointer;-->
+<!--    font-weight: 600;-->
+<!--  }-->
+<!--  .pill.active { background: var(&#45;&#45;primary); color: #fff; border-color: var(&#45;&#45;primary); }-->
+<!--  .pill.warn-pill.active { background: var(&#45;&#45;danger); border-color: var(&#45;&#45;danger); color: #fff; }-->
+<!--  .pill.purple-pill.active { background: var(&#45;&#45;purple); border-color: var(&#45;&#45;purple); color: #fff; }-->
+
+<!--  .panes {-->
+<!--    flex: 1;-->
+<!--    min-height: 0;-->
+<!--    display: grid;-->
+<!--    grid-template-columns: 220px 355px minmax(0, 1fr);-->
+<!--    overflow: hidden;-->
+<!--  }-->
+<!--  @media (max-width: 1150px) {-->
+<!--    .panes { grid-template-columns: 195px 305px minmax(0, 1fr); }-->
+<!--  }-->
+
+<!--  .pane {-->
+<!--    display: flex;-->
+<!--    flex-direction: column;-->
+<!--    min-height: 0;-->
+<!--    overflow: hidden;-->
+<!--    background: #fff;-->
+<!--    border-right: 1px solid var(&#45;&#45;border-light);-->
+<!--  }-->
+<!--  .pane:last-child { border-right: none; background: #f4f7fb; }-->
+<!--  .pane-head {-->
+<!--    flex-shrink: 0;-->
+<!--    padding: 8px 10px;-->
+<!--    border-bottom: 1px solid var(&#45;&#45;border-light);-->
+<!--    background: #fff;-->
+<!--    display: flex;-->
+<!--    flex-direction: column;-->
+<!--    gap: 6px;-->
+<!--  }-->
+<!--  .pane-title { font-size: 12px; font-weight: 700; color: var(&#45;&#45;sub); display: flex; justify-content: space-between; align-items: center; }-->
+<!--  .pane-body { flex: 1; overflow-y: auto; padding: 6px; }-->
+
+<!--  .tree-all {-->
+<!--    padding: 7px 9px;-->
+<!--    border-radius: 6px;-->
+<!--    cursor: pointer;-->
+<!--    font-weight: 700;-->
+<!--    font-size: 12px;-->
+<!--    display: flex;-->
+<!--    justify-content: space-between;-->
+<!--    margin-bottom: 4px;-->
+<!--  }-->
+<!--  .tree-all:hover, .fab-head:hover, .cat-row:hover { background: #f1f5f9; }-->
+<!--  .tree-active { background: #eff6ff !important; color: var(&#45;&#45;primary) !important; font-weight: 700; }-->
+<!--  .fab-head {-->
+<!--    padding: 6px 8px;-->
+<!--    border-radius: 6px;-->
+<!--    cursor: pointer;-->
+<!--    display: flex;-->
+<!--    align-items: center;-->
+<!--    justify-content: space-between;-->
+<!--    gap: 6px;-->
+<!--    font-weight: 600;-->
+<!--    font-size: 12px;-->
+<!--  }-->
+<!--  .fab-left { display: flex; align-items: center; gap: 5px; min-width: 0; }-->
+<!--  .arrow { font-size: 10px; color: var(&#45;&#45;muted); width: 12px; transition: transform 0.12s; flex-shrink: 0; }-->
+<!--  .fab-item.open .arrow { transform: rotate(90deg); }-->
+<!--  .fab-cats { display: none; padding-left: 16px; margin: 2px 0 4px; }-->
+<!--  .fab-item.open .fab-cats { display: block; }-->
+<!--  .cat-row {-->
+<!--    padding: 5px 8px;-->
+<!--    border-radius: 5px;-->
+<!--    cursor: pointer;-->
+<!--    font-size: 12px;-->
+<!--    color: var(&#45;&#45;sub);-->
+<!--    display: flex;-->
+<!--    justify-content: space-between;-->
+<!--    gap: 4px;-->
+<!--  }-->
+<!--  .trunc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }-->
+<!--  .badge-err {-->
+<!--    font-size: 10px;-->
+<!--    padding: 1px 5px;-->
+<!--    border-radius: 999px;-->
+<!--    background: var(&#45;&#45;danger-bg);-->
+<!--    color: var(&#45;&#45;danger);-->
+<!--    font-weight: 700;-->
+<!--    flex-shrink: 0;-->
+<!--  }-->
+
+<!--  .grp-card {-->
+<!--    border: 1px solid var(&#45;&#45;border-light);-->
+<!--    border-radius: 8px;-->
+<!--    padding: 8px;-->
+<!--    margin-bottom: 6px;-->
+<!--    cursor: pointer;-->
+<!--    background: #fff;-->
+<!--    display: grid;-->
+<!--    grid-template-columns: 56px minmax(0, 1fr);-->
+<!--    gap: 9px;-->
+<!--    align-items: center;-->
+<!--    transition: border-color 0.12s, background 0.12s;-->
+<!--  }-->
+<!--  .grp-card:hover { border-color: #93c5fd; }-->
+<!--  .grp-card.active { border-color: var(&#45;&#45;primary); background: #eff6ff; }-->
+<!--  .grp-card.has-col-err { border-left: 4px solid var(&#45;&#45;danger); }-->
+<!--  .grp-card.has-mat-err:not(.has-col-err):not(.is-remark-grp) { border-left: 4px solid var(&#45;&#45;warn); }-->
+<!--  .grp-card.is-remark-grp { border-left: 4px solid var(&#45;&#45;purple); background: #fcfaff; }-->
+<!--  .grp-card.is-remark-grp.active { background: #f3e8ff; border-color: var(&#45;&#45;purple); }-->
+
+<!--  .grp-thumb {-->
+<!--    width: 56px;-->
+<!--    height: 56px;-->
+<!--    border-radius: 7px;-->
+<!--    border: 1px solid var(&#45;&#45;border-light);-->
+<!--    background: #fff;-->
+<!--    display: flex;-->
+<!--    align-items: center;-->
+<!--    justify-content: center;-->
+<!--    overflow: hidden;-->
+<!--  }-->
+<!--  .grp-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }-->
+<!--  .grp-info { min-width: 0; }-->
+<!--  .grp-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; }-->
+<!--  .grp-cc { font-weight: 800; font-size: 13px; color: var(&#45;&#45;primary-dark); }-->
+<!--  .grp-cc.remark-title { color: var(&#45;&#45;purple); }-->
+<!--  .grp-scope { font-size: 11px; color: var(&#45;&#45;sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }-->
+<!--  .grp-mat {-->
+<!--    font-size: 12px;-->
+<!--    font-weight: 600;-->
+<!--    color: var(&#45;&#45;text);-->
+<!--    overflow: hidden;-->
+<!--    text-overflow: ellipsis;-->
+<!--    white-space: nowrap;-->
+<!--    margin-bottom: 4px;-->
+<!--  }-->
+<!--  .grp-tags { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }-->
+<!--  .tag { padding: 1px 5px; border-radius: 4px; font-weight: 600; font-size: 10px; }-->
+<!--  .tag-red { background: var(&#45;&#45;danger-bg); color: var(&#45;&#45;danger); border: 1px solid #fecaca; }-->
+<!--  .tag-amber { background: var(&#45;&#45;warn-bg); color: #b45309; border: 1px solid #fde68a; }-->
+<!--  .tag-green { background: var(&#45;&#45;success-bg); color: var(&#45;&#45;success); border: 1px solid #a7f3d0; }-->
+<!--  .tag-purple { background: var(&#45;&#45;purple-bg); color: var(&#45;&#45;purple); border: 1px solid #ddd6fe; }-->
+<!--  .tag-gray { background: #f1f5f9; color: var(&#45;&#45;sub); }-->
+
+<!--  .detail-head {-->
+<!--    flex-shrink: 0;-->
+<!--    background: #fff;-->
+<!--    border-bottom: 1px solid var(&#45;&#45;border-light);-->
+<!--    padding: 9px 14px;-->
+<!--    display: flex;-->
+<!--    flex-direction: column;-->
+<!--    gap: 6px;-->
+<!--  }-->
+<!--  .detail-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }-->
+<!--  .detail-title { font-size: 16px; font-weight: 800; color: var(&#45;&#45;primary-dark); }-->
+<!--  .detail-title.remark-head { color: var(&#45;&#45;purple); }-->
+<!--  .unify-grid {-->
+<!--    display: flex;-->
+<!--    align-items: center;-->
+<!--    gap: 8px;-->
+<!--    flex-wrap: wrap;-->
+<!--    background: #f8fafc;-->
+<!--    border: 1px solid var(&#45;&#45;border-light);-->
+<!--    border-radius: 8px;-->
+<!--    padding: 6px 10px;-->
+<!--  }-->
+<!--  .unify-group {-->
+<!--    display: flex;-->
+<!--    align-items: center;-->
+<!--    gap: 6px;-->
+<!--    flex: 1;-->
+<!--    min-width: 300px;-->
+<!--    flex-wrap: wrap;-->
+<!--  }-->
+
+<!--  .remark-toolbar {-->
+<!--    flex-shrink: 0;-->
+<!--    background: #ffffff;-->
+<!--    border-bottom: 1px solid var(&#45;&#45;border-light);-->
+<!--    padding: 7px 14px;-->
+<!--    display: flex;-->
+<!--    flex-direction: column;-->
+<!--    gap: 6px;-->
+<!--  }-->
+<!--  .remark-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }-->
+<!--  .tag-chips { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }-->
+<!--  .r-chip {-->
+<!--    display: inline-flex;-->
+<!--    align-items: center;-->
+<!--    gap: 4px;-->
+<!--    padding: 3px 9px;-->
+<!--    border-radius: 999px;-->
+<!--    font-size: 12px;-->
+<!--    font-weight: 600;-->
+<!--    background: var(&#45;&#45;purple-bg);-->
+<!--    color: var(&#45;&#45;purple);-->
+<!--    border: 1px solid #ddd6fe;-->
+<!--    cursor: pointer;-->
+<!--    user-select: none;-->
+<!--    transition: all 0.12s;-->
+<!--  }-->
+<!--  .r-chip:hover { background: var(&#45;&#45;purple); color: #fff; }-->
+<!--  .r-chip .del-chip { font-size: 12px; opacity: 0.65; margin-left: 2px; padding: 0 2px; }-->
+<!--  .r-chip .del-chip:hover { opacity: 1; color: #fee2e2; }-->
+
+<!--  .batch-bar {-->
+<!--    flex-shrink: 0;-->
+<!--    background: #eff6ff;-->
+<!--    border-bottom: 1px solid #bfdbfe;-->
+<!--    padding: 8px 14px;-->
+<!--    display: flex;-->
+<!--    flex-direction: column;-->
+<!--    gap: 6px;-->
+<!--  }-->
+<!--  .batch-row {-->
+<!--    display: flex;-->
+<!--    align-items: center;-->
+<!--    gap: 7px;-->
+<!--    flex-wrap: wrap;-->
+<!--  }-->
+
+<!--  .detail-body { flex: 1; overflow-y: auto; padding: 14px; }-->
+
+<!--  .gallery-grid {-->
+<!--    display: grid;-->
+<!--    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));-->
+<!--    gap: 12px;-->
+<!--    user-select: none;-->
+<!--  }-->
+<!--  .gal-card {-->
+<!--    background: #ffffff;-->
+<!--    border: 2px solid var(&#45;&#45;border-light);-->
+<!--    border-radius: 10px;-->
+<!--    overflow: hidden;-->
+<!--    display: flex;-->
+<!--    flex-direction: column;-->
+<!--    cursor: pointer;-->
+<!--    position: relative;-->
+<!--    transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;-->
+<!--  }-->
+<!--  .gal-card:hover {-->
+<!--    border-color: var(&#45;&#45;primary);-->
+<!--    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.14);-->
+<!--    transform: translateY(-1px);-->
+<!--  }-->
+<!--  .gal-card.checked {-->
+<!--    border-color: var(&#45;&#45;purple);-->
+<!--    box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.25);-->
+<!--    background: #faf5ff;-->
+<!--  }-->
+<!--  .gal-card.is-mismatch { border-color: #fca5a5; }-->
+<!--  .gal-card.is-mismatch.checked { border-color: var(&#45;&#45;purple); }-->
+<!--  .gal-card.is-edited { background: #fffef5; }-->
+
+<!--  .gal-top-bar {-->
+<!--    position: absolute;-->
+<!--    top: 6px;-->
+<!--    left: 6px;-->
+<!--    right: 6px;-->
+<!--    z-index: 5;-->
+<!--    display: flex;-->
+<!--    justify-content: space-between;-->
+<!--    align-items: flex-start;-->
+<!--    pointer-events: none;-->
+<!--  }-->
+<!--  .gal-chk {-->
+<!--    pointer-events: auto;-->
+<!--    width: 20px;-->
+<!--    height: 20px;-->
+<!--    cursor: pointer;-->
+<!--    accent-color: var(&#45;&#45;purple);-->
+<!--    background: rgba(255,255,255,0.9);-->
+<!--    border-radius: 4px;-->
+<!--  }-->
+<!--  .gal-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }-->
+<!--  .gal-badge {-->
+<!--    font-size: 10px;-->
+<!--    font-weight: 700;-->
+<!--    padding: 2px 6px;-->
+<!--    border-radius: 5px;-->
+<!--    box-shadow: 0 1px 3px rgba(0,0,0,0.12);-->
+<!--  }-->
+<!--  .gb-err { background: var(&#45;&#45;danger); color: #fff; }-->
+<!--  .gb-edit { background: var(&#45;&#45;warn); color: #fff; }-->
+
+<!--  .gal-img-box {-->
+<!--    width: 100%;-->
+<!--    height: 195px;-->
+<!--    background: #ffffff;-->
+<!--    border-bottom: 1px solid #f1f5f9;-->
+<!--    display: flex;-->
+<!--    align-items: center;-->
+<!--    justify-content: center;-->
+<!--    padding: 6px;-->
+<!--  }-->
+<!--  .gal-img-box img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }-->
+<!--  .gal-meta { padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; flex: 1; }-->
+<!--  .gal-sku-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }-->
+<!--  .gal-sku { font-weight: 800; color: var(&#45;&#45;primary-dark); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }-->
+<!--  .gal-sales { font-size: 11px; color: var(&#45;&#45;sub); font-weight: 700; font-variant-numeric: tabular-nums; flex-shrink: 0; }-->
+<!--  .gal-col-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; }-->
+<!--  .gal-cc { font-weight: 700; color: #4338ca; background: #eef2ff; padding: 1px 6px; border-radius: 4px; font-size: 11px; }-->
+<!--  .gal-title { font-size: 11px; color: var(&#45;&#45;muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }-->
+<!--  .gal-remark {-->
+<!--    margin-top: 2px;-->
+<!--    padding: 3px 7px;-->
+<!--    border-radius: 5px;-->
+<!--    background: var(&#45;&#45;purple-bg);-->
+<!--    border: 1px solid #ddd6fe;-->
+<!--    color: var(&#45;&#45;purple);-->
+<!--    font-size: 11px;-->
+<!--    font-weight: 700;-->
+<!--    word-break: break-all;-->
+<!--  }-->
+
+<!--  .prod-table {-->
+<!--    width: 100%;-->
+<!--    border-collapse: separate;-->
+<!--    border-spacing: 0;-->
+<!--    background: #fff;-->
+<!--    border: 1px solid var(&#45;&#45;border);-->
+<!--    border-radius: 8px;-->
+<!--    overflow: hidden;-->
+<!--    user-select: none;-->
+<!--  }-->
+<!--  .prod-table th { position: sticky; top: 0; z-index: 10; background: #163e6c; color: #fff; font-size: 12px; padding: 8px; text-align: left; }-->
+<!--  .prod-table td { padding: 7px 8px; border-bottom: 1px solid var(&#45;&#45;border-light); font-size: 12px; vertical-align: middle; }-->
+<!--  .prod-table tr:hover td { background: #f8fafc; cursor: pointer; }-->
+<!--  .p-img { width: 52px; height: 52px; object-fit: contain; border: 1px solid var(&#45;&#45;border-light); border-radius: 5px; background: #fff; display: block; }-->
+
+<!--  .color-dot {-->
+<!--    display: inline-block;-->
+<!--    width: 9px;-->
+<!--    height: 9px;-->
+<!--    border-radius: 50%;-->
+<!--    border: 1px solid rgba(15, 23, 42, 0.25);-->
+<!--    margin-right: 4px;-->
+<!--    vertical-align: middle;-->
+<!--  }-->
+
+<!--  .modal-mask {-->
+<!--    position: fixed;-->
+<!--    inset: 0;-->
+<!--    z-index: 1000;-->
+<!--    background: rgba(15, 23, 42, 0.58);-->
+<!--    display: none;-->
+<!--    align-items: center;-->
+<!--    justify-content: center;-->
+<!--    padding: 16px;-->
+<!--  }-->
+<!--  .modal-mask.open { display: flex; }-->
+<!--  .modal {-->
+<!--    background: #fff;-->
+<!--    border-radius: 12px;-->
+<!--    width: 100%;-->
+<!--    max-width: 860px;-->
+<!--    max-height: 92vh;-->
+<!--    display: flex;-->
+<!--    flex-direction: column;-->
+<!--    overflow: hidden;-->
+<!--    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);-->
+<!--  }-->
+<!--  .modal-head { padding: 12px 18px; border-bottom: 1px solid var(&#45;&#45;border-light); display: flex; align-items: center; justify-content: space-between; background: #f8fafc; }-->
+<!--  .modal-head h3 { font-size: 15px; font-weight: 700; }-->
+<!--  .modal-close { border: none; background: #e2e8f0; width: 26px; height: 26px; border-radius: 50%; cursor: pointer; font-weight: 700; }-->
+<!--  .modal-body { padding: 16px 18px; overflow-y: auto; flex: 1; }-->
+<!--  .modal-foot { padding: 12px 18px; border-top: 1px solid var(&#45;&#45;border-light); display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #f8fafc; }-->
+
+<!--  .modal-grid-top { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; margin-bottom: 14px; }-->
+<!--  .modal-img-big {-->
+<!--    width: 220px;-->
+<!--    height: 220px;-->
+<!--    border: 1px solid var(&#45;&#45;border-light);-->
+<!--    border-radius: 10px;-->
+<!--    display: flex;-->
+<!--    align-items: center;-->
+<!--    justify-content: center;-->
+<!--    background: #fff;-->
+<!--    padding: 6px;-->
+<!--  }-->
+<!--  .modal-img-big img { max-width: 100%; max-height: 100%; object-fit: contain; }-->
+<!--  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }-->
+<!--  .field label { display: block; font-size: 11px; color: var(&#45;&#45;sub); font-weight: 700; margin-bottom: 2px; }-->
+<!--  .field input { width: 100%; padding: 6px 8px; border: 1px solid #93c5fd; border-radius: 6px; font-size: 12px; outline: none; font-family: inherit; }-->
+<!--  .field input:focus { border-color: var(&#45;&#45;primary); }-->
+<!--  .field .ro { font-size: 12px; padding: 5px 8px; background: #f8fafc; border: 1px solid var(&#45;&#45;border-light); border-radius: 6px; color: var(&#45;&#45;text); word-break: break-all; }-->
+<!--  .field.full { grid-column: 1 / -1; }-->
+
+<!--  .asin-table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 8px; }-->
+<!--  .asin-table th { background: #f1f5f9; padding: 6px 8px; text-align: left; border-bottom: 1px solid var(&#45;&#45;border); }-->
+<!--  .asin-table td { padding: 5px 8px; border-bottom: 1px solid #f1f5f9; word-break: break-all; }-->
+
+<!--  #hoverPreview {-->
+<!--    position: fixed;-->
+<!--    z-index: 9999;-->
+<!--    pointer-events: none;-->
+<!--    display: none;-->
+<!--    background: #fff;-->
+<!--    border: 1px solid var(&#45;&#45;border);-->
+<!--    border-radius: 10px;-->
+<!--    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.28);-->
+<!--    padding: 8px;-->
+<!--    max-width: min(380px, 44vw);-->
+<!--  }-->
+<!--  #hoverPreview img { display: block; max-width: min(360px, 42vw); max-height: min(400px, 72vh); object-fit: contain; border-radius: 6px; }-->
+<!--  #hoverPreviewCap { margin-top: 6px; font-size: 11px; color: var(&#45;&#45;sub); text-align: center; font-weight: 600; }-->
+
+<!--  .toast {-->
+<!--    position: fixed;-->
+<!--    bottom: 20px;-->
+<!--    right: 20px;-->
+<!--    z-index: 9000;-->
+<!--    background: #0f172a;-->
+<!--    color: #fff;-->
+<!--    padding: 10px 16px;-->
+<!--    border-radius: 8px;-->
+<!--    font-size: 13px;-->
+<!--    font-weight: 600;-->
+<!--    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);-->
+<!--    display: none;-->
+<!--  }-->
+<!--  .toast.show { display: block; }-->
+<!--</style>-->
+<!--</head>-->
+<!--<body>-->
+
+<!--<section class="upload-screen" id="uploadScreen">-->
+<!--  <div class="dropzone" id="dropzone">-->
+<!--    <div class="drop-icon">XLSX</div>-->
+<!--    <h1>拖入或点击上传您的产品表现 Excel 表格</h1>-->
+<!--    <p>-->
+<!--      支持 <code>.xlsx</code> / <code>.xls</code> / <code>.csv</code><br />-->
+<!--      支持 <b>按住 Shift 连续多选</b>、<b>所选产品一键统一颜色</b>、备注自动独立分组与本地防丢失记忆-->
+<!--    </p>-->
+<!--    <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none;" />-->
+<!--  </div>-->
+<!--  <div class="engine-status" id="engineStatus">正在检查本地记忆与 Excel 引擎...</div>-->
+
+<!--  <div class="req-preview-card">-->
+<!--    <div class="req-head">-->
+<!--      <h2>📋 需要上传的 Excel 表头要求与标准数据预览（前 10 行示例）</h2>-->
+<!--      <div style="display:flex;gap:8px;">-->
+<!--        <button class="btn" id="copyHeadersBtn">📋 一键复制全部表头</button>-->
+<!--        <button class="btn primary" id="dlSampleXlsxBtn">⬇ 下载标准示例模板 (.xlsx)</button>-->
+<!--      </div>-->
+<!--    </div>-->
+
+<!--    <div class="req-cols-box">-->
+<!--      <div class="req-col-row">-->
+<!--        <strong style="color:#1d4ed8;">必需表头（缺一不可）：</strong>-->
+<!--        <span class="col-tag col-must">SKU</span>-->
+<!--        <span class="col-tag col-must">销量</span>-->
+<!--        <span class="col-tag col-must">销售额</span>-->
+<!--        <span class="col-tag col-must">面料</span>-->
+<!--        <span class="col-tag col-must">品类</span>-->
+<!--        <span class="col-tag col-must">材质</span>-->
+<!--        <span class="col-tag col-must">色号</span>-->
+<!--        <span class="col-tag col-must">颜色</span>-->
+<!--      </div>-->
+<!--      <div class="req-col-row">-->
+<!--        <strong style="color:#475569;">推荐辅助列（用于男女装分开、图片预览与明细定位）：</strong>-->
+<!--        <span class="col-tag col-opt">ASIN</span>-->
+<!--        <span class="col-tag col-opt">父ASIN</span>-->
+<!--        <span class="col-tag col-opt">MSKU</span>-->
+<!--        <span class="col-tag col-opt">品名</span>-->
+<!--        <span class="col-tag col-opt">颜色英文</span>-->
+<!--        <span class="col-tag col-opt">颜色类型</span>-->
+<!--        <span class="col-tag col-opt">运营定级</span>-->
+<!--        <span class="col-tag col-opt">人群</span>-->
+<!--        <span class="col-tag col-opt">图片链接</span>-->
+<!--        <span class="col-tag col-opt">备注（可选，导出时自动生成）</span>-->
+<!--      </div>-->
+<!--    </div>-->
+
+<!--    <div class="sample-scroll">-->
+<!--      <table class="sample-table" id="samplePreviewTable"></table>-->
+<!--    </div>-->
+<!--  </div>-->
+<!--</section>-->
+
+<!--<section class="workbench" id="workbench">-->
+<!--  <header class="topbar">-->
+<!--    <div class="top-left">-->
+<!--      <span class="file-badge" id="fileNameLabel">-</span>-->
+<!--      <select class="sel" id="sheetSelect"></select>-->
+<!--      <span class="save-badge" id="saveBadge">💾 已自动记忆</span>-->
+
+<!--      <div class="seg" id="groupModeSeg">-->
+<!--        <button class="seg-btn active" data-gmode="fabric_cat_cc">面料 + 品类 + 色号</button>-->
+<!--        <button class="seg-btn" data-gmode="fabric_cc">仅面料 + 色号（不分品类）</button>-->
+<!--      </div>-->
+
+<!--      <label class="chk-label">-->
+<!--        <input type="checkbox" id="splitCrowdChk" checked /> 区分人群(男女装分开)-->
+<!--      </label>-->
+<!--      <select class="sel" id="crowdFilterSel" style="display:none;"></select>-->
+<!--    </div>-->
+
+<!--    <div class="top-right">-->
+<!--      <label class="chk-label" title="鼠标放到图片上自动放大"><input type="checkbox" id="hoverZoomChk" checked /> 悬停放大</label>-->
+<!--      <button class="btn" id="undoBtn" disabled>↩ 撤销 (<span id="undoCount">0</span>)</button>-->
+<!--      <button class="btn" id="reuploadBtn">📂 换个文件</button>-->
+<!--      <button class="btn danger-outline" id="clearCacheBtn" title="清空浏览器保存的工作记忆">🗑 清空记忆</button>-->
+<!--      <label class="chk-label"><input type="checkbox" id="overwriteMatChk" checked /> 统一材质写入材质列</label>-->
+<!--      <button class="btn success" id="exportXlsxBtn">⬇ 导出修正后 Excel (.xlsx)</button>-->
+<!--    </div>-->
+<!--  </header>-->
+
+<!--  <div class="status-strip">-->
+<!--    <div class="filter-pills" id="anomalyPills">-->
+<!--      <button class="pill active" data-af="all">全部分组 (<span id="cntAll">0</span>)</button>-->
+<!--      <button class="pill warn-pill" data-af="colErr">⚠ 颜色不一致 (<span id="cntColErr">0</span>)</button>-->
+<!--      <button class="pill" data-af="matErr">材质不统一 (<span id="cntMatErr">0</span>)</button>-->
+<!--      <button class="pill purple-pill" data-af="remarkGrp">🏷 备注独立分组 (<span id="cntRemarkGrp">0</span>)</button>-->
+<!--      <button class="pill" data-af="noCC">缺色号 (<span id="cntNoCC">0</span>)</button>-->
+<!--      <button class="pill" data-af="edited">已手工修正 (<span id="cntEdited">0</span>)</button>-->
+<!--    </div>-->
+<!--    <span style="font-size:12px;color:var(&#45;&#45;sub);" id="globalSummaryText"></span>-->
+<!--  </div>-->
+
+<!--  <div class="panes">-->
+<!--    <aside class="pane">-->
+<!--      <div class="pane-head">-->
+<!--        <div class="pane-title"><span id="leftPaneTitle">面料 → 品类</span></div>-->
+<!--        <input type="text" class="inp" id="treeSearchInp" placeholder="快速查找面料或品类..." />-->
+<!--      </div>-->
+<!--      <div class="pane-body" id="treeBody"></div>-->
+<!--    </aside>-->
+
+<!--    <section class="pane">-->
+<!--      <div class="pane-head">-->
+<!--        <div class="pane-title">-->
+<!--          <span>色号 / 备注分组列表</span>-->
+<!--          <select class="sel" id="grpSortSel" style="padding:2px 6px;font-size:11px;">-->
+<!--            <option value="anomaly">异常优先（备注组紧随）</option>-->
+<!--            <option value="sales">按总销量排序</option>-->
+<!--            <option value="remarkFirst">备注分组置顶</option>-->
+<!--            <option value="cc">按名称排序</option>-->
+<!--          </select>-->
+<!--        </div>-->
+<!--        <input type="text" class="inp" id="grpSearchInp" placeholder="搜色号 / 备注名 / 材质 / 颜色 / SKU..." />-->
+<!--      </div>-->
+<!--      <div class="pane-body" id="grpListBody"></div>-->
+<!--    </section>-->
+
+<!--    <main class="pane">-->
+<!--      <div class="detail-head" id="detailHead"></div>-->
+<!--      <div class="remark-toolbar" id="remarkToolbar"></div>-->
+<!--      <div class="batch-bar" id="batchBar" style="display:none;"></div>-->
+<!--      <div class="detail-body" id="detailBody"></div>-->
+<!--    </main>-->
+<!--  </div>-->
+<!--</section>-->
+
+<!--<div class="modal-mask" id="prodModal">-->
+<!--  <div class="modal">-->
+<!--    <div class="modal-head">-->
+<!--      <h3 id="prodModalTitle">产品详细信息与修改</h3>-->
+<!--      <button class="modal-close" id="closeProdModal">×</button>-->
+<!--    </div>-->
+<!--    <div class="modal-body" id="prodModalBody"></div>-->
+<!--    <div class="modal-foot" id="prodModalFoot"></div>-->
+<!--  </div>-->
+<!--</div>-->
+
+<!--<div id="hoverPreview">-->
+<!--  <img id="hoverPreviewImg" src="" alt="" />-->
+<!--  <div id="hoverPreviewCap"></div>-->
+<!--</div>-->
+<!--<div class="toast" id="toast"></div>-->
+
+<!--<script>-->
+<!--const XLSX_CDNS = [-->
+<!--  "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js",-->
+<!--  "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",-->
+<!--  "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",-->
+<!--  "https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"-->
+<!--];-->
+
+<!--function loadSheetJS(idx = 0) {-->
+<!--  const statusEl = document.getElementById("engineStatus");-->
+<!--  if (window.XLSX) {-->
+<!--    statusEl.innerHTML = "✅ Excel 解析引擎就绪（支持 Shift 连选、所选颜色一键统一、防刷新记忆）";-->
+<!--    statusEl.style.color = "#059669";-->
+<!--    return;-->
+<!--  }-->
+<!--  if (idx >= XLSX_CDNS.length) {-->
+<!--    statusEl.innerHTML = "⚠ 在线 Excel 引擎加载失败，当前仅支持 .csv";-->
+<!--    statusEl.style.color = "#d97706";-->
+<!--    return;-->
+<!--  }-->
+<!--  const s = document.createElement("script");-->
+<!--  s.src = XLSX_CDNS[idx];-->
+<!--  s.onload = () => loadSheetJS(idx + 1);-->
+<!--  s.onerror = () => loadSheetJS(idx + 1);-->
+<!--  document.head.appendChild(s);-->
+<!--}-->
+<!--loadSheetJS(0);-->
+
+<!--const DB_NAME = "fc_visual_cleaner_db_v1";-->
+<!--const DB_STORE = "sessions";-->
+<!--const PATCH_LS_KEY = "fc_cleaner_patch_backup_v1";-->
+<!--const REMARK_TAGS_KEY = "fc_cleaner_remark_tags_v1";-->
+<!--const DEFAULT_REMARK_TAGS = ["印花", "条纹", "波点", "格纹", "扎染/渐变", "蕾丝/拼接", "图色不符", "色差待核"];-->
+
+<!--function openDB() {-->
+<!--  return new Promise((resolve, reject) => {-->
+<!--    if (!window.indexedDB) return reject(new Error("no indexedDB"));-->
+<!--    const req = indexedDB.open(DB_NAME, 1);-->
+<!--    req.onupgradeneeded = () => {-->
+<!--      const db = req.result;-->
+<!--      if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);-->
+<!--    };-->
+<!--    req.onsuccess = () => resolve(req.result);-->
+<!--    req.onerror = () => reject(req.error);-->
+<!--  });-->
+<!--}-->
+
+<!--async function dbPut(key, val) {-->
+<!--  try {-->
+<!--    const db = await openDB();-->
+<!--    return await new Promise((res, rej) => {-->
+<!--      const tx = db.transaction(DB_STORE, "readwrite");-->
+<!--      tx.objectStore(DB_STORE).put(val, key);-->
+<!--      tx.oncomplete = () => res(true);-->
+<!--      tx.onerror = () => rej(tx.error);-->
+<!--    });-->
+<!--  } catch (_) { return false; }-->
+<!--}-->
+
+<!--async function dbGet(key) {-->
+<!--  try {-->
+<!--    const db = await openDB();-->
+<!--    return await new Promise((res, rej) => {-->
+<!--      const tx = db.transaction(DB_STORE, "readonly");-->
+<!--      const req = tx.objectStore(DB_STORE).get(key);-->
+<!--      req.onsuccess = () => res(req.result);-->
+<!--      req.onerror = () => rej(req.error);-->
+<!--    });-->
+<!--  } catch (_) { return null; }-->
+<!--}-->
+
+<!--async function dbClearAll() {-->
+<!--  try {-->
+<!--    const db = await openDB();-->
+<!--    await new Promise((res) => {-->
+<!--      const tx = db.transaction(DB_STORE, "readwrite");-->
+<!--      tx.objectStore(DB_STORE).clear();-->
+<!--      tx.oncomplete = () => res();-->
+<!--      tx.onerror = () => res();-->
+<!--    });-->
+<!--  } catch (_) {}-->
+<!--  try { localStorage.removeItem(PATCH_LS_KEY); } catch (_) {}-->
+<!--}-->
+
+<!--function nowTimeStr() {-->
+<!--  const d = new Date();-->
+<!--  return [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, "0")).join(":");-->
+<!--}-->
+<!--function updateSaveBadge(text) {-->
+<!--  const el = document.getElementById("saveBadge");-->
+<!--  if (el) el.textContent = text;-->
+<!--}-->
+
+<!--async function saveBaseSession() {-->
+<!--  if (!app.rows.length) return;-->
+<!--  await dbPut("base_session", {-->
+<!--    fileName: app.fileName,-->
+<!--    sheetNames: app.sheetNames,-->
+<!--    activeSheet: app.activeSheet,-->
+<!--    origHeaders: app.origHeaders,-->
+<!--    rawRows: app.rows.map(r => r._raw),-->
+<!--    savedAt: new Date().toLocaleString("zh-CN"),-->
+<!--  });-->
+<!--  savePatchSession();-->
+<!--}-->
+
+<!--let patchSaveTimer = null;-->
+<!--function savePatchSession() {-->
+<!--  if (!app.rows.length) return;-->
+<!--  clearTimeout(patchSaveTimer);-->
+<!--  patchSaveTimer = setTimeout(async () => {-->
+<!--    const edits = {};-->
+<!--    for (const r of app.rows) {-->
+<!--      if (r._edited) {-->
+<!--        edits[r._id] = { f: r.f, c: r.c, cc: r.cc, m: r.m, col: r.col, remark: r.remark };-->
+<!--      }-->
+<!--    }-->
+<!--    const patch = {-->
+<!--      fileName: app.fileName,-->
+<!--      activeSheet: app.activeSheet,-->
+<!--      rowCount: app.rows.length,-->
+<!--      edits,-->
+<!--      manualGroupMat: app.manualGroupMat,-->
+<!--      undoStack: app.undoStack.slice(-30),-->
+<!--      ui: {-->
+<!--        groupMode: app.groupMode,-->
+<!--        splitCrowd: app.splitCrowd,-->
+<!--        crowdFilter: app.crowdFilter,-->
+<!--        anomalyFilter: app.anomalyFilter,-->
+<!--        selFabric: app.selFabric,-->
+<!--        selCat: app.selCat,-->
+<!--        selGroupKey: app.selGroupKey,-->
+<!--        viewMode: app.viewMode,-->
+<!--        displayLayout: app.displayLayout,-->
+<!--        itemSort: app.itemSort,-->
+<!--      },-->
+<!--      savedAt: nowTimeStr(),-->
+<!--    };-->
+<!--    try { localStorage.setItem(PATCH_LS_KEY, JSON.stringify(patch)); } catch (_) {}-->
+<!--    await dbPut("patch_session", patch);-->
+<!--    updateSaveBadge(`💾 已自动保存 ${patch.savedAt}`);-->
+<!--  }, 120);-->
+<!--}-->
+
+<!--function loadRemarkTags() {-->
+<!--  try {-->
+<!--    const raw = localStorage.getItem(REMARK_TAGS_KEY);-->
+<!--    if (raw) {-->
+<!--      const arr = JSON.parse(raw);-->
+<!--      if (Array.isArray(arr) && arr.length) return arr;-->
+<!--    }-->
+<!--  } catch (_) {}-->
+<!--  return [...DEFAULT_REMARK_TAGS];-->
+<!--}-->
+<!--function saveRemarkTags() {-->
+<!--  try { localStorage.setItem(REMARK_TAGS_KEY, JSON.stringify(app.remarkTags)); } catch (_) {}-->
+<!--}-->
+
+<!--const COLOR_MAP = {-->
+<!--  "黑": "#1e293b", "黑色": "#111827", "固色黑": "#0f172a",-->
+<!--  "白": "#ffffff", "白色": "#ffffff", "本白": "#fafaf9", "米白": "#fefce8",-->
+<!--  "灰": "#9ca3af", "灰色": "#9ca3af", "浅灰": "#d1d5db", "深灰": "#4b5563", "麻灰": "#94a3b8", "花灰": "#9ca3af", "浅花灰": "#cbd5e1",-->
+<!--  "红": "#ef4444", "红色": "#dc2626", "酒红": "#7f1d1d", "枣红": "#881337",-->
+<!--  "粉": "#f472b6", "粉色": "#f472b6", "浅粉": "#fbcfe8",-->
+<!--  "蓝": "#3b82f6", "蓝色": "#2563eb", "浅蓝": "#93c5fd", "宝蓝": "#1d4ed8", "藏青": "#1e3a8a",-->
+<!--  "绿": "#22c55e", "绿色": "#16a34a", "军绿": "#3f6212", "墨绿": "#14532d",-->
+<!--  "黄": "#eab308", "黄色": "#eab308", "姜黄": "#ca8a04",-->
+<!--  "紫": "#a855f7", "紫色": "#9333ea", "香芋紫": "#d8b4fe",-->
+<!--  "棕": "#92400e", "棕色": "#78350f", "咖啡": "#78350f", "深咖": "#451a03",-->
+<!--  "卡其": "#d6b88d", "杏色": "#fed7aa", "米色": "#f5f5dc", "橙": "#f97316", "橙色": "#f97316"-->
+<!--};-->
+<!--const EMPTY_TOKENS = new Set(["", "nan", "NaN", "None", "<NA>", "null", "NULL", "-", "/", "无"]);-->
+
+<!--const app = {-->
+<!--  workbook: null,-->
+<!--  fileName: "",-->
+<!--  sheetNames: [],-->
+<!--  activeSheet: "",-->
+<!--  origHeaders: [],-->
+<!--  rows: [],-->
+<!--  groupMode: "fabric_cat_cc",-->
+<!--  splitCrowd: true,-->
+<!--  crowdFilter: "ALL",-->
+<!--  anomalyFilter: "all",-->
+<!--  treeSearch: "",-->
+<!--  grpSearch: "",-->
+<!--  grpSort: "anomaly",-->
+<!--  selFabric: "ALL",-->
+<!--  selCat: "ALL",-->
+<!--  openFabrics: new Set(),-->
+<!--  selGroupKey: "",-->
+<!--  viewMode: "sku",-->
+<!--  displayLayout: "gallery",-->
+<!--  itemSort: "mismatch",-->
+<!--  multiSelectMode: false,-->
+<!--  hoverZoom: true,-->
+<!--  manualGroupMat: {},-->
+<!--  remarkTags: loadRemarkTags(),-->
+<!--  undoStack: [],-->
+<!--  selectedRowIds: new Set(),-->
+<!--  lastCheckedIdx: null,-->
+<!--  lastCheckAction: true,-->
+<!--  currentItems: [],-->
+<!--  modalItem: null,-->
+<!--  groups: [],-->
+<!--  groupMap: new Map(),-->
+<!--  ccAutoMatMap: new Map(),-->
+<!--};-->
+
+<!--function clearSelectionState() {-->
+<!--  app.selectedRowIds.clear();-->
+<!--  app.lastCheckedIdx = null;-->
+<!--  app.lastCheckAction = true;-->
+<!--}-->
+
+<!--function esc(s) {-->
+<!--  return String(s ?? "")-->
+<!--    .replace(/&/g, "&amp;").replace(/</g, "&lt;")-->
+<!--    .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");-->
+<!--}-->
+<!--function cleanVal(v) { const s = String(v ?? "").trim(); return EMPTY_TOKENS.has(s) ? "" : s; }-->
+<!--function cleanHeader(h) { return String(h ?? "").replace(/[\ufeff\xa0\u200b\r\n]/g, "").trim(); }-->
+<!--function toNum(v) { const n = Number(String(v ?? "0").replace(/[,$¥\s]/g, "")); return Number.isFinite(n) ? n : 0; }-->
+<!--function fmtNum(n) {-->
+<!--  const num = Number(n || 0);-->
+<!--  if (Math.abs(num - Math.round(num)) < 1e-6) return Math.round(num).toLocaleString("zh-CN");-->
+<!--  return num.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });-->
+<!--}-->
+<!--function getColorHex(name) {-->
+<!--  const s = String(name || "").trim();-->
+<!--  if (COLOR_MAP[s]) return COLOR_MAP[s];-->
+<!--  for (const [k, v] of Object.entries(COLOR_MAP)) if (s.includes(k)) return v;-->
+<!--  return "#cbd5e1";-->
+<!--}-->
+
+<!--let toastTimer = null;-->
+<!--function showToast(msg) {-->
+<!--  const el = document.getElementById("toast");-->
+<!--  el.textContent = msg;-->
+<!--  el.classList.add("show");-->
+<!--  clearTimeout(toastTimer);-->
+<!--  toastTimer = setTimeout(() => el.classList.remove("show"), 2800);-->
+<!--}-->
+
+<!--function mergeRemarkStr(existing, addTag, overwrite = false) {-->
+<!--  const cleanAdd = String(addTag || "").trim();-->
+<!--  if (!cleanAdd) return existing || "";-->
+<!--  if (overwrite || !existing) return cleanAdd;-->
+<!--  const parts = existing.split(/[;；,，]/).map(x => x.trim()).filter(Boolean);-->
+<!--  if (!parts.includes(cleanAdd)) parts.push(cleanAdd);-->
+<!--  return parts.join("；");-->
+<!--}-->
+
+<!--function buildRowsFromRaw(rawJson) {-->
+<!--  const rawKeys = Object.keys(rawJson[0]);-->
+<!--  const keyMap = {};-->
+<!--  app.origHeaders = rawKeys.map(k => { const ck = cleanHeader(k); keyMap[k] = ck; return ck; });-->
+
+<!--  app.rows = rawJson.map((r, idx) => {-->
+<!--    const normObj = {};-->
+<!--    for (const oldK of rawKeys) normObj[keyMap[oldK]] = r[oldK];-->
+<!--    const f = cleanVal(normObj["面料"]);-->
+<!--    const c = cleanVal(normObj["品类"]);-->
+<!--    const cc = cleanVal(normObj["色号"]);-->
+<!--    const m = cleanVal(normObj["材质"]);-->
+<!--    const col = cleanVal(normObj["颜色"]);-->
+<!--    const cr = cleanVal(normObj["人群"]);-->
+<!--    const remark = cleanVal(normObj["备注"]);-->
+<!--    return {-->
+<!--      _id: idx,-->
+<!--      _raw: normObj,-->
+<!--      _orig: { f, c, cc, m, col, cr, remark },-->
+<!--      _edited: false,-->
+<!--      f, c, cc, m, col, cr, remark,-->
+<!--      sku: cleanVal(normObj["SKU"]) || cleanVal(normObj["ASIN"]) || ("ROW_" + (idx + 1)),-->
+<!--      asin: cleanVal(normObj["ASIN"]),-->
+<!--      msku: cleanVal(normObj["MSKU"]),-->
+<!--      ttl: cleanVal(normObj["品名"]),-->
+<!--      grade: cleanVal(normObj["运营定级"]) || "未定级",-->
+<!--      colEn: cleanVal(normObj["颜色英文"]),-->
+<!--      colTp: cleanVal(normObj["颜色类型"]),-->
+<!--      sales: toNum(normObj["销量"]),-->
+<!--      rev: toNum(normObj["销售额"]),-->
+<!--      img: cleanVal(normObj["图片链接"]),-->
+<!--    };-->
+<!--  });-->
+<!--}-->
+
+<!--function applyPatchObj(patch) {-->
+<!--  if (!patch) return;-->
+<!--  const edits = patch.edits || {};-->
+<!--  for (const [idStr, ed] of Object.entries(edits)) {-->
+<!--    const r = app.rows[Number(idStr)];-->
+<!--    if (r) { Object.assign(r, ed); r._edited = true; }-->
+<!--  }-->
+<!--  app.manualGroupMat = patch.manualGroupMat || {};-->
+<!--  app.undoStack = patch.undoStack || [];-->
+<!--  if (patch.ui) {-->
+<!--    app.groupMode = patch.ui.groupMode || "fabric_cat_cc";-->
+<!--    app.splitCrowd = patch.ui.splitCrowd !== undefined ? patch.ui.splitCrowd : true;-->
+<!--    app.crowdFilter = patch.ui.crowdFilter || "ALL";-->
+<!--    app.anomalyFilter = patch.ui.anomalyFilter || "all";-->
+<!--    app.selFabric = patch.ui.selFabric || "ALL";-->
+<!--    app.selCat = patch.ui.selCat || "ALL";-->
+<!--    app.selGroupKey = patch.ui.selGroupKey || "";-->
+<!--    app.viewMode = patch.ui.viewMode || "sku";-->
+<!--    app.displayLayout = patch.ui.displayLayout || "gallery";-->
+<!--    app.itemSort = patch.ui.itemSort || "mismatch";-->
+<!--  }-->
+<!--}-->
+
+<!--function syncToolbarControlsFromState() {-->
+<!--  document.getElementById("fileNameLabel").textContent = app.fileName;-->
+<!--  document.querySelectorAll("#groupModeSeg .seg-btn").forEach(b => {-->
+<!--    b.classList.toggle("active", b.getAttribute("data-gmode") === app.groupMode);-->
+<!--  });-->
+<!--  document.getElementById("splitCrowdChk").checked = app.splitCrowd;-->
+
+<!--  const crowds = Array.from(new Set(app.rows.map(r => r.cr || "未标注人群"))).sort();-->
+<!--  const cSel = document.getElementById("crowdFilterSel");-->
+<!--  cSel.innerHTML = `<option value="ALL">全部人群</option>` + crowds.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join("");-->
+<!--  cSel.value = crowds.includes(app.crowdFilter) || app.crowdFilter === "ALL" ? app.crowdFilter : "ALL";-->
+<!--  cSel.style.display = app.splitCrowd ? "inline-block" : "none";-->
+
+<!--  document.querySelectorAll("#anomalyPills .pill").forEach(p => {-->
+<!--    p.classList.toggle("active", p.getAttribute("data-af") === app.anomalyFilter);-->
+<!--  });-->
+<!--  if (app.selFabric !== "ALL") app.openFabrics.add(app.selFabric);-->
+<!--}-->
+
+<!--async function tryAutoRestore() {-->
+<!--  const base = await dbGet("base_session");-->
+<!--  if (!base || !base.rawRows || !base.rawRows.length) return;-->
+
+<!--  let patch = await dbGet("patch_session");-->
+<!--  if (!patch) {-->
+<!--    try {-->
+<!--      const lsRaw = localStorage.getItem(PATCH_LS_KEY);-->
+<!--      if (lsRaw) patch = JSON.parse(lsRaw);-->
+<!--    } catch (_) {}-->
+<!--  }-->
+
+<!--  app.fileName = base.fileName || "上次表格.xlsx";-->
+<!--  app.sheetNames = base.sheetNames || [base.activeSheet || "Sheet1"];-->
+<!--  app.activeSheet = base.activeSheet || app.sheetNames[0];-->
+<!--  document.getElementById("sheetSelect").innerHTML = app.sheetNames.map(s =>-->
+<!--    `<option value="${esc(s)}" ${s === app.activeSheet ? "selected" : ""}>Sheet: ${esc(s)}</option>`-->
+<!--  ).join("");-->
+
+<!--  buildRowsFromRaw(base.rawRows);-->
+<!--  if (patch && patch.fileName === app.fileName && patch.rowCount === app.rows.length) {-->
+<!--    applyPatchObj(patch);-->
+<!--  }-->
+
+<!--  syncToolbarControlsFromState();-->
+<!--  document.getElementById("uploadScreen").style.display = "none";-->
+<!--  document.getElementById("workbench").classList.add("active");-->
+<!--  recomputeAndRender(false);-->
+
+<!--  const editedCnt = app.rows.filter(r => r._edited).length;-->
+<!--  updateSaveBadge(`💾 已恢复记忆${patch?.savedAt ? " (" + patch.savedAt + ")" : ""}`);-->
+<!--  showToast(`✅ 已自动恢复上次工作记忆：${app.fileName}（已修正 ${editedCnt} 行）`);-->
+<!--}-->
+
+<!--function handleFile(file) {-->
+<!--  if (!file) return;-->
+<!--  app.fileName = file.name;-->
+<!--  const reader = new FileReader();-->
+
+<!--  if (file.name.toLowerCase().endsWith(".csv")) {-->
+<!--    reader.onload = (e) => {-->
+<!--      if (window.XLSX) loadWorkbook(XLSX.read(e.target.result, { type: "string" }));-->
+<!--      else alert("Excel 引擎未就绪，请联网后重试");-->
+<!--    };-->
+<!--    reader.readAsText(file, "UTF-8");-->
+<!--    return;-->
+<!--  }-->
+
+<!--  if (!window.XLSX) { alert("Excel 解析引擎未加载成功，请检查网络后刷新！"); return; }-->
+<!--  reader.onload = (e) => {-->
+<!--    try { loadWorkbook(XLSX.read(new Uint8Array(e.target.result), { type: "array" })); }-->
+<!--    catch (err) { alert("解析 Excel 失败：" + err.message); }-->
+<!--  };-->
+<!--  reader.readAsArrayBuffer(file);-->
+<!--}-->
+
+<!--function loadWorkbook(wb) {-->
+<!--  app.workbook = wb;-->
+<!--  app.sheetNames = wb.SheetNames || [];-->
+<!--  if (!app.sheetNames.length) { alert("Excel 中未检测到 Sheet！"); return; }-->
+
+<!--  let bestSheet = app.sheetNames[0], bestScore = -1;-->
+<!--  for (const sName of app.sheetNames) {-->
+<!--    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[sName], { header: 1, range: 0 });-->
+<!--    if (!aoa || aoa.length < 2) continue;-->
+<!--    const hdrs = aoa[0].map(cleanHeader);-->
+<!--    const score = ["面料", "品类", "色号", "材质", "颜色", "SKU"].filter(k => hdrs.includes(k)).length * 100 + Math.min(aoa.length, 99);-->
+<!--    if (score > bestScore) { bestScore = score; bestSheet = sName; }-->
+<!--  }-->
+
+<!--  document.getElementById("sheetSelect").innerHTML = app.sheetNames.map(s =>-->
+<!--    `<option value="${esc(s)}" ${s === bestSheet ? "selected" : ""}>Sheet: ${esc(s)}</option>`-->
+<!--  ).join("");-->
+
+<!--  loadSheet(bestSheet);-->
+<!--  document.getElementById("uploadScreen").style.display = "none";-->
+<!--  document.getElementById("workbench").classList.add("active");-->
+<!--}-->
+
+<!--function loadSheet(sheetName) {-->
+<!--  app.activeSheet = sheetName;-->
+<!--  const rawJson = XLSX.utils.sheet_to_json(app.workbook.Sheets[sheetName], { defval: "" });-->
+<!--  if (!rawJson.length) { alert(`Sheet [${sheetName}] 无数据！`); return; }-->
+
+<!--  buildRowsFromRaw(rawJson);-->
+<!--  app.manualGroupMat = {};-->
+<!--  app.undoStack = [];-->
+<!--  clearSelectionState();-->
+<!--  app.selFabric = "ALL";-->
+<!--  app.selCat = "ALL";-->
+<!--  app.selGroupKey = "";-->
+<!--  app.crowdFilter = "ALL";-->
+
+<!--  try {-->
+<!--    const lsRaw = localStorage.getItem(PATCH_LS_KEY);-->
+<!--    if (lsRaw) {-->
+<!--      const oldPatch = JSON.parse(lsRaw);-->
+<!--      const editCnt = Object.keys(oldPatch.edits || {}).length;-->
+<!--      if (-->
+<!--        oldPatch.fileName === app.fileName &&-->
+<!--        oldPatch.activeSheet === app.activeSheet &&-->
+<!--        oldPatch.rowCount === app.rows.length &&-->
+<!--        (editCnt > 0 || Object.keys(oldPatch.manualGroupMat || {}).length > 0)-->
+<!--      ) {-->
+<!--        if (confirm(`检测到本地存有【${app.fileName}】上次的清洗修改记忆（共 ${editCnt} 行修正），是否立即恢复？\n\n点【确定】延续上次进度，点【取消】按原表重新开始。`)) {-->
+<!--          applyPatchObj(oldPatch);-->
+<!--        }-->
+<!--      }-->
+<!--    }-->
+<!--  } catch (_) {}-->
+
+<!--  syncToolbarControlsFromState();-->
+<!--  saveBaseSession();-->
+<!--  recomputeAndRender(false);-->
+<!--}-->
+
+<!--function makeCCOnlyKey(r) {-->
+<!--  const crPart = app.splitCrowd ? (r.cr || "未标注人群") : "_ALL_";-->
+<!--  const fPart = r.f || "未标注面料";-->
+<!--  const cPart = app.groupMode === "fabric_cat_cc" ? (r.c || "未标注品类") : "_ALL_CAT_";-->
+<!--  const ccPart = r.cc || "未标注色号";-->
+<!--  return `${crPart}|||${fPart}|||${cPart}|||CC:${ccPart}`;-->
+<!--}-->
+
+<!--function makeGroupKey(r) {-->
+<!--  const crPart = app.splitCrowd ? (r.cr || "未标注人群") : "_ALL_";-->
+<!--  const fPart = r.f || "未标注面料";-->
+<!--  const cPart = app.groupMode === "fabric_cat_cc" ? (r.c || "未标注品类") : "_ALL_CAT_";-->
+<!--  const rem = (r.remark || "").trim();-->
+<!--  if (rem) {-->
+<!--    return `${crPart}|||${fPart}|||${cPart}|||REMARK:${rem}`;-->
+<!--  }-->
+<!--  const ccPart = r.cc || "未标注色号";-->
+<!--  return `${crPart}|||${fPart}|||${cPart}|||CC:${ccPart}`;-->
+<!--}-->
+
+<!--function recomputeGroups() {-->
+<!--  const gMap = new Map();-->
+
+<!--  for (const r of app.rows) {-->
+<!--    const crVal = r.cr || "未标注人群";-->
+<!--    if (app.splitCrowd && app.crowdFilter !== "ALL" && crVal !== app.crowdFilter) continue;-->
+
+<!--    const k = makeGroupKey(r);-->
+<!--    const rem = (r.remark || "").trim();-->
+<!--    const isRemGrp = Boolean(rem);-->
+
+<!--    if (!gMap.has(k)) {-->
+<!--      gMap.set(k, {-->
+<!--        key: k,-->
+<!--        isRemarkGroup: isRemGrp,-->
+<!--        remarkName: rem,-->
+<!--        crowd: app.splitCrowd ? crVal : "全部人群",-->
+<!--        fabric: r.f || "未标注面料",-->
+<!--        category: app.groupMode === "fabric_cat_cc" ? (r.c || "未标注品类") : "全品类合并",-->
+<!--        colorCode: isRemGrp ? `备注:${rem}` : (r.cc || "未标注色号"),-->
+<!--        hasCC: isRemGrp ? true : Boolean(r.cc),-->
+<!--        rows: [],-->
+<!--        sales: 0, rev: 0,-->
+<!--        matStats: new Map(), colStats: new Map(),-->
+<!--        ccSet: new Set(), catSet: new Set(), skuSet: new Set(),-->
+<!--        hasEdited: false,-->
+<!--        repImg: "", bestImgSales: -1,-->
+<!--      });-->
+<!--    }-->
+<!--    const g = gMap.get(k);-->
+<!--    g.rows.push(r);-->
+<!--    g.sales += r.sales;-->
+<!--    g.rev += r.rev;-->
+<!--    if (r.cc) g.ccSet.add(r.cc);-->
+<!--    if (r.c) g.catSet.add(r.c);-->
+<!--    g.skuSet.add(r.sku);-->
+<!--    if (r._edited) g.hasEdited = true;-->
+
+<!--    if (r.img && (r.sales > g.bestImgSales || !g.repImg)) {-->
+<!--      g.bestImgSales = r.sales;-->
+<!--      g.repImg = r.img;-->
+<!--    }-->
+<!--    if (r.m) {-->
+<!--      if (!g.matStats.has(r.m)) g.matStats.set(r.m, { count: 0, sales: 0 });-->
+<!--      const ms = g.matStats.get(r.m);-->
+<!--      ms.count += 1;-->
+<!--      ms.sales += r.sales;-->
+<!--    }-->
+<!--    const colLabel = r.col || "空";-->
+<!--    if (!g.colStats.has(colLabel)) g.colStats.set(colLabel, { count: 0, sales: 0 });-->
+<!--    const cs = g.colStats.get(colLabel);-->
+<!--    cs.count += 1;-->
+<!--    cs.sales += r.sales;-->
+<!--  }-->
+
+<!--  app.ccAutoMatMap = new Map();-->
+<!--  for (const g of gMap.values()) {-->
+<!--    let autoMat = "", bestCount = -1, bestSales = -1;-->
+<!--    for (const [mat, st] of g.matStats.entries()) {-->
+<!--      if (st.count > bestCount || (st.count === bestCount && st.sales > bestSales)) {-->
+<!--        bestCount = st.count; bestSales = st.sales; autoMat = mat;-->
+<!--      }-->
+<!--    }-->
+<!--    g.autoMat = autoMat || "未标注材质";-->
+<!--    g.unifiedMat = app.manualGroupMat[g.key] !== undefined ? app.manualGroupMat[g.key] : g.autoMat;-->
+
+<!--    if (!g.isRemarkGroup) {-->
+<!--      app.ccAutoMatMap.set(g.key, g.unifiedMat);-->
+<!--    }-->
+
+<!--    const nonEmptyCols = Array.from(g.colStats.keys()).filter(x => x !== "空");-->
+<!--    g.colList = nonEmptyCols;-->
+<!--    g.colMismatch = g.isRemarkGroup ? false : (nonEmptyCols.length > 1);-->
+<!--    g.matMismatch = g.matStats.size > 1;-->
+<!--    g.matList = Array.from(g.matStats.entries())-->
+<!--      .sort((a, b) => (b[1].count - a[1].count) || (b[1].sales - a[1].sales))-->
+<!--      .map(([name, st]) => ({ name, count: st.count, sales: st.sales }));-->
+
+<!--    g.colOptionsList = Array.from(g.colStats.entries())-->
+<!--      .filter(([c]) => c !== "空")-->
+<!--      .sort((a, b) => (b[1].count - a[1].count) || (b[1].sales - a[1].sales))-->
+<!--      .map(([name, st]) => ({ name, count: st.count, sales: st.sales }));-->
+
+<!--    let mainCol = "", mainColCnt = -1, mainColSales = -1;-->
+<!--    for (const [c, st] of g.colStats.entries()) {-->
+<!--      if (c !== "空" && (st.count > mainColCnt || (st.count === mainColCnt && st.sales > mainColSales))) {-->
+<!--        mainColCnt = st.count;-->
+<!--        mainColSales = st.sales;-->
+<!--        mainCol = c;-->
+<!--      }-->
+<!--    }-->
+<!--    g.mainColor = mainCol;-->
+<!--  }-->
+
+<!--  app.groupMap = gMap;-->
+<!--  app.groups = Array.from(gMap.values());-->
+<!--}-->
+
+<!--function recomputeAndRender(shouldSavePatch = true) {-->
+<!--  recomputeGroups();-->
+<!--  renderStatusCounts();-->
+<!--  renderLeftTree();-->
+<!--  renderGroupList();-->
+<!--  renderDetailPane();-->
+<!--  document.getElementById("undoBtn").disabled = app.undoStack.length === 0;-->
+<!--  document.getElementById("undoCount").textContent = app.undoStack.length;-->
+<!--  if (shouldSavePatch) savePatchSession();-->
+<!--}-->
+
+<!--function renderStatusCounts() {-->
+<!--  let colErr = 0, matErr = 0, remGrp = 0, noCC = 0, edited = 0;-->
+<!--  for (const g of app.groups) {-->
+<!--    if (g.colMismatch) colErr++;-->
+<!--    if (g.matMismatch && !g.isRemarkGroup) matErr++;-->
+<!--    if (g.isRemarkGroup) remGrp++;-->
+<!--    if (!g.isRemarkGroup && !g.hasCC) noCC++;-->
+<!--    if (g.hasEdited) edited++;-->
+<!--  }-->
+<!--  document.getElementById("cntAll").textContent = app.groups.length;-->
+<!--  document.getElementById("cntColErr").textContent = colErr;-->
+<!--  document.getElementById("cntMatErr").textContent = matErr;-->
+<!--  document.getElementById("cntRemarkGrp").textContent = remGrp;-->
+<!--  document.getElementById("cntNoCC").textContent = noCC;-->
+<!--  document.getElementById("cntEdited").textContent = edited;-->
+
+<!--  const editedRows = app.rows.filter(r => r._edited).length;-->
+<!--  const remarkedRows = app.rows.filter(r => r.remark).length;-->
+<!--  document.getElementById("globalSummaryText").textContent =-->
+<!--    `总行数:${app.rows.length.toLocaleString()} ｜ 独立备注组:${remGrp}组(${remarkedRows}行) ｜ 已修正:${editedRows}行`;-->
+<!--}-->
+
+<!--function matchAnomaly(g) {-->
+<!--  if (app.anomalyFilter === "colErr") return g.colMismatch;-->
+<!--  if (app.anomalyFilter === "matErr") return g.matMismatch && !g.isRemarkGroup;-->
+<!--  if (app.anomalyFilter === "remarkGrp") return g.isRemarkGroup;-->
+<!--  if (app.anomalyFilter === "noCC") return !g.isRemarkGroup && !g.hasCC;-->
+<!--  if (app.anomalyFilter === "edited") return g.hasEdited;-->
+<!--  return true;-->
+<!--}-->
+
+<!--function renderLeftTree() {-->
+<!--  const onlyFabric = app.groupMode === "fabric_cc";-->
+<!--  document.getElementById("leftPaneTitle").textContent = onlyFabric ? "面料列表（不分品类）" : "面料 → 品类";-->
+
+<!--  const fabMap = new Map();-->
+<!--  let totalGrp = 0, totalErr = 0;-->
+
+<!--  for (const g of app.groups) {-->
+<!--    if (!matchAnomaly(g)) continue;-->
+<!--    totalGrp++;-->
+<!--    if (g.colMismatch) totalErr++;-->
+<!--    if (!fabMap.has(g.fabric)) fabMap.set(g.fabric, { name: g.fabric, cnt: 0, err: 0, sales: 0, cats: new Map() });-->
+<!--    const f = fabMap.get(g.fabric);-->
+<!--    f.cnt++;-->
+<!--    if (g.colMismatch) f.err++;-->
+<!--    f.sales += g.sales;-->
+<!--    if (!onlyFabric) {-->
+<!--      if (!f.cats.has(g.category)) f.cats.set(g.category, { name: g.category, cnt: 0, err: 0, sales: 0 });-->
+<!--      const c = f.cats.get(g.category);-->
+<!--      c.cnt++;-->
+<!--      if (g.colMismatch) c.err++;-->
+<!--      c.sales += g.sales;-->
+<!--    }-->
+<!--  }-->
+
+<!--  const kw = app.treeSearch.trim().toLowerCase();-->
+<!--  const fabrics = Array.from(fabMap.values()).sort((a, b) => (b.err - a.err) || (b.sales - a.sales));-->
+
+<!--  let html = `-->
+<!--    <div class="tree-all ${app.selFabric === "ALL" ? "tree-active" : ""}" data-tree-pick="1" data-f="ALL" data-c="ALL">-->
+<!--      <span>全部 (${totalGrp}组)</span>-->
+<!--      ${totalErr ? `<span class="badge-err">⚠${totalErr}</span>` : ""}-->
+<!--    </div>-->
+<!--  `;-->
+
+<!--  for (const f of fabrics) {-->
+<!--    const cats = Array.from(f.cats.values()).sort((a, b) => (b.err - a.err) || (b.sales - a.sales));-->
+<!--    const fHit = !kw || f.name.toLowerCase().includes(kw);-->
+<!--    const hitCats = kw ? cats.filter(c => fHit || c.name.toLowerCase().includes(kw)) : cats;-->
+<!--    if (kw && !fHit && hitCats.length === 0) continue;-->
+
+<!--    const isOpen = !onlyFabric && (app.openFabrics.has(f.name) || (kw && !fHit && hitCats.length > 0));-->
+<!--    const isFAct = app.selFabric === f.name && (onlyFabric || app.selCat === "ALL");-->
+
+<!--    const catHtml = onlyFabric ? "" : hitCats.map(c => {-->
+<!--      const isCAct = app.selFabric === f.name && app.selCat === c.name;-->
+<!--      return `-->
+<!--        <div class="cat-row ${isCAct ? "tree-active" : ""}" data-tree-pick="1" data-f="${esc(f.name)}" data-c="${esc(c.name)}">-->
+<!--          <span class="trunc" title="${esc(c.name)}">${esc(c.name)} (${c.cnt})</span>-->
+<!--          ${c.err ? `<span class="badge-err">${c.err}</span>` : ""}-->
+<!--        </div>`;-->
+<!--    }).join("");-->
+
+<!--    html += `-->
+<!--      <div class="fab-item ${isOpen ? "open" : ""}">-->
+<!--        <div class="fab-head ${isFAct ? "tree-active" : ""}" data-tree-pick="1" data-f="${esc(f.name)}" data-c="ALL">-->
+<!--          <div class="fab-left">-->
+<!--            ${onlyFabric ? "" : `<span class="arrow" data-fab-arrow="${esc(f.name)}">▶</span>`}-->
+<!--            <span class="trunc" title="${esc(f.name)}">${esc(f.name)} (${f.cnt})</span>-->
+<!--          </div>-->
+<!--          ${f.err ? `<span class="badge-err">${f.err}</span>` : ""}-->
+<!--        </div>-->
+<!--        ${onlyFabric ? "" : `<div class="fab-cats">${catHtml}</div>`}-->
+<!--      </div>`;-->
+<!--  }-->
+<!--  document.getElementById("treeBody").innerHTML = html;-->
+<!--}-->
+
+<!--function getScopedGroups() {-->
+<!--  const kw = app.grpSearch.trim().toLowerCase();-->
+<!--  const list = app.groups.filter(g => {-->
+<!--    if (!matchAnomaly(g)) return false;-->
+<!--    if (app.selFabric !== "ALL" && g.fabric !== app.selFabric) return false;-->
+<!--    if (app.groupMode === "fabric_cat_cc" && app.selCat !== "ALL" && g.category !== app.selCat) return false;-->
+<!--    if (kw) {-->
+<!--      const hay = `${g.colorCode} ${g.remarkName} ${g.unifiedMat} ${g.fabric} ${g.category} ${g.colList.join(" ")}`.toLowerCase();-->
+<!--      if (!hay.includes(kw) && !g.rows.some(r => `${r.sku} ${r.cc}`.toLowerCase().includes(kw))) return false;-->
+<!--    }-->
+<!--    return true;-->
+<!--  });-->
+
+<!--  list.sort((a, b) => {-->
+<!--    if (app.grpSort === "remarkFirst") {-->
+<!--      if (a.isRemarkGroup !== b.isRemarkGroup) return a.isRemarkGroup ? -1 : 1;-->
+<!--      return b.sales - a.sales;-->
+<!--    }-->
+<!--    if (app.grpSort === "anomaly") {-->
+<!--      const sa = (a.colMismatch ? 100 : 0) + (a.isRemarkGroup ? 20 : 0) + (a.matMismatch ? 10 : 0) + (!a.hasCC ? 5 : 0);-->
+<!--      const sb = (b.colMismatch ? 100 : 0) + (b.isRemarkGroup ? 20 : 0) + (b.matMismatch ? 10 : 0) + (!b.hasCC ? 5 : 0);-->
+<!--      if (sb !== sa) return sb - sa;-->
+<!--      return b.sales - a.sales;-->
+<!--    }-->
+<!--    if (app.grpSort === "cc") return a.colorCode.localeCompare(b.colorCode, "zh-CN");-->
+<!--    return b.sales - a.sales;-->
+<!--  });-->
+<!--  return list;-->
+<!--}-->
+
+<!--function renderGroupList() {-->
+<!--  const list = getScopedGroups();-->
+<!--  if (!list.some(g => g.key === app.selGroupKey)) {-->
+<!--    app.selGroupKey = list[0] ? list[0].key : "";-->
+<!--    clearSelectionState();-->
+<!--  }-->
+
+<!--  const maxShow = 220;-->
+<!--  const shown = list.slice(0, maxShow);-->
+<!--  const el = document.getElementById("grpListBody");-->
+<!--  if (!shown.length) {-->
+<!--    el.innerHTML = `<div style="padding:32px 12px;text-align:center;color:var(&#45;&#45;muted);">当前筛选下没有分组</div>`;-->
+<!--    return;-->
+<!--  }-->
+
+<!--  el.innerHTML = shown.map(g => {-->
+<!--    const active = g.key === app.selGroupKey ? "active" : "";-->
+<!--    const errCls = g.isRemarkGroup-->
+<!--      ? "is-remark-grp"-->
+<!--      : (g.colMismatch ? "has-col-err" : (g.matMismatch ? "has-mat-err" : ""));-->
+<!--    const scopeTxt = app.groupMode === "fabric_cat_cc" ? `${g.fabric}·${g.category}` : `${g.fabric}(${g.catSet.size}品类)`;-->
+
+<!--    const thumbHtml = g.repImg-->
+<!--      ? `<img src="${esc(g.repImg)}" loading="lazy" class="hover-img" data-cap="${esc(g.fabric)}·${esc(g.category)} | ${esc(g.colorCode)} | ${esc(g.unifiedMat)}" onerror="this.style.opacity=0.2" />`-->
+<!--      : `<span style="font-size:10px;color:var(&#45;&#45;muted);">无图</span>`;-->
+
+<!--    const titleHtml = g.isRemarkGroup-->
+<!--      ? `<span class="grp-cc remark-title">🏷 备注：${esc(g.remarkName)}</span>`-->
+<!--      : `<span class="grp-cc">色号：${esc(g.colorCode)}</span>`;-->
+
+<!--    let tagsHtml = "";-->
+<!--    if (g.isRemarkGroup) {-->
+<!--      const ccPreview = Array.from(g.ccSet).slice(0, 4).join("/");-->
+<!--      tagsHtml = `-->
+<!--        <span class="tag tag-purple">独立备注组</span>-->
+<!--        <span class="tag tag-gray">含色号: ${esc(ccPreview || "无")}${g.ccSet.size > 4 ? "..." : ""}</span>-->
+<!--        <span class="tag tag-gray">${g.skuSet.size}SKU · ${fmtNum(g.sales)}</span>-->
+<!--      `;-->
+<!--    } else {-->
+<!--      const colTag = g.colMismatch-->
+<!--        ? `<span class="tag tag-red">⚠ 颜色冲突(${g.colList.length}种): ${esc(g.colList.slice(0, 3).join("/"))}</span>`-->
+<!--        : `<span class="tag tag-gray"><span class="color-dot" style="background:${getColorHex(g.mainColor)}"></span>${esc(g.mainColor || "无颜色")}</span>`;-->
+<!--      const matTag = g.matMismatch-->
+<!--        ? `<span class="tag tag-amber">材质${g.matList.length}种</span>`-->
+<!--        : `<span class="tag tag-green">材质一致</span>`;-->
+<!--      tagsHtml = `${colTag}${matTag}<span class="tag tag-gray">${g.skuSet.size}SKU · ${fmtNum(g.sales)}</span>`;-->
+<!--    }-->
+
+<!--    return `-->
+<!--      <div class="grp-card ${active} ${errCls}" data-pick-grp="${esc(g.key)}">-->
+<!--        <div class="grp-thumb">${thumbHtml}</div>-->
+<!--        <div class="grp-info">-->
+<!--          <div class="grp-top">-->
+<!--            ${titleHtml}-->
+<!--            <span class="grp-scope" title="${esc(scopeTxt)}">${app.splitCrowd ? `[${esc(g.crowd)}] ` : ""}${esc(scopeTxt)}</span>-->
+<!--          </div>-->
+<!--          <div class="grp-mat" title="${esc(g.unifiedMat)}">${esc(g.unifiedMat)}</div>-->
+<!--          <div class="grp-tags">${tagsHtml}</div>-->
+<!--        </div>-->
+<!--      </div>`;-->
+<!--  }).join("") + (list.length > maxShow ? `<div style="text-align:center;padding:8px;color:var(&#45;&#45;muted);font-size:11px;">仅展示前 ${maxShow} 组，请用搜索快速定位</div>` : "");-->
+<!--}-->
+
+<!--function buildItemsForGroup(g) {-->
+<!--  let items = [];-->
+<!--  if (app.viewMode === "sku") {-->
+<!--    const uMap = new Map();-->
+<!--    for (const r of g.rows) {-->
+<!--      const uk = `${r.sku}|||${r.col}|||${r.m}|||${r.cc}|||${r.c}|||${r.remark}`;-->
+<!--      if (!uMap.has(uk)) {-->
+<!--        uMap.set(uk, {-->
+<!--          uid: uk, rowIds: [], sku: r.sku, f: r.f, c: r.c, cc: r.cc, col: r.col, m: r.m, cr: r.cr,-->
+<!--          remark: r.remark, grade: r.grade, ttl: r.ttl, img: r.img, colEn: r.colEn, colTp: r.colTp,-->
+<!--          omSet: new Set(), ocolSet: new Set(), ottlSet: new Set(), rawRows: [], sales: 0, rev: 0, edited: false,-->
+<!--        });-->
+<!--      }-->
+<!--      const u = uMap.get(uk);-->
+<!--      u.rowIds.push(r._id);-->
+<!--      u.rawRows.push(r);-->
+<!--      u.sales += r.sales;-->
+<!--      u.rev += r.rev;-->
+<!--      if (r._orig.m) u.omSet.add(r._orig.m);-->
+<!--      if (r._orig.col) u.ocolSet.add(r._orig.col);-->
+<!--      if (r.ttl) u.ottlSet.add(r.ttl);-->
+<!--      if (!u.img && r.img) u.img = r.img;-->
+<!--      if (!u.ttl && r.ttl) u.ttl = r.ttl;-->
+<!--      if (r._edited) u.edited = true;-->
+<!--    }-->
+<!--    items = Array.from(uMap.values());-->
+<!--  } else {-->
+<!--    items = g.rows.map(r => ({-->
+<!--      uid: String(r._id), rowIds: [r._id], rawRows: [r],-->
+<!--      sku: r.sku, asin: r.asin, msku: r.msku, f: r.f, c: r.c, cc: r.cc, col: r.col, m: r.m, cr: r.cr,-->
+<!--      remark: r.remark, grade: r.grade, ttl: r.ttl, img: r.img, colEn: r.colEn, colTp: r.colTp,-->
+<!--      omSet: new Set([r._orig.m]), ocolSet: new Set([r._orig.col]), ottlSet: new Set([r.ttl]),-->
+<!--      sales: r.sales, rev: r.rev, edited: r._edited,-->
+<!--    }));-->
+<!--  }-->
+
+<!--  items.sort((a, b) => {-->
+<!--    if (app.itemSort === "mismatch" && g.colMismatch) {-->
+<!--      const ma = a.col !== g.mainColor ? 1 : 0;-->
+<!--      const mb = b.col !== g.mainColor ? 1 : 0;-->
+<!--      if (mb !== ma) return mb - ma;-->
+<!--    }-->
+<!--    return b.sales - a.sales;-->
+<!--  });-->
+<!--  return items;-->
+<!--}-->
+
+<!--function renderRemarkToolbar(g, items) {-->
+<!--  const allChecked = items.length > 0 && items.every(it => it.rowIds.every(id => app.selectedRowIds.has(id)));-->
+<!--  const mismatchCnt = g.colMismatch ? items.filter(it => it.col !== g.mainColor).length : 0;-->
+<!--  const chipsHtml = app.remarkTags.map(tag => `-->
+<!--    <span class="r-chip" data-apply-tag="${esc(tag)}" title="选中产品后点击此标签，立刻按【${esc(tag)}】归入新分组">-->
+<!--      + ${esc(tag)}-->
+<!--      <span class="del-chip" data-del-tag="${esc(tag)}" title="移除此备注分类">×</span>-->
+<!--    </span>-->
+<!--  `).join("");-->
+
+<!--  document.getElementById("remarkToolbar").innerHTML = `-->
+<!--    <div class="remark-row">-->
+<!--      <label class="chk-label"><input type="checkbox" id="chkAllCards" ${allChecked ? "checked" : ""} /> 全选本组 (${items.length})</label>-->
+<!--      <button class="btn ${app.multiSelectMode ? "active-mode" : ""}" id="toggleMultiModeBtn">-->
+<!--        ${app.multiSelectMode ? "✅ 多选模式中（点卡片=勾选）" : "☑ 开启多选模式"}-->
+<!--      </button>-->
+<!--      ${g.colMismatch ? `<button class="btn danger-outline" id="selMismatchBtn">⚠ 一键选中全部异色 (${mismatchCnt}个)</button>` : ""}-->
+<!--      ${app.selectedRowIds.size > 0 ? `<button class="btn" id="clearSelBtn">清空已选 (${app.selectedRowIds.size})</button>` : ""}-->
+<!--      <span style="font-size:11px;color:var(&#45;&#45;muted);">💡 提示：勾选第1张后按住 <b>Shift</b> 点后面卡片可连续多选</span>-->
+<!--    </div>-->
+<!--    <div class="remark-row">-->
+<!--      <span style="font-size:12px;font-weight:700;color:var(&#45;&#45;purple);">快捷备注分类（打标后自动独立成组）：</span>-->
+<!--      <div class="tag-chips">${chipsHtml}</div>-->
+<!--      <input type="text" class="inp" id="newTagInp" placeholder="自定义新分类(如:豹纹)..." style="width:145px;" />-->
+<!--      <button class="btn" id="addNewTagBtn">+ 添加分类</button>-->
+<!--    </div>-->
+<!--  `;-->
+<!--}-->
+
+<!--function renderDetailPane() {-->
+<!--  const g = app.groupMap.get(app.selGroupKey);-->
+<!--  const headEl = document.getElementById("detailHead");-->
+<!--  const remEl = document.getElementById("remarkToolbar");-->
+<!--  const batchEl = document.getElementById("batchBar");-->
+<!--  const bodyEl = document.getElementById("detailBody");-->
+
+<!--  if (!g) {-->
+<!--    headEl.innerHTML = `<div style="color:var(&#45;&#45;muted);">请在中间选择一个色号或备注分组查看产品大图</div>`;-->
+<!--    remEl.innerHTML = "";-->
+<!--    batchEl.style.display = "none";-->
+<!--    bodyEl.innerHTML = "";-->
+<!--    return;-->
+<!--  }-->
+
+<!--  const matOptions = g.matList.map(m =>-->
+<!--    `<option value="${esc(m.name)}" ${m.name === g.unifiedMat ? "selected" : ""}>${esc(m.name)} (${m.count}行 / 销量${fmtNum(m.sales)})</option>`-->
+<!--  ).join("");-->
+
+<!--  const colOptions = g.colOptionsList.map(c =>-->
+<!--    `<option value="${esc(c.name)}" ${c.name === g.mainColor ? "selected" : ""}>${esc(c.name)} (${c.count}行 / 销量${fmtNum(c.sales)})</option>`-->
+<!--  ).join("");-->
+
+<!--  const titleLabel = g.isRemarkGroup-->
+<!--    ? `${app.splitCrowd ? `[${esc(g.crowd)}] ` : ""}${esc(g.fabric)} ${app.groupMode === "fabric_cat_cc" ? `· ${esc(g.category)}` : ""} · 🏷 备注分组【${esc(g.remarkName)}】`-->
+<!--    : `${app.splitCrowd ? `[${esc(g.crowd)}] ` : ""}${esc(g.fabric)} ${app.groupMode === "fabric_cat_cc" ? `· ${esc(g.category)}` : ""} · 色号【${esc(g.colorCode)}】`;-->
+
+<!--  const subMeta = g.isRemarkGroup-->
+<!--    ? `共 ${g.skuSet.size} 个SKU / ${g.rows.length} 条记录 ｜ 包含色号：${esc(Array.from(g.ccSet).join("、") || "无")} ｜ 总销量：<b>${fmtNum(g.sales)}</b>`-->
+<!--    : `共 ${g.skuSet.size} 个SKU / ${g.rows.length} 条记录 ｜ 主色：<b>${esc(g.mainColor || "无")}</b> ｜ 总销量：<b>${fmtNum(g.sales)}</b>`;-->
+
+<!--  headEl.innerHTML = `-->
+<!--    <div class="detail-title-row">-->
+<!--      <div>-->
+<!--        <span class="detail-title ${g.isRemarkGroup ? "remark-head" : ""}">${titleLabel}</span>-->
+<!--        <span style="margin-left:10px;font-size:12px;color:var(&#45;&#45;sub);">${subMeta}</span>-->
+<!--      </div>-->
+<!--      <div style="display:flex;gap:8px;flex-wrap:wrap;">-->
+<!--        <div class="seg" id="itemSortSeg">-->
+<!--          <button class="seg-btn ${app.itemSort === "mismatch" ? "active" : ""}" data-isort="mismatch">⚠ 异色排前面</button>-->
+<!--          <button class="seg-btn ${app.itemSort === "sales" ? "active" : ""}" data-isort="sales">销量降序</button>-->
+<!--        </div>-->
+<!--        <div class="seg" id="layoutSeg">-->
+<!--          <button class="seg-btn ${app.displayLayout === "gallery" ? "active" : ""}" data-layout="gallery">🖼 图片大屏幕</button>-->
+<!--          <button class="seg-btn ${app.displayLayout === "table" ? "active" : ""}" data-layout="table">📋 紧凑列表</button>-->
+<!--        </div>-->
+<!--        <div class="seg" id="viewModeSeg">-->
+<!--          <button class="seg-btn ${app.viewMode === "sku" ? "active" : ""}" data-vmode="sku">按SKU+颜色合并</button>-->
+<!--          <button class="seg-btn ${app.viewMode === "raw" ? "active" : ""}" data-vmode="raw">逐条ASIN</button>-->
+<!--        </div>-->
+<!--      </div>-->
+<!--    </div>-->
+
+<!--    <div class="unify-grid">-->
+<!--      <div class="unify-group">-->
+<!--        <span style="font-size:12px;font-weight:700;color:var(&#45;&#45;primary-dark);">整组统一材质：</span>-->
+<!--        <input type="text" class="inp" id="groupMatInp" style="flex:1;min-width:150px;" value="${esc(g.unifiedMat)}" />-->
+<!--        ${g.matList.length > 1 ? `<select class="sel" id="groupMatPick" style="max-width:180px;"><option value="">&#45;&#45; 选已有材质 &#45;&#45;</option>${matOptions}</select>` : ""}-->
+<!--        <button class="btn primary" id="applyGroupMatBtn">应用材质</button>-->
+<!--      </div>-->
+<!--      <div class="unify-group">-->
+<!--        <span style="font-size:12px;font-weight:700;color:var(&#45;&#45;sub);">整组统一颜色：</span>-->
+<!--        <input type="text" class="inp" id="groupColInp" style="width:110px;" value="${esc(g.mainColor)}" placeholder="标准颜色..." />-->
+<!--        ${g.colOptionsList.length > 1 ? `<select class="sel" id="groupColPick" style="max-width:170px;"><option value="">&#45;&#45; 选组内颜色 &#45;&#45;</option>${colOptions}</select>` : ""}-->
+<!--        <button class="btn" id="applyGroupColBtn" title="将当前整个分组全部产品统一为此颜色">整组统一颜色</button>-->
+<!--      </div>-->
+<!--    </div>-->
+<!--  `;-->
+
+<!--  const items = buildItemsForGroup(g);-->
+<!--  app.currentItems = items;-->
+
+<!--  renderRemarkToolbar(g, items);-->
+
+<!--  if (app.selectedRowIds.size > 0) {-->
+<!--    // 统计已勾选行中的颜色分布，自动推荐所选范围内的主颜色-->
+<!--    const selColStats = new Map();-->
+<!--    for (const r of g.rows) {-->
+<!--      if (!app.selectedRowIds.has(r._id)) continue;-->
+<!--      const cName = r.col || "";-->
+<!--      if (!cName) continue;-->
+<!--      if (!selColStats.has(cName)) selColStats.set(cName, { count: 0, sales: 0 });-->
+<!--      const st = selColStats.get(cName);-->
+<!--      st.count += 1;-->
+<!--      st.sales += r.sales;-->
+<!--    }-->
+<!--    const selColsSorted = Array.from(selColStats.entries())-->
+<!--      .sort((a, b) => (b[1].count - a[1].count) || (b[1].sales - a[1].sales));-->
+<!--    const defaultSelColor = selColsSorted[0] ? selColsSorted[0][0] : (g.mainColor || "");-->
+
+<!--    const seenPick = new Set();-->
+<!--    const selColOpts = [];-->
+<!--    for (const [name, st] of selColsSorted) {-->
+<!--      seenPick.add(name);-->
+<!--      selColOpts.push(`<option value="${esc(name)}" ${name === defaultSelColor ? "selected" : ""}>所选: ${esc(name)} (${st.count}行)</option>`);-->
+<!--    }-->
+<!--    for (const c of g.colOptionsList) {-->
+<!--      if (!seenPick.has(c.name)) {-->
+<!--        selColOpts.push(`<option value="${esc(c.name)}">组内: ${esc(c.name)} (${c.count}行)</option>`);-->
+<!--      }-->
+<!--    }-->
+
+<!--    batchEl.style.display = "flex";-->
+<!--    batchEl.innerHTML = `-->
+<!--      <div class="batch-row">-->
+<!--        <span style="font-weight:800;color:var(&#45;&#45;primary-dark);">已选 ${app.selectedRowIds.size} 行：</span>-->
+<!--        <span style="font-size:12px;font-weight:700;color:var(&#45;&#45;danger);">只改所选颜色为：</span>-->
+<!--        <input type="text" class="inp" id="bUniColInp" value="${esc(defaultSelColor)}" placeholder="输入统一颜色..." style="width:105px;" />-->
+<!--        ${selColOpts.length > 0 ? `<select class="sel" id="bUniColPick" style="max-width:165px;"><option value="">&#45;&#45; 选颜色 &#45;&#45;</option>${selColOpts.join("")}</select>` : ""}-->
+<!--        <button class="btn danger-outline" id="applyBatchColorOnlyBtn" title="仅将您当前勾选的产品统一为此颜色，不影响未勾选产品">🎨 一键统一所选颜色</button>-->
+<!--        ${g.mainColor ? `<button class="btn" id="batchToMainColorBtn" title="把已勾选产品直接改为主色【${esc(g.mainColor)}】">所选改为主色(${esc(g.mainColor)})</button>` : ""}-->
+<!--      </div>-->
+<!--      <div class="batch-row">-->
+<!--        <input type="text" class="inp" id="bRemark" placeholder="批量填写备注..." style="width:145px;" />-->
+<!--        <label class="chk-label"><input type="checkbox" id="bRemarkOverwrite" /> 覆盖</label>-->
+<!--        <button class="btn active-mode" id="applyBatchRemarkBtn">批量加备注</button>-->
+<!--        <button class="btn" id="clearBatchRemarkBtn">清空备注</button>-->
+<!--        <span style="color:var(&#45;&#45;border);">|</span>-->
+<!--        <input type="text" class="inp" id="bCC" placeholder="改色号" style="width:74px;" />-->
+<!--        <input type="text" class="inp" id="bCol" placeholder="改颜色" style="width:80px;" />-->
+<!--        <input type="text" class="inp" id="bMat" placeholder="改材质" style="width:120px;" />-->
+<!--        <input type="text" class="inp" id="bCat" placeholder="改品类" style="width:78px;" />-->
+<!--        <button class="btn primary" id="applyBatchEditBtn">批量修正归类</button>-->
+<!--      </div>-->
+<!--    `;-->
+<!--  } else {-->
+<!--    batchEl.style.display = "none";-->
+<!--  }-->
+
+<!--  if (!items.length) {-->
+<!--    bodyEl.innerHTML = `<div style="padding:36px;text-align:center;color:var(&#45;&#45;muted);">暂无产品</div>`;-->
+<!--    return;-->
+<!--  }-->
+
+<!--  if (app.displayLayout === "gallery") {-->
+<!--    bodyEl.innerHTML = `<div class="gallery-grid">${items.map((it, idx) => {-->
+<!--      const isChecked = it.rowIds.every(id => app.selectedRowIds.has(id));-->
+<!--      const isMismatch = g.colMismatch && it.col !== g.mainColor;-->
+<!--      const imgHtml = it.img-->
+<!--        ? `<img src="${esc(it.img)}" loading="lazy" class="hover-img" data-cap="${esc(it.sku)} | ${esc(it.col)} | 色号:${esc(it.cc)} | 销量:${fmtNum(it.sales)}" onerror="this.style.opacity=0.2" />`-->
+<!--        : `<span style="color:var(&#45;&#45;muted);font-size:12px;">暂无图片</span>`;-->
+<!--      const subTxt = app.viewMode === "raw"-->
+<!--        ? `${esc(it.asin || "")} ${it.msku ? "· " + esc(it.msku) : ""}`-->
+<!--        : `含${it.rowIds.length}条 · ${esc(it.c)}`;-->
+
+<!--      return `-->
+<!--        <div class="gal-card ${isChecked ? "checked" : ""} ${isMismatch ? "is-mismatch" : ""} ${it.edited ? "is-edited" : ""}" data-card-idx="${idx}">-->
+<!--          <div class="gal-top-bar">-->
+<!--            <input type="checkbox" class="gal-chk" data-chk-idx="${idx}" ${isChecked ? "checked" : ""} />-->
+<!--            <div class="gal-badges">-->
+<!--              ${isMismatch ? `<span class="gal-badge gb-err">⚠ 异色(${esc(it.col)})</span>` : ""}-->
+<!--              ${it.edited ? `<span class="gal-badge gb-edit">已修正</span>` : ""}-->
+<!--            </div>-->
+<!--          </div>-->
+<!--          <div class="gal-img-box">${imgHtml}</div>-->
+<!--          <div class="gal-meta">-->
+<!--            <div class="gal-sku-row">-->
+<!--              <span class="gal-sku" title="${esc(it.sku)}">${esc(it.sku)}</span>-->
+<!--              <span class="gal-sales">销量 ${fmtNum(it.sales)}</span>-->
+<!--            </div>-->
+<!--            <div class="gal-col-row">-->
+<!--              <span><span class="color-dot" style="background:${getColorHex(it.col)}"></span><b>${esc(it.col || "无颜色")}</b></span>-->
+<!--              <span class="gal-cc">色号:${esc(it.cc || "空")}</span>-->
+<!--            </div>-->
+<!--            <div class="gal-title" title="${esc(subTxt)} | ${esc(it.ttl)}">${subTxt} | ${esc(it.ttl || "")}</div>-->
+<!--            ${it.remark ? `<div class="gal-remark">备注：${esc(it.remark)}</div>` : ""}-->
+<!--          </div>-->
+<!--        </div>`;-->
+<!--    }).join("")}</div>`;-->
+<!--  } else {-->
+<!--    bodyEl.innerHTML = `-->
+<!--      <table class="prod-table">-->
+<!--        <thead>-->
+<!--          <tr>-->
+<!--            <th style="width:34px;text-align:center;">选</th>-->
+<!--            <th style="width:66px;">图片</th>-->
+<!--            <th>SKU / 品名</th>-->
+<!--            <th>品类</th>-->
+<!--            <th>色号</th>-->
+<!--            <th>颜色</th>-->
+<!--            <th>原材质</th>-->
+<!--            <th>备注</th>-->
+<!--            <th style="text-align:right;">销量</th>-->
+<!--          </tr>-->
+<!--        </thead>-->
+<!--        <tbody>-->
+<!--          ${items.map((it, idx) => {-->
+<!--            const isChecked = it.rowIds.every(id => app.selectedRowIds.has(id));-->
+<!--            const isMismatch = g.colMismatch && it.col !== g.mainColor;-->
+<!--            const imgHtml = it.img ? `<img class="p-img hover-img" src="${esc(it.img)}" loading="lazy" data-cap="${esc(it.sku)}" />` : `无图`;-->
+<!--            return `-->
+<!--              <tr data-card-idx="${idx}" style="${isMismatch ? "background:#fef2f2;" : (it.edited ? "background:#fffbeb;" : "")}">-->
+<!--                <td style="text-align:center;"><input type="checkbox" class="gal-chk" data-chk-idx="${idx}" ${isChecked ? "checked" : ""} /></td>-->
+<!--                <td>${imgHtml}</td>-->
+<!--                <td><b>${esc(it.sku)}</b><div style="font-size:11px;color:var(&#45;&#45;muted);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(it.ttl)}</div></td>-->
+<!--                <td>${esc(it.c)}</td>-->
+<!--                <td><b>${esc(it.cc)}</b></td>-->
+<!--                <td>-->
+<!--                  <span class="color-dot" style="background:${getColorHex(it.col)}"></span>${esc(it.col)}-->
+<!--                  ${isMismatch ? `<span class="tag tag-red" style="margin-left:4px;">异色</span>` : ""}-->
+<!--                </td>-->
+<!--                <td style="max-width:190px;word-break:break-all;">${esc(it.m)}</td>-->
+<!--                <td>${it.remark ? `<span class="tag tag-purple">${esc(it.remark)}</span>` : "-"}</td>-->
+<!--                <td style="text-align:right;font-weight:700;">${fmtNum(it.sales)}</td>-->
+<!--              </tr>`;-->
+<!--          }).join("")}-->
+<!--        </tbody>-->
+<!--      </table>`;-->
+<!--  }-->
+<!--}-->
+
+<!--function handleCardSelection(idx, isShift, explicitTargetState) {-->
+<!--  if (idx < 0 || idx >= app.currentItems.length) return;-->
+
+<!--  if (isShift && app.lastCheckedIdx !== null) {-->
+<!--    const start = Math.min(app.lastCheckedIdx, idx);-->
+<!--    const end = Math.max(app.lastCheckedIdx, idx);-->
+<!--    const target = app.lastCheckAction;-->
+<!--    for (let i = start; i <= end; i++) {-->
+<!--      const it = app.currentItems[i];-->
+<!--      if (!it) continue;-->
+<!--      it.rowIds.forEach(id => {-->
+<!--        if (target) app.selectedRowIds.add(id);-->
+<!--        else app.selectedRowIds.delete(id);-->
+<!--      });-->
+<!--    }-->
+<!--    try { window.getSelection()?.removeAllRanges(); } catch (_) {}-->
+<!--    renderDetailPane();-->
+<!--    showToast(`已连续${target ? "选中" : "取消"}第 ${start + 1} ~ ${end + 1} 项`);-->
+<!--    return;-->
+<!--  }-->
+
+<!--  const it = app.currentItems[idx];-->
+<!--  const target = explicitTargetState !== undefined-->
+<!--    ? explicitTargetState-->
+<!--    : !it.rowIds.every(id => app.selectedRowIds.has(id));-->
+
+<!--  it.rowIds.forEach(id => {-->
+<!--    if (target) app.selectedRowIds.add(id);-->
+<!--    else app.selectedRowIds.delete(id);-->
+<!--  });-->
+<!--  app.lastCheckedIdx = idx;-->
+<!--  app.lastCheckAction = target;-->
+<!--  renderDetailPane();-->
+<!--}-->
+
+<!--function openProductModal(itemIdx) {-->
+<!--  const it = app.currentItems[itemIdx];-->
+<!--  if (!it) return;-->
+<!--  app.modalItem = it;-->
+<!--  document.getElementById("hoverPreview").style.display = "none";-->
+
+<!--  document.getElementById("prodModalTitle").textContent = `产品详细信息与修改：${it.sku}（共 ${it.rowIds.length} 条记录）`;-->
+<!--  const imgHtml = it.img ? `<img src="${esc(it.img)}" onerror="this.style.opacity=0.2" />` : `<span style="color:var(&#45;&#45;muted);">暂无图片</span>`;-->
+<!--  const tagPickHtml = app.remarkTags.map(t => `<span class="r-chip" data-modal-tag="${esc(t)}">+ ${esc(t)}</span>`).join("");-->
+
+<!--  const rawRowsHtml = it.rawRows.slice(0, 20).map(r => `-->
+<!--    <tr>-->
+<!--      <td>${esc(r.asin)}</td><td>${esc(r.msku)}</td><td>${esc(r.ttl)}</td>-->
+<!--      <td>${esc(r._orig.m)}</td><td>${esc(r._orig.col)}</td><td>${esc(r._orig.cc)}</td>-->
+<!--      <td style="text-align:right;">${fmtNum(r.sales)}</td>-->
+<!--    </tr>-->
+<!--  `).join("");-->
+
+<!--  document.getElementById("prodModalBody").innerHTML = `-->
+<!--    <div class="modal-grid-top">-->
+<!--      <div class="modal-img-big">${imgHtml}</div>-->
+<!--      <div class="form-grid">-->
+<!--        <div class="field"><label>SKU / 运营定级</label><div class="ro">${esc(it.sku)} ｜ ${esc(it.grade)}</div></div>-->
+<!--        <div class="field"><label>人群 / 销量</label><div class="ro">${esc(it.cr || "未标注")} ｜ 销量：${fmtNum(it.sales)}</div></div>-->
+<!--        <div class="field"><label>面料 (可改)</label><input type="text" id="mFab" value="${esc(it.f)}" /></div>-->
+<!--        <div class="field"><label>品类 (可改)</label><input type="text" id="mCat" value="${esc(it.c)}" /></div>-->
+<!--        <div class="field"><label>色号 (可改)</label><input type="text" id="mCC" value="${esc(it.cc)}" /></div>-->
+<!--        <div class="field"><label>当前颜色 (可改)</label><input type="text" id="mCol" value="${esc(it.col)}" /></div>-->
+<!--        <div class="field full"><label>当前材质 (可改)</label><input type="text" id="mMat" value="${esc(it.m)}" /></div>-->
+<!--        <div class="field full">-->
+<!--          <label>备注（填写后保存，该产品会移出原色号组，自动归入该面料·品类下的对应备注分组；清空备注则返回原色号组）</label>-->
+<!--          <input type="text" id="mRemark" value="${esc(it.remark)}" placeholder="例如：印花..." />-->
+<!--          <div class="tag-chips" style="margin-top:6px;">-->
+<!--            ${tagPickHtml}-->
+<!--            <input type="text" class="inp" id="modalNewTagInp" placeholder="新分类..." style="width:105px;padding:2px 6px;" />-->
+<!--            <button class="btn" id="modalAddTagBtn" style="padding:2px 8px;">+ 加类</button>-->
+<!--          </div>-->
+<!--        </div>-->
+<!--        <div class="field"><label>原颜色 / 颜色英文 / 类型</label><div class="ro">${esc(Array.from(it.ocolSet).join(" | ") || "-")} ${it.colEn ? "/ " + esc(it.colEn) : ""} ${it.colTp ? "(" + esc(it.colTp) + ")" : ""}</div></div>-->
+<!--        <div class="field"><label>清洗前原材质</label><div class="ro">${esc(Array.from(it.omSet).join(" | ") || "-")}</div></div>-->
+<!--        <div class="field full"><label>原品名</label><div class="ro">${esc(Array.from(it.ottlSet).join(" | ") || "-")}</div></div>-->
+<!--      </div>-->
+<!--    </div>-->
+
+<!--    <div style="font-size:12px;font-weight:700;color:var(&#45;&#45;sub);">涉及的原始 Excel 明细行（最多显示前 20 条）：</div>-->
+<!--    <table class="asin-table">-->
+<!--      <thead><tr><th>ASIN</th><th>MSKU</th><th>品名</th><th>原材质</th><th>原颜色</th><th>原色号</th><th style="text-align:right;">销量</th></tr></thead>-->
+<!--      <tbody>${rawRowsHtml}</tbody>-->
+<!--    </table>-->
+<!--  `;-->
+
+<!--  document.getElementById("prodModalFoot").innerHTML = `-->
+<!--    <span style="font-size:12px;color:var(&#45;&#45;sub);">保存后自动重算分组，并实时记忆</span>-->
+<!--    <div style="display:flex;gap:8px;">-->
+<!--      <button class="btn" id="cancelProdModal">取消</button>-->
+<!--      <button class="btn primary" id="saveProdModal">保存修改并自动归类</button>-->
+<!--    </div>-->
+<!--  `;-->
+<!--  document.getElementById("prodModal").classList.add("open");-->
+<!--}-->
+
+<!--function applyRowChanges(rowIds, patch) {-->
+<!--  const snapshot = [];-->
+<!--  for (const id of rowIds) {-->
+<!--    const r = app.rows[id];-->
+<!--    if (!r) continue;-->
+<!--    snapshot.push({-->
+<!--      id,-->
+<!--      prev: { f: r.f, c: r.c, cc: r.cc, m: r.m, col: r.col, remark: r.remark, _edited: r._edited }-->
+<!--    });-->
+<!--    if (patch.f !== undefined && patch.f !== "") r.f = patch.f;-->
+<!--    if (patch.c !== undefined && patch.c !== "") r.c = patch.c;-->
+<!--    if (patch.cc !== undefined) r.cc = patch.cc;-->
+<!--    if (patch.col !== undefined) r.col = patch.col;-->
+<!--    if (patch.m !== undefined) r.m = patch.m;-->
+<!--    if (patch.remark !== undefined) r.remark = patch.remark;-->
+<!--    if (patch.addRemark !== undefined) r.remark = mergeRemarkStr(r.remark, patch.addRemark, patch.overwriteRemark);-->
+<!--    r._edited = true;-->
+<!--  }-->
+<!--  if (snapshot.length) {-->
+<!--    app.undoStack.push(snapshot);-->
+<!--    if (app.undoStack.length > 60) app.undoStack.shift();-->
+<!--  }-->
+<!--}-->
+
+<!--function undoLast() {-->
+<!--  const snap = app.undoStack.pop();-->
+<!--  if (!snap) return;-->
+<!--  for (const item of snap) {-->
+<!--    const r = app.rows[item.id];-->
+<!--    if (r) Object.assign(r, item.prev);-->
+<!--  }-->
+<!--  clearSelectionState();-->
+<!--  recomputeAndRender();-->
+<!--  showToast("已撤销上一步操作");-->
+<!--}-->
+
+<!--function exportCleanedExcel() {-->
+<!--  if (!app.rows.length) return;-->
+<!--  const overwriteMat = document.getElementById("overwriteMatChk").checked;-->
+<!--  const cleanRows = [];-->
+<!--  const auditRows = [];-->
+
+<!--  for (const r of app.rows) {-->
+<!--    const grp = app.groupMap.get(makeGroupKey(r));-->
+<!--    let unifiedMat = r.m;-->
+<!--    if (grp) {-->
+<!--      if (grp.isRemarkGroup) {-->
+<!--        unifiedMat = app.manualGroupMat[grp.key] !== undefined-->
+<!--          ? app.manualGroupMat[grp.key]-->
+<!--          : (app.ccAutoMatMap.get(makeCCOnlyKey(r)) || grp.unifiedMat || r.m);-->
+<!--      } else {-->
+<!--        unifiedMat = grp.unifiedMat;-->
+<!--      }-->
+<!--    }-->
+
+<!--    const out = Object.assign({}, r._raw);-->
+<!--    out["面料"] = r.f;-->
+<!--    out["品类"] = r.c;-->
+<!--    out["色号"] = r.cc;-->
+<!--    out["颜色"] = r.col;-->
+<!--    out["材质"] = overwriteMat ? unifiedMat : r.m;-->
+<!--    out["备注"] = r.remark;-->
+<!--    out["统一材质"] = unifiedMat;-->
+<!--    out["原材质_清洗前"] = r._orig.m;-->
+<!--    out["原色号_清洗前"] = r._orig.cc;-->
+<!--    out["原颜色_清洗前"] = r._orig.col;-->
+<!--    out["人工修正标记"] = r._edited ? "已人工修正" : "";-->
+<!--    cleanRows.push(out);-->
+
+<!--    if (r._edited) {-->
+<!--      auditRows.push({-->
+<!--        "ASIN": r.asin, "MSKU": r.msku, "SKU": r.sku,-->
+<!--        "改前面料": r._orig.f, "改后面料": r.f,-->
+<!--        "改前品类": r._orig.c, "改后品类": r.c,-->
+<!--        "改前色号": r._orig.cc, "改后色号": r.cc,-->
+<!--        "改前颜色": r._orig.col, "改后颜色": r.col,-->
+<!--        "改前材质": r._orig.m, "改后材质": overwriteMat ? unifiedMat : r.m,-->
+<!--        "备注": r.remark, "销量": r.sales,-->
+<!--      });-->
+<!--    }-->
+<!--  }-->
+
+<!--  const grpSummaryRows = app.groups.map(g => ({-->
+<!--    "分组类型": g.isRemarkGroup ? "备注独立分组" : "色号分组",-->
+<!--    "人群": g.crowd,-->
+<!--    "面料": g.fabric,-->
+<!--    "品类": g.category,-->
+<!--    "色号/备注": g.isRemarkGroup ? g.remarkName : g.colorCode,-->
+<!--    "包含色号": Array.from(g.ccSet).join("、"),-->
+<!--    "统一材质": g.unifiedMat,-->
+<!--    "组内颜色": g.colList.join("、"),-->
+<!--    "颜色是否一致": g.isRemarkGroup ? "备注组" : (g.colMismatch ? `不一致(${g.colList.length}种)` : "一致"),-->
+<!--    "总销量": g.sales,-->
+<!--    "总销售额": Number(g.rev.toFixed(2)),-->
+<!--    "涉及SKU数": g.skuSet.size,-->
+<!--    "明细行数": g.rows.length,-->
+<!--  }));-->
+
+<!--  const base = app.fileName.replace(/\.(xlsx|xls|csv)$/i, "");-->
+<!--  const outName = `${base}_清洗修正后.xlsx`;-->
+
+<!--  if (window.XLSX) {-->
+<!--    const wb = XLSX.utils.book_new();-->
+<!--    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cleanRows), "清洗后数据");-->
+<!--    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(grpSummaryRows), "色号与备注分组汇总");-->
+<!--    if (auditRows.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(auditRows), "人工修改与备注记录");-->
+<!--    XLSX.writeFile(wb, outName);-->
+<!--    showToast(`已导出：${outName}`);-->
+<!--  } else {-->
+<!--    const headers = Object.keys(cleanRows[0]);-->
+<!--    const escCsv = (v) => { const s = String(v ?? "").replace(/"/g, '""'); return /[",\n\r]/.test(s) ? `"${s}"` : s; };-->
+<!--    const csv = "\ufeff" + [headers.map(escCsv).join(","), ...cleanRows.map(row => headers.map(h => escCsv(row[h])).join(","))].join("\r\n");-->
+<!--    const a = document.createElement("a");-->
+<!--    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));-->
+<!--    a.download = `${base}_清洗修正后.csv`;-->
+<!--    a.click();-->
+<!--  }-->
+<!--}-->
+
+<!--const dropzone = document.getElementById("dropzone");-->
+<!--const fileInput = document.getElementById("fileInput");-->
+<!--dropzone.addEventListener("click", () => fileInput.click());-->
+<!--fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));-->
+<!--["dragenter", "dragover"].forEach(ev => dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.add("dragover"); }));-->
+<!--["dragleave", "drop"].forEach(ev => dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.remove("dragover"); }));-->
+<!--dropzone.addEventListener("drop", (e) => { if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]); });-->
+<!--document.getElementById("reuploadBtn").addEventListener("click", () => fileInput.click());-->
+<!--document.getElementById("sheetSelect").addEventListener("change", (e) => loadSheet(e.target.value));-->
+
+<!--document.getElementById("clearCacheBtn").addEventListener("click", async () => {-->
+<!--  if (!confirm("确定清空本地存储的工作记忆并回到上传页面吗？（未导出的修改将会清除）")) return;-->
+<!--  await dbClearAll();-->
+<!--  app.rows = [];-->
+<!--  app.undoStack = [];-->
+<!--  app.manualGroupMat = {};-->
+<!--  clearSelectionState();-->
+<!--  document.getElementById("workbench").classList.remove("active");-->
+<!--  document.getElementById("uploadScreen").style.display = "flex";-->
+<!--  showToast("已清空本地记忆");-->
+<!--});-->
+
+<!--document.getElementById("groupModeSeg").addEventListener("click", (e) => {-->
+<!--  const btn = e.target.closest("[data-gmode]");-->
+<!--  if (!btn) return;-->
+<!--  document.querySelectorAll("#groupModeSeg .seg-btn").forEach(b => b.classList.remove("active"));-->
+<!--  btn.classList.add("active");-->
+<!--  app.groupMode = btn.getAttribute("data-gmode");-->
+<!--  app.selCat = "ALL"; app.selGroupKey = ""; clearSelectionState();-->
+<!--  recomputeAndRender();-->
+<!--});-->
+
+<!--document.getElementById("splitCrowdChk").addEventListener("change", (e) => {-->
+<!--  app.splitCrowd = e.target.checked;-->
+<!--  document.getElementById("crowdFilterSel").style.display = app.splitCrowd ? "inline-block" : "none";-->
+<!--  app.selGroupKey = ""; clearSelectionState();-->
+<!--  recomputeAndRender();-->
+<!--});-->
+<!--document.getElementById("crowdFilterSel").addEventListener("change", (e) => {-->
+<!--  app.crowdFilter = e.target.value;-->
+<!--  app.selGroupKey = ""; clearSelectionState();-->
+<!--  recomputeAndRender();-->
+<!--});-->
+<!--document.getElementById("hoverZoomChk").addEventListener("change", (e) => {-->
+<!--  app.hoverZoom = e.target.checked;-->
+<!--  if (!app.hoverZoom) document.getElementById("hoverPreview").style.display = "none";-->
+<!--});-->
+
+<!--document.getElementById("anomalyPills").addEventListener("click", (e) => {-->
+<!--  const p = e.target.closest("[data-af]");-->
+<!--  if (!p) return;-->
+<!--  document.querySelectorAll("#anomalyPills .pill").forEach(x => x.classList.remove("active"));-->
+<!--  p.classList.add("active");-->
+<!--  app.anomalyFilter = p.getAttribute("data-af");-->
+<!--  app.selGroupKey = ""; clearSelectionState();-->
+<!--  renderLeftTree(); renderGroupList(); renderDetailPane();-->
+<!--  savePatchSession();-->
+<!--});-->
+
+<!--document.getElementById("treeSearchInp").addEventListener("input", (e) => { app.treeSearch = e.target.value; renderLeftTree(); });-->
+<!--document.getElementById("grpSearchInp").addEventListener("input", (e) => { app.grpSearch = e.target.value; renderGroupList(); renderDetailPane(); });-->
+<!--document.getElementById("grpSortSel").addEventListener("change", (e) => { app.grpSort = e.target.value; renderGroupList(); });-->
+
+<!--document.getElementById("treeBody").addEventListener("click", (e) => {-->
+<!--  const arrow = e.target.closest("[data-fab-arrow]");-->
+<!--  if (arrow) {-->
+<!--    e.stopPropagation();-->
+<!--    const f = arrow.getAttribute("data-fab-arrow");-->
+<!--    if (app.openFabrics.has(f)) app.openFabrics.delete(f); else app.openFabrics.add(f);-->
+<!--    renderLeftTree(); return;-->
+<!--  }-->
+<!--  const pick = e.target.closest("[data-tree-pick]");-->
+<!--  if (pick) {-->
+<!--    app.selFabric = pick.getAttribute("data-f");-->
+<!--    app.selCat = pick.getAttribute("data-c");-->
+<!--    if (app.selFabric !== "ALL") app.openFabrics.add(app.selFabric);-->
+<!--    app.selGroupKey = ""; clearSelectionState();-->
+<!--    renderLeftTree(); renderGroupList(); renderDetailPane();-->
+<!--    savePatchSession();-->
+<!--  }-->
+<!--});-->
+
+<!--document.getElementById("grpListBody").addEventListener("click", (e) => {-->
+<!--  const card = e.target.closest("[data-pick-grp]");-->
+<!--  if (!card) return;-->
+<!--  app.selGroupKey = card.getAttribute("data-pick-grp");-->
+<!--  clearSelectionState();-->
+<!--  renderGroupList(); renderDetailPane();-->
+<!--  savePatchSession();-->
+<!--});-->
+
+<!--document.getElementById("detailHead").addEventListener("click", (e) => {-->
+<!--  const isbtn = e.target.closest("[data-isort]");-->
+<!--  if (isbtn) { app.itemSort = isbtn.getAttribute("data-isort"); clearSelectionState(); renderDetailPane(); savePatchSession(); return; }-->
+<!--  const lbtn = e.target.closest("[data-layout]");-->
+<!--  if (lbtn) { app.displayLayout = lbtn.getAttribute("data-layout"); renderDetailPane(); savePatchSession(); return; }-->
+<!--  const vbtn = e.target.closest("[data-vmode]");-->
+<!--  if (vbtn) { app.viewMode = vbtn.getAttribute("data-vmode"); clearSelectionState(); renderDetailPane(); savePatchSession(); return; }-->
+
+<!--  if (e.target.id === "applyGroupMatBtn") {-->
+<!--    const newMat = document.getElementById("groupMatInp").value.trim();-->
+<!--    if (!newMat) { alert("统一材质不能为空！"); return; }-->
+<!--    app.manualGroupMat[app.selGroupKey] = newMat;-->
+<!--    recomputeAndRender();-->
+<!--    showToast(`已设置本组统一材质为：${newMat}`);-->
+<!--    return;-->
+<!--  }-->
+
+<!--  if (e.target.id === "applyGroupColBtn") {-->
+<!--    const g = app.groupMap.get(app.selGroupKey);-->
+<!--    const newCol = document.getElementById("groupColInp").value.trim();-->
+<!--    if (!g || !newCol) { alert("请输入要统一的标准颜色名称！"); return; }-->
+<!--    const ids = g.rows.map(r => r._id);-->
+<!--    applyRowChanges(ids, { col: newCol });-->
+<!--    clearSelectionState();-->
+<!--    recomputeAndRender();-->
+<!--    showToast(`已将整组 ${ids.length} 条记录的颜色全部统一为：【${newCol}】`);-->
+<!--  }-->
+<!--});-->
+<!--document.getElementById("detailHead").addEventListener("change", (e) => {-->
+<!--  if (e.target.id === "groupMatPick" && e.target.value) document.getElementById("groupMatInp").value = e.target.value;-->
+<!--  if (e.target.id === "groupColPick" && e.target.value) document.getElementById("groupColInp").value = e.target.value;-->
+<!--});-->
+
+<!--document.getElementById("remarkToolbar").addEventListener("click", (e) => {-->
+<!--  const delTag = e.target.closest("[data-del-tag]");-->
+<!--  if (delTag) {-->
+<!--    e.stopPropagation();-->
+<!--    const t = delTag.getAttribute("data-del-tag");-->
+<!--    app.remarkTags = app.remarkTags.filter(x => x !== t);-->
+<!--    saveRemarkTags(); renderDetailPane(); return;-->
+<!--  }-->
+<!--  const applyTag = e.target.closest("[data-apply-tag]");-->
+<!--  if (applyTag) {-->
+<!--    const tag = applyTag.getAttribute("data-apply-tag");-->
+<!--    if (app.selectedRowIds.size === 0) { showToast(`请先勾选需要标记【${tag}】的产品卡片`); return; }-->
+<!--    const ids = Array.from(app.selectedRowIds);-->
+<!--    applyRowChanges(ids, { addRemark: tag, overwriteRemark: false });-->
+<!--    clearSelectionState();-->
+<!--    recomputeAndRender();-->
+<!--    showToast(`已为 ${ids.length} 条记录标记【${tag}】，已自动移入【备注：${tag}】新分组`);-->
+<!--    return;-->
+<!--  }-->
+<!--  if (e.target.id === "addNewTagBtn") {-->
+<!--    const inp = document.getElementById("newTagInp");-->
+<!--    const val = inp.value.trim();-->
+<!--    if (!val) return;-->
+<!--    if (!app.remarkTags.includes(val)) {-->
+<!--      app.remarkTags.push(val); saveRemarkTags(); renderDetailPane();-->
+<!--      showToast(`已新增备注分类：【${val}】`);-->
+<!--    }-->
+<!--    return;-->
+<!--  }-->
+<!--  if (e.target.id === "toggleMultiModeBtn") { app.multiSelectMode = !app.multiSelectMode; renderDetailPane(); return; }-->
+<!--  if (e.target.id === "clearSelBtn") { clearSelectionState(); renderDetailPane(); return; }-->
+<!--  if (e.target.id === "selMismatchBtn") {-->
+<!--    const g = app.groupMap.get(app.selGroupKey);-->
+<!--    if (!g) return;-->
+<!--    clearSelectionState();-->
+<!--    for (const r of g.rows) if (r.col !== g.mainColor) app.selectedRowIds.add(r._id);-->
+<!--    renderDetailPane();-->
+<!--    showToast(`已选中 ${app.selectedRowIds.size} 条非主色产品`);-->
+<!--  }-->
+<!--});-->
+
+<!--document.getElementById("remarkToolbar").addEventListener("change", (e) => {-->
+<!--  if (e.target.id === "chkAllCards") {-->
+<!--    const checked = e.target.checked;-->
+<!--    app.currentItems.forEach(it => it.rowIds.forEach(id => {-->
+<!--      if (checked) app.selectedRowIds.add(id); else app.selectedRowIds.delete(id);-->
+<!--    }));-->
+<!--    app.lastCheckedIdx = null;-->
+<!--    renderDetailPane();-->
+<!--  }-->
+<!--});-->
+
+<!--const batchBarEl = document.getElementById("batchBar");-->
+<!--batchBarEl.addEventListener("change", (e) => {-->
+<!--  if (e.target.id === "bUniColPick" && e.target.value) {-->
+<!--    document.getElementById("bUniColInp").value = e.target.value;-->
+<!--  }-->
+<!--});-->
+<!--batchBarEl.addEventListener("keydown", (e) => {-->
+<!--  if (e.key === "Enter" && e.target.id === "bUniColInp") {-->
+<!--    document.getElementById("applyBatchColorOnlyBtn")?.click();-->
+<!--  }-->
+<!--});-->
+<!--batchBarEl.addEventListener("click", (e) => {-->
+<!--  const ids = Array.from(app.selectedRowIds);-->
+<!--  if (!ids.length) return;-->
+
+<!--  if (e.target.id === "applyBatchColorOnlyBtn") {-->
+<!--    const targetCol = document.getElementById("bUniColInp").value.trim();-->
+<!--    if (!targetCol) { alert("请输入或选择要统一的颜色名称！"); return; }-->
+<!--    applyRowChanges(ids, { col: targetCol });-->
+<!--    clearSelectionState();-->
+<!--    recomputeAndRender();-->
+<!--    showToast(`已将您勾选的 ${ids.length} 条产品颜色统一为：【${targetCol}】`);-->
+<!--    return;-->
+<!--  }-->
+
+<!--  if (e.target.id === "applyBatchRemarkBtn") {-->
+<!--    const txt = document.getElementById("bRemark").value.trim();-->
+<!--    if (!txt) { alert("请输入需要批量写入的备注内容！"); return; }-->
+<!--    const ow = document.getElementById("bRemarkOverwrite").checked;-->
+<!--    applyRowChanges(ids, { addRemark: txt, overwriteRemark: ow });-->
+<!--    clearSelectionState();-->
+<!--    recomputeAndRender();-->
+<!--    showToast(`已将 ${ids.length} 条记录移入【备注：${txt}】分组`);-->
+<!--    return;-->
+<!--  }-->
+<!--  if (e.target.id === "clearBatchRemarkBtn") {-->
+<!--    applyRowChanges(ids, { remark: "" });-->
+<!--    clearSelectionState();-->
+<!--    recomputeAndRender();-->
+<!--    showToast(`已清空选中记录备注，已自动归回原色号分组`);-->
+<!--    return;-->
+<!--  }-->
+<!--  if (e.target.id === "batchToMainColorBtn") {-->
+<!--    const g = app.groupMap.get(app.selGroupKey);-->
+<!--    if (!g || !g.mainColor) return;-->
+<!--    applyRowChanges(ids, { col: g.mainColor });-->
+<!--    clearSelectionState();-->
+<!--    recomputeAndRender();-->
+<!--    showToast(`已将所选 ${ids.length} 条记录的颜色统一改为主色【${g.mainColor}】`);-->
+<!--    return;-->
+<!--  }-->
+<!--  if (e.target.id === "applyBatchEditBtn") {-->
+<!--    const patch = {};-->
+<!--    const cc = document.getElementById("bCC").value.trim();-->
+<!--    const col = document.getElementById("bCol").value.trim();-->
+<!--    const m = document.getElementById("bMat").value.trim();-->
+<!--    const c = document.getElementById("bCat").value.trim();-->
+<!--    if (cc !== "") patch.cc = cc;-->
+<!--    if (col !== "") patch.col = col;-->
+<!--    if (m !== "") patch.m = m;-->
+<!--    if (c !== "") patch.c = c;-->
+<!--    if (!Object.keys(patch).length) { alert("请至少填写一项要修改的字段（色号/颜色/材质/品类）"); return; }-->
+<!--    applyRowChanges(ids, patch);-->
+<!--    clearSelectionState();-->
+<!--    recomputeAndRender();-->
+<!--    showToast(`已批量修正 ${ids.length} 条记录并自动重新归类`);-->
+<!--  }-->
+<!--});-->
+
+<!--document.getElementById("detailBody").addEventListener("click", (e) => {-->
+<!--  const chk = e.target.closest("[data-chk-idx]");-->
+<!--  if (chk) {-->
+<!--    e.stopPropagation();-->
+<!--    const idx = Number(chk.getAttribute("data-chk-idx"));-->
+<!--    handleCardSelection(idx, e.shiftKey, chk.checked);-->
+<!--    return;-->
+<!--  }-->
+<!--  const card = e.target.closest("[data-card-idx]");-->
+<!--  if (!card) return;-->
+<!--  const idx = Number(card.getAttribute("data-card-idx"));-->
+<!--  if (e.shiftKey || app.multiSelectMode) {-->
+<!--    e.preventDefault();-->
+<!--    handleCardSelection(idx, e.shiftKey);-->
+<!--  } else {-->
+<!--    openProductModal(idx);-->
+<!--  }-->
+<!--});-->
+
+<!--document.getElementById("closeProdModal").addEventListener("click", () => document.getElementById("prodModal").classList.remove("open"));-->
+<!--document.getElementById("prodModal").addEventListener("click", (e) => {-->
+<!--  if (e.target.id === "prodModal") document.getElementById("prodModal").classList.remove("open");-->
+<!--});-->
+
+<!--document.getElementById("prodModalBody").addEventListener("click", (e) => {-->
+<!--  const tagEl = e.target.closest("[data-modal-tag]");-->
+<!--  if (tagEl) {-->
+<!--    const inp = document.getElementById("mRemark");-->
+<!--    inp.value = mergeRemarkStr(inp.value, tagEl.getAttribute("data-modal-tag"), false);-->
+<!--    return;-->
+<!--  }-->
+<!--  if (e.target.id === "modalAddTagBtn") {-->
+<!--    const tInp = document.getElementById("modalNewTagInp");-->
+<!--    const val = tInp.value.trim();-->
+<!--    if (!val) return;-->
+<!--    if (!app.remarkTags.includes(val)) { app.remarkTags.push(val); saveRemarkTags(); }-->
+<!--    const mRem = document.getElementById("mRemark");-->
+<!--    mRem.value = mergeRemarkStr(mRem.value, val, false);-->
+<!--    const curVal = mRem.value;-->
+<!--    openProductModal(app.currentItems.indexOf(app.modalItem));-->
+<!--    document.getElementById("mRemark").value = curVal;-->
+<!--  }-->
+<!--});-->
+
+<!--document.getElementById("prodModalFoot").addEventListener("click", (e) => {-->
+<!--  if (e.target.id === "cancelProdModal") { document.getElementById("prodModal").classList.remove("open"); return; }-->
+<!--  if (e.target.id === "saveProdModal" && app.modalItem) {-->
+<!--    const patch = {-->
+<!--      f: document.getElementById("mFab").value.trim(),-->
+<!--      c: document.getElementById("mCat").value.trim(),-->
+<!--      cc: document.getElementById("mCC").value.trim(),-->
+<!--      col: document.getElementById("mCol").value.trim(),-->
+<!--      m: document.getElementById("mMat").value.trim(),-->
+<!--      remark: document.getElementById("mRemark").value.trim(),-->
+<!--    };-->
+<!--    if (!patch.f || !patch.c) { alert("面料和品类不能为空！"); return; }-->
+<!--    applyRowChanges(app.modalItem.rowIds, patch);-->
+<!--    document.getElementById("prodModal").classList.remove("open");-->
+<!--    clearSelectionState();-->
+<!--    recomputeAndRender();-->
+<!--    showToast(patch.remark-->
+<!--      ? `已保存并自动归入【备注：${patch.remark}】分组`-->
+<!--      : `已保存 ${app.modalItem.rowIds.length} 条记录并自动重新归类`);-->
+<!--  }-->
+<!--});-->
+
+<!--document.getElementById("undoBtn").addEventListener("click", undoLast);-->
+<!--document.getElementById("exportXlsxBtn").addEventListener("click", exportCleanedExcel);-->
+
+<!--const previewBox = document.getElementById("hoverPreview");-->
+<!--const previewImg = document.getElementById("hoverPreviewImg");-->
+<!--const previewCap = document.getElementById("hoverPreviewCap");-->
+<!--let lastEvt = null;-->
+
+<!--function posPreview() {-->
+<!--  if (!lastEvt || previewBox.style.display === "none") return;-->
+<!--  const pad = 12, vw = window.innerWidth, vh = window.innerHeight;-->
+<!--  const r = previewBox.getBoundingClientRect();-->
+<!--  const w = r.width || 350, h = r.height || 390;-->
+<!--  let left = lastEvt.clientX + 18;-->
+<!--  if (left + w + pad > vw) left = lastEvt.clientX - w - 18;-->
+<!--  left = Math.max(pad, Math.min(left, vw - w - pad));-->
+<!--  let top = Math.max(pad, Math.min(lastEvt.clientY - h / 2, vh - h - pad));-->
+<!--  previewBox.style.left = left + "px";-->
+<!--  previewBox.style.top = top + "px";-->
+<!--}-->
+<!--previewImg.addEventListener("load", posPreview);-->
+
+<!--const panesEl = document.querySelector(".panes");-->
+<!--panesEl.addEventListener("mouseover", (e) => {-->
+<!--  if (!app.hoverZoom) return;-->
+<!--  const img = e.target.closest("img.hover-img");-->
+<!--  if (!img) return;-->
+<!--  lastEvt = e;-->
+<!--  previewImg.src = img.src;-->
+<!--  previewCap.textContent = img.getAttribute("data-cap") || "";-->
+<!--  previewBox.style.display = "block";-->
+<!--  posPreview();-->
+<!--});-->
+<!--panesEl.addEventListener("mousemove", (e) => {-->
+<!--  if (app.hoverZoom && previewBox.style.display === "block" && e.target.closest("img.hover-img")) {-->
+<!--    lastEvt = e; posPreview();-->
+<!--  }-->
+<!--});-->
+<!--panesEl.addEventListener("mouseout", (e) => {-->
+<!--  if (e.target.closest("img.hover-img")) { previewBox.style.display = "none"; lastEvt = null; }-->
+<!--});-->
+
+<!--// 渲染上传页「必需表头与前 10 行标准数据示例」-->
+<!--const SAMPLE_HEADERS = [-->
+<!--  "ASIN", "父ASIN", "MSKU", "品名", "销量", "销售额", "SKU",-->
+<!--  "颜色", "颜色英文", "颜色类型", "运营定级", "人群",-->
+<!--  "面料", "品类", "材质", "色号", "图片链接"-->
+<!--];-->
+<!--const MUST_HEADERS = new Set(["SKU", "销量", "销售额", "面料", "品类", "材质", "色号", "颜色"]);-->
+
+<!--const SAMPLE_ROWS_10 = [-->
+<!--  ["B0BW8ZFMDJ", "B0BW92334B", "EZtrd136_Black_M", "EZtrd136_黑色_M", 148579, 951105.71, "EZtrd136", "黑色", "Black", "纯色", "1超级爆品", "女", "锦高弹", "T 恤衫", "宏兴布行-宏兴布行-HX6002-39-固色黑", "39", "https://image.distributetop.com/.../0ae4ca.jpg"],-->
+<!--  ["B0BW93676T", "B0BW92334B", "EZtrd136_White_M", "EZtrd136_白色_M", 135725, 841121.67, "EZtrd136", "白色", "White", "纯色", "1超级爆品", "女", "锦高弹", "T 恤衫", "宏兴布行-宏兴布行-HX6002-3-白色1", "3", "https://image.distributetop.com/.../e748fd.jpg"],-->
+<!--  ["B0BVFNPSGN", "B0BVFR9R6Y", "EZtrd130_White_M", "EZtrd130_白色_M", 100747, 793432.61, "EZtrd130", "白色", "White", "纯色", "1超级爆品", "女", "锦高弹", "T 恤衫", "宏兴布行-宏兴布行-HX6002-3-白色1", "3", "https://image.distributetop.com/.../cc14c5.jpg"],-->
+<!--  ["B0C1234561", "B0C1234560", "EZtrd174_Grey_M", "EZtrd174_灰色_M", 63420, 412230.00, "EZtrd174", "灰色", "Grey", "纯色", "1超级爆品", "女", "世博绒", "运动衫", "世博布行-SB801-89-浅花灰", "89", "https://image.distributetop.com/.../grey01.jpg"],-->
+<!--  ["B0C1234562", "B0C1234560", "EZtrd180_Grey_L", "EZtrd180_浅花灰_L", 22352, 168900.50, "EZtrd180", "浅花灰", "Heather Grey", "纯色", "2大爆品", "女", "世博绒", "运动衫", "世博布行-SB801-89-花灰色", "89", "https://image.distributetop.com/.../grey02.jpg"],-->
+<!--  ["B0C1234563", "B0C1234569", "EZtrd122_Red_S", "EZtrd122_红色_S", 1189, 15457.00, "EZtrd122", "红色", "Red", "纯色", "3潜力款", "女", "锦高弹", "T 恤衫", "宏兴布行-HX6002-15-大红", "15", "https://image.distributetop.com/.../red01.jpg"],-->
+<!--  ["B0C1234564", "B0C1234570", "MNtop012_Black_L", "MNtop012_黑色_L", 18400, 195200.00, "MNtop012", "黑色", "Black", "纯色", "2大爆品", "男", "彩棉拉架", "T 恤衫", "华丰布行-HF201-39-黑色", "39", "https://image.distributetop.com/.../mblack.jpg"],-->
+<!--  ["B0C1234565", "B0C1234570", "MNtop012_Navy_L", "MNtop012_藏青_L", 12150, 132800.00, "MNtop012", "藏青", "Navy", "纯色", "2大爆品", "男", "彩棉拉架", "T 恤衫", "华丰布行-HF201-22-藏青", "22", "https://image.distributetop.com/.../mnavy.jpg"],-->
+<!--  ["B0C1234566", "B0C1234571", "EZflr009_Pink_M", "EZflr009_碎花_M", 8420, 96830.00, "EZflr009", "碎花", "Floral", "印花", "3潜力款", "女", "仿莫代尔", "背心", "盛泰布行-ST305-印花01", "F01", "https://image.distributetop.com/.../floral.jpg"],-->
+<!--  ["B0C1234567", "B0C1234572", "EZrib033_Khaki_S", "EZrib033_卡其_S", 5610, 67320.00, "EZrib033", "卡其", "Khaki", "纯色", "4常规款", "女", "羊毛拉架坑条", "打底衫", "金阳布行-JY902-18-卡其", "18", "https://image.distributetop.com/.../khaki.jpg"],-->
+<!--];-->
+
+<!--function renderUploadSamplePreview() {-->
+<!--  const tbl = document.getElementById("samplePreviewTable");-->
+<!--  if (!tbl) return;-->
+<!--  const ths = SAMPLE_HEADERS.map(h =>-->
+<!--    `<th class="${MUST_HEADERS.has(h) ? "th-must" : ""}">${esc(h)}${MUST_HEADERS.has(h) ? " *" : ""}</th>`-->
+<!--  ).join("");-->
+<!--  const trs = SAMPLE_ROWS_10.map(row =>-->
+<!--    `<tr>${row.map(cell => `<td title="${esc(cell)}">${esc(cell)}</td>`).join("")}</tr>`-->
+<!--  ).join("");-->
+<!--  tbl.innerHTML = `<thead><tr>${ths}</tr></thead><tbody>${trs}</tbody>`;-->
+
+<!--  document.getElementById("copyHeadersBtn")?.addEventListener("click", async () => {-->
+<!--    const txt = SAMPLE_HEADERS.join("\t");-->
+<!--    try {-->
+<!--      await navigator.clipboard.writeText(txt);-->
+<!--      showToast("已复制全部 17 个标准表头，可直接粘贴到 Excel 第一行！");-->
+<!--    } catch (_) {-->
+<!--      prompt("请 Ctrl+C 复制以下表头：", txt);-->
+<!--    }-->
+<!--  });-->
+
+<!--  document.getElementById("dlSampleXlsxBtn")?.addEventListener("click", () => {-->
+<!--    if (!window.XLSX) { alert("Excel 引擎尚未加载完成，请稍后再试"); return; }-->
+<!--    const aoa = [SAMPLE_HEADERS, ...SAMPLE_ROWS_10];-->
+<!--    const wb = XLSX.utils.book_new();-->
+<!--    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), "产品表现示例");-->
+<!--    XLSX.writeFile(wb, "产品表现_标准上传示例模板.xlsx");-->
+<!--    showToast("已下载示例模板：产品表现_标准上传示例模板.xlsx");-->
+<!--  });-->
+<!--}-->
+
+<!--renderUploadSamplePreview();-->
+
+<!--tryAutoRestore();-->
+<!--</script>-->
+<!--</body>-->
+<!--</html>-->
