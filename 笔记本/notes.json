@@ -1,5 +1,5 @@
 {
-  "updatedAt": 1798015335556,
+  "updatedAt": 1798018054051,
   "folders": [
     {
       "id": "fld_mxzq4xerwc0s72",
@@ -33,6 +33,17 @@
     }
   ],
   "notes": [
+    {
+      "id": "mxzxbvn04e36u2",
+      "title": "序号规范",
+      "tags": [],
+      "folderId": "fld_mxzq9ftdc40rhn",
+      "pinned": false,
+      "links": [],
+      "content": "表格有序号<div><table><thead><tr><th>序号</th><th>列内容</th></tr></thead><tbody><tr><td>1</td><td><br></td></tr><tr><td>10</td><td><br></td></tr><tr><td>100</td><td><br></td></tr></tbody></table><p><br></p>想要变成</div><div><table><thead><tr><th>序号</th><th>列内容</th></tr></thead><tbody><tr><td>001</td><td><br></td></tr><tr><td>010</td><td><br></td></tr><tr><td>100</td><td><br></td></tr></tbody></table><p><br></p><p>可以使用公式</p><blockquote>=TEXT(A1,\"000\")</blockquote></div><div><br></div><div>如果数据原本是带空格的文本，可以先嵌套 TRIM</div><blockquote>=TEXT(TRIM(A1),\"000\")</blockquote>",
+      "createdAt": 1798017724908,
+      "updatedAt": 1798018054029
+    },
     {
       "id": "mxzvfuiq0hnzyt",
       "title": "项目经历模块",
