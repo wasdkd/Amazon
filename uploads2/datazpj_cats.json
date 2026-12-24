@@ -1,0 +1,30 @@
+[
+  {
+    "id": "dataviz",
+    "name": "数据分析看板",
+    "color": "#2563eb",
+    "bg": "#eff6ff",
+    "icon": "fa-chart-pie"
+  },
+  {
+    "id": "apparel",
+    "name": "服装开发/设计",
+    "color": "#db2777",
+    "bg": "#fdf2f8",
+    "icon": "fa-shirt"
+  },
+  {
+    "id": "other",
+    "name": "其他作品",
+    "color": "#059669",
+    "bg": "#ecfdf5",
+    "icon": "fa-shapes"
+  },
+  {
+    "id": "cat_my1bb4bg",
+    "name": "周报",
+    "color": "#7c3aed",
+    "bg": "#f5f3ff",
+    "icon": "fa-wand-magic-sparkles"
+  }
+]
