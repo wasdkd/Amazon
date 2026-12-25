@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>亚马逊女装数据分析平台 · 业务流程导航</title>
+<style>
+:root{
+  --bg:#f5f7fa; --card:#fff; --text:#1f2328; --sub:#59636e; --muted:#8b949e; --border:#e5e7eb;
+  --c1:#2563eb; --c2:#f97316; --c3:#dc2626; --c4:#16a34a; --base:#7c3aed;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.6;font-size:15px;padding:40px 16px 60px}
+a{text-decoration:none;color:inherit}
+.wrap{max-width:920px;margin:0 auto}
+
+/* header */
+.header{text-align:center;margin-bottom:8px}
+.header h1{font-size:26px;color:#0f172a;letter-spacing:.5px}
+.header .tagline{margin-top:6px;color:var(--sub);font-size:14px}
+.pwdbar{margin:18px auto 0;display:inline-flex;align-items:center;gap:10px;background:#0f172a;color:#fff;padding:10px 20px;border-radius:999px;font-size:14px}
+.pwdbar b{color:#fbbf24;font-family:"SF Mono",Consolas,monospace;letter-spacing:1px}
+.pwdbar button{border:none;background:#334155;color:#fff;padding:4px 12px;border-radius:999px;cursor:pointer;font-size:12px}
+.pwdbar button:hover{background:#475569}
+
+/* flow line */
+.flow{position:relative;margin:34px 0 20px;padding-left:52px}
+.flow::before{content:"";position:absolute;left:23px;top:8px;bottom:8px;width:3px;background:linear-gradient(var(--c1),var(--c2) 30%,var(--c3) 52%,var(--c4) 78%,var(--base));border-radius:2px}
+.stage{position:relative;margin-bottom:30px}
+.node{position:absolute;left:-52px;top:0;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.18);z-index:2}
+.arrow{position:absolute;left:-40px;top:54px;font-size:20px;color:var(--muted);font-weight:700}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px 22px;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+.card .st-title{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;color:#0f172a}
+.card .st-title .chip{font-size:11px;font-weight:600;color:#fff;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.card .st-desc{color:var(--sub);font-size:13.5px;margin:6px 0 16px}
+.group{margin-bottom:16px}
+.group:last-child{margin-bottom:0}
+.group .g-name{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:8px;letter-spacing:.5px}
+.items{display:flex;flex-wrap:wrap;gap:9px}
+.item{display:inline-flex;align-items:center;gap:6px;padding:8px 15px;border-radius:10px;border:1px solid var(--border);background:#fff;font-size:14px;color:var(--text);cursor:pointer;transition:.15s}
+.item:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.1)}
+.item .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.item .go{margin-left:2px;opacity:0;font-size:12px;transition:.15s}
+.item:hover .go{opacity:1}
+
+/* base footer */
+.base{margin-top:6px}
+.base .card{border-style:dashed;border-color:#c4b5fd;background:#faf5ff}
+.base .tag{display:inline-block;font-size:11px;font-weight:700;color:#7c3aed;background:#ede9fe;padding:3px 12px;border-radius:999px;margin-bottom:8px}
+
+.footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:34px}
+.footer a{color:var(--c1)}
+@media(max-width:640px){.flow{padding-left:44px}.node{left:-44px;width:40px;height:40px}.flow::before{left:19px}.arrow{left:-34px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <h1>📊 亚马逊女装数据分析可视化平台</h1>
+    <div class="tagline">业务流程导航 · 一条线串起全流程（发现机会 → 验证竞争 → 规避风险 → 评估落地）</div>
+    <div class="pwdbar">各模块访问密码 <b>WFCP001</b> <button onclick="copyPwd()">复制</button></div>
+  </div>
+
+  <div class="flow" id="flow"></div>
+
+  <div class="footer">
+    数据截至 2026-12-23 · 由 11 份项目笔记 + 平台实测补全整理<br>
+    平台总入口：<a href="https://wasdkd.github.io/Amazon/AmazonDigitsPlatform" target="_blank">wasdkd.github.io/Amazon/AmazonDigitsPlatform</a>
+  </div>
+
+</div>
+
+<script>
+const BASE = 'https://wasdkd.github.io/Amazon/';
+const RAR = 'https://raw.githubusercontent.com/wasdkd/Amazon/main/%E5%90%8E%E5%8F%B0%E6%9C%8D%E5%8A%A1/';
+
+const stages = [
+  {
+    num:'①', color:'#2563eb', icon:'🔍', title:'发现机会', chip:'12 入口',
+    desc:'什么词、什么品类、什么属性在涨？——从 ABA 海量词里挖趋势、挖涨幅、挖蓝海。',
+    groups:[
+      {name:'ABA关键词分析（月度/周度/品线 · 18 品类 35 个月）', items:[
+        {n:'ABA月度', p:'AbaKeyword'}, {n:'ABA周度', p:'AbaKeyword3'},
+        {n:'月度品线', p:'月度TOP3品线'}, {n:'周度品线', p:'周度TOP3品线'}]},
+      {name:'ABA关键词搜索（词根检索）', items:[
+        {n:'筛选月度', p:'KeywordFiltering'}, {n:'筛选周度', p:'KeywordFiltering2'},
+        {n:'月度全量', p:'全量ABA月度关键词'}, {n:'周度全量', p:'全量ABA周度关键词'}]},
+      {name:'领星ABA关键词（显眼包 + 飙升词）', items:[
+        {n:'领星ABA', p:'LingXABA'}, {n:'显眼包词', p:'显眼包关键词_趋势版'},
+        {n:'月飙升词', p:'飙升词月度分析'}, {n:'周飙升词', p:'飙升词周度分析'}]},
+    ]
+  },
+  {
+    num:'②', color:'#f97316', icon:'⚔️', title:'验证竞争', chip:'3 入口',
+    desc:'这个机会背后，竞品是什么格局？——盯竞品店铺、盯新品爬坡、看关键词头部款。',
+    groups:[
+      {name:'竞品与新品监控', items:[
+        {n:'店铺信息', p:'ShopProductImages'},
+        {n:'新品追踪', p:'新品追踪'},
+        {n:'关键词TOP10产品', p:'关键词TOP10可视化看板'}]},
+    ]
+  },
+  {
+    num:'③', color:'#dc2626', icon:'🛡️', title:'规避风险', chip:'1 入口',
+    desc:'这个方向有没有侵权雷区？——查品牌专利，从源头避坑。',
+    groups:[
+      {name:'专利风控', items:[
+        {n:'专利信息', p:'Patent'}]},
+    ]
+  },
+  {
+    num:'④', color:'#16a34a', icon:'📐', title:'评估落地', chip:'5 入口',
+    desc:'自己产品匹配度如何 → 转成产品企划。看自家色码结构 + 打标签/分类/定材质。',
+    groups:[
+      {name:'自身 SKU + 开发工具', items:[
+        {n:'颜色尺码数据看板', p:'SKU颜色尺码数据分析看板'},
+        {n:'热卖色调研', p:'产品热卖色调研'},
+        {n:'产品打标签', p:'产品打标签工具'},
+        {n:'产品分类器', p:'产品分类工具'},
+        {n:'材质统一工具', p:'材质统一工具'}]},
+    ]
+  },
+];
+
+const baseItems = [
+  {n:'自动化工具（12合一提效）', p:BASE+'图片操作自动化', color:'#7c3aed'},
+  {n:'插件下载中心', p:BASE+'插件下载', color:'#7c3aed'},
+];
+
+const plugins = [
+  {n:'选品助手（前台竞品筛选）', p:RAR+'Wofu-Helper.rar'},
+  {n:'SKU主图批量下载器', p:RAR+'%E4%B8%BB%E5%9B%BE%E4%B8%8B%E8%BD%BD_%E9%87%8D%E5%91%BD%E5%90%8D.rar'},
+  {n:'主副图采集+图文汇总', p:RAR+'amazon-image-downloader2.rar'},
+  {n:'卖家精灵批量导出助手', p:RAR+'%E5%8D%96%E5%AE%B6%E7%B2%BE%E7%81%B5%E6%9F%A5%E7%AB%9E%E5%93%81%E5%AF%BC%E5%87%BA%E6%98%8E%E7%BB%86.rar'},
+];
+
+function itemHtml(it, color){
+  return `<a class="item" href="${it.p}" target="_blank" title="点击打开（需密码 WFCP001）"><span class="dot" style="background:${color}"></span>${it.n}<span class="go">↗</span></a>`;
+}
+
+function groupHtml(g, color){
+  const items = g.items.map(it=>itemHtml({n:it.n, p:BASE+it.p}, color)).join('');
+  return `<div class="group"><div class="g-name">${g.name}</div><div class="items">${items}</div></div>`;
+}
+
+const flow = document.getElementById('flow');
+let html = '';
+stages.forEach((s, i) => {
+  const groups = s.groups.map(g=>groupHtml(g, s.color)).join('');
+  html += `<div class="stage">
+    <div class="node" style="background:${s.color}">${s.icon}</div>
+    ${i < stages.length-1 ? '<div class="arrow">↓</div>' : ''}
+    <div class="card" style="border-left:4px solid ${s.color}">
+      <div class="st-title">${s.num} ${s.title} <span class="chip" style="background:${s.color}">${s.chip}</span></div>
+      <div class="st-desc">${s.desc}</div>
+      ${groups}
+    </div>
+  </div>`;
+});
+
+// 底座
+const baseCards = baseItems.map(it=>itemHtml(it, '#7c3aed')).join('');
+const pluginCards = plugins.map(it=>`<a class="item" href="${it.p}" target="_blank" title="下载 RAR（GitHub）"><span class="dot" style="background:#a78bfa"></span>${it.n}<span class="go">⤓</span></a>`).join('');
+html += `<div class="stage base">
+  <div class="node" style="background:#7c3aed">⛏️</div>
+  <div class="card">
+    <span class="tag">贯穿全程 · 提效底座</span>
+    <div class="st-title">采集 · 清洗 · 自动化（托底全流程的"脚"）</div>
+    <div class="st-desc">上面四步每一步，都靠这些工具把采集、清洗、批量处理自动化。</div>
+    <div class="group"><div class="g-name">在线工具（平台页）</div><div class="items">${baseCards}</div></div>
+    <div class="group"><div class="g-name">浏览器插件（.rar 下载安装）</div><div class="items">${pluginCards}</div></div>
+  </div>
+</div>`;
+
+flow.innerHTML = html;
+
+function copyPwd(){
+  if(navigator.clipboard){ navigator.clipboard.writeText('WFCP001').then(()=>alert('已复制密码 WFCP001')); }
+  else { prompt('复制密码：','WFCP001'); }
+}
+</script>
+</body>
+</html>
