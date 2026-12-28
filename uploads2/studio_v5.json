@@ -1,0 +1,799 @@
+{
+  "hub": {
+    "eyebrow": "PORTFOLIO HUB · 2026",
+    "t1": "多个业务作品，",
+    "t2": "直接点上去自由编排",
+    "sub": "没有弹窗限制：所有文字直接点着改，每个模块可以无限添加图片与自动循环小视频，宽度（1/3、1/2、2/3、全宽）和列数点一下就能变。"
+  },
+  "works": [
+    {
+      "id": "w1",
+      "num": "01",
+      "cat": "AMAZON · WOMENSWEAR · DATA",
+      "accent": "amber",
+      "t1": "一天的表格活",
+      "t2": "压成几次点击",
+      "sub": "亚马逊美国站女装 · 数据平台与效率工具集",
+      "author": "韦克胆 · 亚马逊女装数据平台作品集",
+      "kpis": "8 个模块 · 6万+ 商品 · 35 个月 ABA",
+      "pages": [
+        {
+          "id": "p1",
+          "bg": "dark",
+          "showHeader": false,
+          "num": "",
+          "kicker": "",
+          "title": "",
+          "sub": "",
+          "blocks": [
+            {
+              "id": "b1",
+              "type": "text",
+              "span": 8,
+              "style": "hero",
+              "eyebrow": "PORTFOLIO — 2026",
+              "body": "一天的表格活\n压成几次点击",
+              "sub": "亚马逊美国站女装 · 数据平台与效率工具集\n韦克胆 · 影刀 RPA · Python 数据工程 · 原生前端 · Chrome 插件"
+            },
+            {
+              "id": "b2",
+              "type": "list",
+              "span": 4,
+              "rows": [
+                {
+                  "k": "01",
+                  "t": "平台全貌",
+                  "d": "8 模块 / 22 入口",
+                  "r": "02"
+                },
+                {
+                  "k": "02",
+                  "t": "竞品店铺监控",
+                  "d": "61,417 款日更",
+                  "r": "03"
+                },
+                {
+                  "k": "03",
+                  "t": "多图/多视频自由展板",
+                  "d": "示范自由布局",
+                  "r": "04"
+                },
+                {
+                  "k": "04",
+                  "t": "三块硬骨头",
+                  "d": "性能与无损导出",
+                  "r": "05"
+                }
+              ]
+            },
+            {
+              "id": "b3",
+              "type": "kpis",
+              "span": 12,
+              "items": [
+                {
+                  "v": "8 个模块",
+                  "l": "22 个工具入口，一个入口一个活"
+                },
+                {
+                  "v": "61,417",
+                  "l": "在监控竞品商品，每日更新"
+                },
+                {
+                  "v": "35 个月",
+                  "l": "ABA 关键词历史，月/周双粒度"
+                }
+              ]
+            },
+            {
+              "id": "b_my6wd43y_2925",
+              "type": "text",
+              "span": 6,
+              "style": "plain",
+              "eyebrow": "HIGHLIGHT",
+              "body": "点击直接输入标题或正文",
+              "sub": "可随时删掉或修改这行副说明"
+            },
+            {
+              "id": "b_my6wdah8_5830",
+              "type": "text",
+              "span": 6,
+              "style": "plain",
+              "eyebrow": "HIGHLIGHT",
+              "body": "点击直接输入标题或正文",
+              "sub": "可随时删掉或修改这行副说明"
+            }
+          ]
+        },
+        {
+          "id": "p_my6wdd2l_4447",
+          "bg": "paper",
+          "showHeader": true,
+          "num": "06",
+          "kicker": "NEW SECTION",
+          "title": "点击直接修改本页标题",
+          "sub": "",
+          "blocks": [
+            {
+              "id": "b_my6wdd2l_185",
+              "type": "media",
+              "span": 12,
+              "cols": 2,
+              "fit": "contain",
+              "minH": 260,
+              "items": []
+            },
+            {
+              "id": "b_my6weo30_5685",
+              "type": "list",
+              "span": 12,
+              "rows": [
+                {
+                  "k": "01",
+                  "t": "标题",
+                  "d": "描述或解法",
+                  "r": "结果高亮"
+                },
+                {
+                  "k": "02",
+                  "t": "标题",
+                  "d": "描述或解法",
+                  "r": "结果高亮"
+                }
+              ]
+            },
+            {
+              "id": "b_my6wer2m_1288",
+              "type": "steps",
+              "span": 12,
+              "items": [
+                {
+                  "k": "STEP 01",
+                  "t": "采集",
+                  "d": "点击填写说明"
+                },
+                {
+                  "k": "STEP 02",
+                  "t": "清洗",
+                  "d": "点击填写说明"
+                },
+                {
+                  "k": "STEP 03",
+                  "t": "建模",
+                  "d": "点击填写说明"
+                },
+                {
+                  "k": "STEP 04",
+                  "t": "交付",
+                  "d": "点击填写说明"
+                }
+              ]
+            },
+            {
+              "id": "b_my6weuy2_9563",
+              "type": "kpis",
+              "span": 12,
+              "items": [
+                {
+                  "v": "61,417",
+                  "l": "监控商品数"
+                },
+                {
+                  "v": "10 分钟",
+                  "l": "排查耗时"
+                },
+                {
+                  "v": "95%",
+                  "l": "效率提升"
+                }
+              ]
+            },
+            {
+              "id": "b_my6wewku_2510",
+              "type": "text",
+              "span": 6,
+              "style": "plain",
+              "eyebrow": "HIGHLIGHT",
+              "body": "点击直接输入标题或正文",
+              "sub": "可随时删掉或修改这行副说明"
+            },
+            {
+              "id": "b_my6wexr8_721",
+              "type": "notes",
+              "span": 4,
+              "items": [
+                {
+                  "k": "诉求",
+                  "v": "点击改写业务背景",
+                  "hl": false
+                },
+                {
+                  "k": "做法",
+                  "v": "点击改写方案",
+                  "hl": false
+                },
+                {
+                  "k": "结果",
+                  "v": "量化成果数字",
+                  "hl": true
+                }
+              ]
+            },
+            {
+              "id": "b_my6wf0ju_3617",
+              "type": "notes",
+              "span": 4,
+              "items": [
+                {
+                  "k": "诉求",
+                  "v": "点击改写业务背景",
+                  "hl": false
+                },
+                {
+                  "k": "做法",
+                  "v": "点击改写方案",
+                  "hl": false
+                },
+                {
+                  "k": "结果",
+                  "v": "量化成果数字",
+                  "hl": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p_my6wdnlm_2999",
+          "bg": "paper",
+          "showHeader": true,
+          "num": "07",
+          "kicker": "NEW SECTION",
+          "title": "点击直接修改本页标题",
+          "sub": "",
+          "blocks": [
+            {
+              "id": "b_my6wdnlm_9083",
+              "type": "media",
+              "span": 12,
+              "cols": 2,
+              "fit": "contain",
+              "minH": 260,
+              "items": []
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "bg": "paper",
+          "showHeader": true,
+          "num": "01",
+          "kicker": "THE PLATFORM",
+          "title": "一张导航页，8 个模块、22 个入口",
+          "sub": "左边可继续「+图片 / +视频」，右边是直接点字就改的清单表格。",
+          "blocks": [
+            {
+              "id": "b4",
+              "type": "media",
+              "span": 8,
+              "cols": 1,
+              "fit": "contain",
+              "minH": 380,
+              "items": []
+            },
+            {
+              "id": "b5",
+              "type": "list",
+              "span": 4,
+              "rows": [
+                {
+                  "k": "A",
+                  "t": "店铺监控",
+                  "d": "61,417 款竞品，多条件筛",
+                  "r": "1"
+                },
+                {
+                  "k": "B",
+                  "t": "专利 + 插件",
+                  "d": "品牌专利池 + 下载中心",
+                  "r": "2"
+                },
+                {
+                  "k": "C",
+                  "t": "SKU 颜色尺码",
+                  "d": "1,407 SKU / 36 月趋势",
+                  "r": "1"
+                },
+                {
+                  "k": "D",
+                  "t": "ABA 关键词分析",
+                  "d": "月/周搜索量、品线趋势",
+                  "r": "4"
+                },
+                {
+                  "k": "E",
+                  "t": "领星 ABA",
+                  "d": "显眼包词、月/周飙升词",
+                  "r": "4"
+                },
+                {
+                  "k": "F",
+                  "t": "ABA 关键词搜索",
+                  "d": "筛选与全量双周期词库",
+                  "r": "4"
+                },
+                {
+                  "k": "G",
+                  "t": "工具箱",
+                  "d": "自动化、热卖色、打标",
+                  "r": "4"
+                },
+                {
+                  "k": "H",
+                  "t": "新品追踪",
+                  "d": "新品 1v5、词下 TOP10",
+                  "r": "2"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p3",
+          "bg": "paper",
+          "showHeader": true,
+          "num": "02",
+          "kicker": "CHAPTER 01 · COMPETITOR SHOP MONITOR",
+          "title": "6 万个竞品，每天自己走到我桌上",
+          "sub": "",
+          "blocks": [
+            {
+              "id": "b6",
+              "type": "media",
+              "span": 8,
+              "cols": 4,
+              "fit": "contain",
+              "minH": 430,
+              "items": []
+            },
+            {
+              "id": "b7",
+              "type": "notes",
+              "span": 4,
+              "items": [
+                {
+                  "k": "诉求",
+                  "v": "开发团队要持续盯几十家标杆店上新与销量。过去逐店登录翻页抄数，一次盘点大半天。",
+                  "hl": false
+                },
+                {
+                  "k": "做法",
+                  "v": "影刀定时抓取 → 19 字段标准化 → 五层标签 → 单页看板：9 个筛选器联动、图片懒加载。",
+                  "hl": false
+                },
+                {
+                  "k": "难点",
+                  "v": "6 万张卡片同时进 DOM 会卡死：改内存分页（105/页）+ localStorage 缓存，毫秒级响应。",
+                  "hl": false
+                },
+                {
+                  "k": "结果",
+                  "v": "竞品排查 1 小时 → 10 分钟内\n61,417 款日更，一眼看清谁在涨、涨在哪类。",
+                  "hl": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p4",
+          "bg": "paper",
+          "showHeader": true,
+          "num": "03",
+          "kicker": "FREE GALLERY · 多图 + 多视频自由拼排",
+          "title": "同一个模块里，想放几张图、几个循环视频都行",
+          "sub": "点下面工具栏的「+ 图片」「+ 视频」直接往里塞！点「2列 / 3列」或每张图的「占2格 / 全宽」自由调排版。",
+          "blocks": [
+            {
+              "id": "b8",
+              "type": "media",
+              "span": 12,
+              "cols": 2,
+              "fit": "contain",
+              "minH": 250,
+              "items": []
+            },
+            {
+              "id": "b9",
+              "type": "kpis",
+              "span": 12,
+              "items": [
+                {
+                  "v": "20 分钟 → 10 秒",
+                  "l": "单款色码调研"
+                },
+                {
+                  "v": "30 分钟 → 5 分钟",
+                  "l": "新品复盘与竞品对标"
+                },
+                {
+                  "v": "1~2 小时 → 5 分钟",
+                  "l": "月/周选词研判"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p5",
+          "bg": "paper",
+          "showHeader": true,
+          "num": "04",
+          "kicker": "HARD PROBLEMS",
+          "title": "真正花时间的，是这三块硬骨头",
+          "sub": "",
+          "blocks": [
+            {
+              "id": "b10",
+              "type": "list",
+              "span": 12,
+              "rows": [
+                {
+                  "k": "01",
+                  "t": "6 万张卡片，同一个页面",
+                  "d": "内存分页 105 条/页 + 图片懒加载 + localStorage 缓存上次筛选态。",
+                  "r": "筛完毫秒级"
+                },
+                {
+                  "k": "02",
+                  "t": "在线改数，导出还得无损",
+                  "d": "JSZip 解包 → DOMParser 定位 Sheet XML → 增量写 inlineStr → 原样打包。",
+                  "r": "100% 无损"
+                },
+                {
+                  "k": "03",
+                  "t": "带图 Excel 与内存的战争",
+                  "d": "并发池上限 16 + 分级熔断 + Canvas 压到 120×160 JPEG 再写入。",
+                  "r": "体积降 95%"
+                }
+              ]
+            },
+            {
+              "id": "b11",
+              "type": "steps",
+              "span": 12,
+              "items": [
+                {
+                  "k": "STEP 01",
+                  "t": "先看人怎么干活",
+                  "d": "跟着做一遍，把真实耗时记在纸上。"
+                },
+                {
+                  "k": "STEP 02",
+                  "t": "把它变成一张表",
+                  "d": "把判断阈值写成规则，不靠经验猜。"
+                },
+                {
+                  "k": "STEP 03",
+                  "t": "先做能用的一版",
+                  "d": "能筛能导出就交出去，边用边加。"
+                },
+                {
+                  "k": "STEP 04",
+                  "t": "把坑固化进流程",
+                  "d": "分页、熔断、指纹校验，下次不重踩。"
+                }
+              ]
+            },
+            {
+              "id": "b_my6wfqqy_8414",
+              "type": "notes",
+              "span": 4,
+              "items": [
+                {
+                  "k": "诉求",
+                  "v": "点击改写业务背景",
+                  "hl": false
+                },
+                {
+                  "k": "做法",
+                  "v": "点击改写方案",
+                  "hl": false
+                },
+                {
+                  "k": "结果",
+                  "v": "量化成果数字",
+                  "hl": true
+                }
+              ]
+            },
+            {
+              "id": "b_my6wfu31_3283",
+              "type": "text",
+              "span": 6,
+              "style": "plain",
+              "eyebrow": "HIGHLIGHT",
+              "body": "点击直接输入标题或正文",
+              "sub": "可随时删掉或修改这行副说明"
+            },
+            {
+              "id": "b_my6wfuxa_571",
+              "type": "text",
+              "span": 6,
+              "style": "plain",
+              "eyebrow": "HIGHLIGHT",
+              "body": "点击直接输入标题或正文",
+              "sub": "可随时删掉或修改这行副说明"
+            },
+            {
+              "id": "b_my6wfxl6_2599",
+              "type": "notes",
+              "span": 4,
+              "items": [
+                {
+                  "k": "诉求",
+                  "v": "点击改写业务背景",
+                  "hl": false
+                },
+                {
+                  "k": "做法",
+                  "v": "点击改写方案",
+                  "hl": false
+                },
+                {
+                  "k": "结果",
+                  "v": "量化成果数字",
+                  "hl": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p_my6wqw5o_3585",
+          "bg": "paper",
+          "showHeader": true,
+          "num": "08",
+          "kicker": "CASE STUDY",
+          "title": "点击修改本页标题",
+          "sub": "",
+          "blocks": [
+            {
+              "id": "b_my6wqw5o_2260",
+              "type": "media",
+              "span": 8,
+              "cols": 1,
+              "fit": "contain",
+              "minH": 380,
+              "items": []
+            },
+            {
+              "id": "b_my6wqw5o_8204",
+              "type": "notes",
+              "span": 4,
+              "items": [
+                {
+                  "k": "诉求",
+                  "v": "点击改写业务痛点",
+                  "hl": false
+                },
+                {
+                  "k": "做法",
+                  "v": "点击改写实现方式",
+                  "hl": false
+                },
+                {
+                  "k": "难点",
+                  "v": "点击改写踩过的坑",
+                  "hl": false
+                },
+                {
+                  "k": "结果",
+                  "v": "量化成果（如：1小时 → 10分钟）",
+                  "hl": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p_my6wqzth_5811",
+          "bg": "paper",
+          "showHeader": true,
+          "num": "09",
+          "kicker": "SECTION",
+          "title": "空白自由页",
+          "sub": "从左侧点选任意模块插进来",
+          "blocks": []
+        },
+        {
+          "id": "p_my6wr1gq_2379",
+          "bg": "paper",
+          "showHeader": true,
+          "num": "10",
+          "kicker": "SECTION",
+          "title": "空白自由页",
+          "sub": "从左侧点选任意模块插进来",
+          "blocks": []
+        },
+        {
+          "id": "p_my6wr2k1_5515",
+          "bg": "paper",
+          "showHeader": true,
+          "num": "11",
+          "kicker": "SECTION",
+          "title": "空白自由页",
+          "sub": "从左侧点选任意模块插进来",
+          "blocks": []
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "num": "02",
+      "cat": "NEW PROJECT · FREE CANVAS",
+      "accent": "navy",
+      "t1": "第二个业务作品",
+      "t2": "独立配色与画布",
+      "sub": "点卡片上的任何字都能直接改，点进去自由搭你自己的第二本画册。",
+      "author": "韦克胆 · 业务专项",
+      "kpis": "独立主题 · 自由拼版 · 无限多媒体",
+      "pages": [
+        {
+          "id": "w2p1",
+          "bg": "dark",
+          "showHeader": false,
+          "num": "",
+          "kicker": "",
+          "title": "",
+          "sub": "",
+          "blocks": [
+            {
+              "id": "w2b1",
+              "type": "text",
+              "span": 12,
+              "style": "hero",
+              "eyebrow": "WORK 02",
+              "body": "你的第二个\n独立业务作品",
+              "sub": "直接点我改文字，或在下方自由加图片、视频、指标模块。"
+            },
+            {
+              "id": "w2b2",
+              "type": "media",
+              "span": 12,
+              "cols": 2,
+              "fit": "contain",
+              "minH": 280,
+              "items": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "w_my6w7zqv_5527",
+      "num": "03",
+      "cat": "BUSINESS CASE",
+      "accent": "green",
+      "t1": "新业务作品",
+      "t2": "点击直接改字",
+      "sub": "双击或点击进入自由画册，可无限加图片、视频和模块。",
+      "author": "作者名 · 业务作品集",
+      "kpis": "指标1 · 指标2",
+      "pages": [
+        {
+          "id": "p_my6w7zqv_7253",
+          "bg": "paper",
+          "showHeader": true,
+          "num": "01",
+          "kicker": "OVERVIEW",
+          "title": "点击直接修改标题",
+          "sub": "下方模块支持无限添加图片与自动循环视频，悬停右上角调整宽度比例。",
+          "blocks": [
+            {
+              "id": "b_my6w7zqv_6041",
+              "type": "media",
+              "span": 8,
+              "cols": 2,
+              "fit": "contain",
+              "minH": 260,
+              "items": []
+            },
+            {
+              "id": "b_my6w7zqv_4430",
+              "type": "notes",
+              "span": 4,
+              "items": [
+                {
+                  "k": "诉求",
+                  "v": "点击改写业务痛点",
+                  "hl": false
+                },
+                {
+                  "k": "做法",
+                  "v": "点击改写实现方式",
+                  "hl": false
+                },
+                {
+                  "k": "结果",
+                  "v": "写清量化效率",
+                  "hl": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "w_my6x26a4_9415",
+      "num": "04",
+      "cat": "BUSINESS CASE",
+      "accent": "amber",
+      "t1": "新业务作品",
+      "t2": "点击直接改字",
+      "sub": "进入画册后，左侧可直接选模块预览并往末尾加整页。",
+      "author": "作者名 · 业务作品集",
+      "kpis": "指标1 · 指标2",
+      "pages": [
+        {
+          "id": "p_my6x26a4_4798",
+          "bg": "paper",
+          "showHeader": true,
+          "num": "01",
+          "kicker": "CASE STUDY",
+          "title": "点击修改本页标题",
+          "sub": "",
+          "blocks": [
+            {
+              "id": "b_my6x26a4_2618",
+              "type": "media",
+              "span": 8,
+              "cols": 1,
+              "fit": "contain",
+              "minH": 380,
+              "items": []
+            },
+            {
+              "id": "b_my6x26a4_6423",
+              "type": "notes",
+              "span": 4,
+              "items": [
+                {
+                  "k": "诉求",
+                  "v": "点击改写业务痛点",
+                  "hl": false
+                },
+                {
+                  "k": "做法",
+                  "v": "点击改写实现方式",
+                  "hl": false
+                },
+                {
+                  "k": "难点",
+                  "v": "点击改写踩过的坑",
+                  "hl": false
+                },
+                {
+                  "k": "结果",
+                  "v": "量化成果（如：1小时 → 10分钟）",
+                  "hl": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "theme": {
+    "id": "rust",
+    "name": "赤陶纸本（原版）",
+    "accent": "#b83a2d",
+    "coral": "#f08060",
+    "dark": "#141517",
+    "paper": "#f5f2ec",
+    "gradient": false,
+    "angle": "135deg"
+  }
+}
