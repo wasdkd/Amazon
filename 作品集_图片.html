@@ -857,7 +857,7 @@ const THEME_NAMES = { noir:"暗夜胶片", cyber:"赛博霓虹", gold:"赤焰鎏
 function defaultPageData(type, idx){
   const n = String(idx).padStart(2,"0");
   const base = { id:"p_"+Date.now().toString(36)+"_"+Math.floor(Math.random()*9999), type, texts:{}, slots:{}, extraSlots:[], floatTexts:[], slotMeta:{} };
-  if(type==="cover") base.texts = { kick:`PORTFOLIO — 2026 <i>/ SELECTED WORKS</i>`, h1:`把复杂的事<br><em class="hl">做得简单</em>`, sub:`亚马逊美国站女装 · 数据与工具集 · 一键切换 5 套酷炫主题`, meta:`<b>韦克胆</b> · 数据平台 / 自动化开发<br><b>邮箱</b> · hello@example.com` };
+  if(type==="cover") base.texts = { kick:`PORTFOLIO — 2026 <i>/ SELECTED WORKS</i>`, h1:`把复杂的事<br><em class="hl">做得简单</em>`, sub:`亚马逊美国站女装 · 数据与工具集 · 一键切换 5 套酷炫主题`, meta:`<b>XXX</b> · 数据平台 / 自动化开发<br><b>邮箱</b> · hello@example.com` };
   if(type==="hero") base.texts = { kick:`${n} <i>/ 项目特写</i>`, h2:`主标题写<br>这里`, desc:`两三行说明：做了什么、解决什么问题、结果如何。留白比字多更好看。`, tags:`<span>影刀 RPA</span><span>数据平台</span><span>原生前端</span>` };
   if(type==="duo") base.texts = { h2:`前后对比`, kick:`BEFORE / AFTER`, capL:`改动前 · 人工翻表耗时`, capR:`改动后 · 自动化秒级出结果` };
   if(type==="mosaic") base.texts = { k:`KEY TAKEAWAY`, t:`写一句结论，让看图的人立刻知道该看哪里。` };
@@ -876,7 +876,7 @@ function defaultPageData(type, idx){
     ];
   }
   if(type==="cut") base.texts = { g:`THAN<em class="hl">K</em><br>YOU`, t:`一句话收尾：接下来想做什么，或者一句让人记住的话。` };
-  if(type==="end") base.texts = { kick:`CONTACT <i>/ 联系方式</i>`, h2:`聊聊下一件事`, desc:`项目、合作、或者只是想看看某个模块怎么做的，都欢迎找我。`, name:`韦克胆`, email:`hello@example.com`, link:`github.com / portfolio` };
+  if(type==="end") base.texts = { kick:`CONTACT <i>/ 联系方式</i>`, h2:`聊聊下一件事`, desc:`项目、合作、或者只是想看看某个模块怎么做的，都欢迎找我。`, name:`XXX`, email:`hello@example.com`, link:`github.com / portfolio` };
   return base;
 }
 
@@ -1674,3 +1674,4 @@ loadSaved().then(() => {
 </script>
 </body>
 </html>
+
