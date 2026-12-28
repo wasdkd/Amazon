@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WKF · 自由画布业务作品集</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    :root {
+      --paper: #f5f2ec;
+      --paper-soft: #ede9e0;
+      --dark: #141517;
+      --dark-soft: #1d1f23;
+      --ink: #171718;
+      --muted: #66635e;
+      --subtle: #969188;
+      --line: rgba(23, 23, 24, 0.13);
+      --line-d: rgba(255, 255, 255, 0.14);
+      --accent: #b83a2d;
+      --coral: #f08060;
+      --grad-angle: 135deg;
+      --grad-css: linear-gradient(135deg, #b83a2d, #f08060);
+      --grad-dark-bg: radial-gradient(circle at 88% 12%, rgba(240,128,96,0.16), transparent 45%),
+                      radial-gradient(circle at 12% 90%, rgba(184,58,45,0.14), transparent 45%);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: #e5e1d8;
+      color: var(--ink);
+      min-height: 100vh;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .accent-text { color: var(--accent); }
+    .coral-text  { color: var(--coral); }
+    .accent-bg   { background: var(--accent); }
+
+    /* 渐变色模式（纯 CSS，零卡顿） */
+    body.grad-mode .accent-bg {
+      background: var(--grad-css);
+    }
+    body.grad-mode .coral-text,
+    body.grad-mode .accent-text,
+    body.grad-mode .em-text {
+      color: var(--accent);
+      background-image: var(--grad-css);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    body.grad-mode .hero-grad-surface {
+      background-color: var(--dark);
+      background-image: var(--grad-dark-bg);
+    }
+    body.grad-mode .work-card {
+      background-color: var(--dark);
+      background-image: var(--grad-dark-bg);
+    }
+    body.grad-mode .theme-dark {
+      background-color: var(--dark);
+      background-image: var(--grad-dark-bg);
+    }
+
+    body:not(.visitor-mode):not(.viewer-locked) [contenteditable="true"] {
+      outline: 1px dashed transparent;
+      border-radius: 3px;
+      transition: background 0.12s, outline-color 0.12s;
+      cursor: text;
+    }
+    body:not(.visitor-mode):not(.viewer-locked) [contenteditable="true"]:hover {
+      outline-color: rgba(184, 58, 45, 0.45);
+      background: rgba(184, 58, 45, 0.04);
+    }
+    body:not(.visitor-mode):not(.viewer-locked) [contenteditable="true"]:focus {
+      outline: 1.5px solid var(--accent);
+      background: rgba(184, 58, 45, 0.06);
+      -webkit-text-fill-color: initial;
+      background-clip: border-box;
+    }
+    .theme-dark [contenteditable="true"]:hover {
+      outline-color: rgba(255, 255, 255, 0.35) !important;
+      background: rgba(255, 255, 255, 0.06) !important;
+    }
+    .theme-dark [contenteditable="true"]:focus {
+      outline: 1.5px solid var(--coral) !important;
+      background: rgba(255, 255, 255, 0.09) !important;
+      -webkit-text-fill-color: #f5f4f2 !important;
+    }
+    [contenteditable="true"]:empty::before {
+      content: attr(data-ph);
+      opacity: 0.42;
+      pointer-events: none;
+    }
+
+    .canvas-page {
+      width: 100%;
+      max-width: 1240px;
+      min-height: 640px;
+      margin: 0 auto;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid rgba(0,0,0,0.12);
+    }
+    .theme-paper { background: var(--paper); color: var(--ink); }
+    .theme-dark  { background: var(--dark); color: #f5f4f2; border-color: rgba(255,255,255,0.08); }
+    .hl { border-color: var(--line); }
+    .theme-dark .hl { border-color: var(--line-d); }
+    .muted { color: var(--muted); }
+    .theme-dark .muted { color: rgba(255,255,255,0.58); }
+    .subtle { color: var(--subtle); }
+    .theme-dark .subtle { color: rgba(255,255,255,0.42); }
+    .card-soft { background: var(--paper-soft); border: 1px solid var(--line); }
+    .theme-dark .card-soft { background: var(--dark-soft); border: 1px solid var(--line-d); }
+    .em-text { color: var(--accent); }
+    .theme-dark .em-text { color: var(--coral); }
+    .em-border { border-color: var(--accent) !important; }
+    .theme-dark .em-border { border-color: var(--coral) !important; }
+
+    .blk {
+      position: relative;
+      border: 1px dashed transparent;
+      transition: border-color 0.12s;
+      min-width: 0;
+    }
+    body:not(.visitor-mode):not(.viewer-locked) .blk:hover {
+      border-color: rgba(184, 58, 45, 0.4);
+    }
+    body:not(.visitor-mode):not(.viewer-locked) .theme-dark .blk:hover {
+      border-color: rgba(255, 255, 255, 0.4);
+    }
+    .blk-bar {
+      position: absolute;
+      top: -13px;
+      right: 4px;
+      z-index: 20;
+      display: none;
+      align-items: center;
+      gap: 2px;
+      padding: 2px 5px;
+      background: #141517;
+      color: #fff;
+      font-size: 10px;
+      border: 1px solid rgba(255,255,255,0.2);
+      white-space: nowrap;
+    }
+    body:not(.visitor-mode):not(.viewer-locked) .blk:hover > .blk-bar,
+    body:not(.visitor-mode):not(.viewer-locked) .blk:focus-within > .blk-bar {
+      display: flex;
+    }
+    .blk-bar button { padding: 2px 5px; cursor: pointer; }
+    .blk-bar button:hover { background: rgba(255,255,255,0.18); }
+
+    /* 左侧可视化模块预览卡片 */
+    .lib-card {
+      background: #fff;
+      border: 1px solid var(--line);
+      padding: 8px;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.12s, transform 0.12s;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .lib-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .mini-stage {
+      height: 46px;
+      background: var(--paper);
+      border: 1px solid rgba(23,23,24,0.08);
+      padding: 5px;
+      display: flex;
+      gap: 4px;
+      align-items: stretch;
+      overflow: hidden;
+    }
+    .mini-stage.dark { background: var(--dark); border-color: rgba(255,255,255,0.1); }
+
+    .m-item { position: relative; min-width: 0; display: flex; flex-direction: column; }
+    .m-item-bar {
+      position: absolute; top: 6px; right: 6px; z-index: 15;
+      display: none; gap: 2px; padding: 2px 4px;
+      background: rgba(20,21,23,0.88); color: #fff; font-size: 10px;
+    }
+    body:not(.visitor-mode):not(.viewer-locked) .m-item:hover .m-item-bar { display: flex; }
+    .m-item-bar button { padding: 2px 5px; }
+    .m-item-bar button:hover { background: rgba(255,255,255,0.2); }
+
+    .m-box {
+      background: #fff;
+      border: 1px solid var(--line);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .theme-dark .m-box { background: #0c0d0f; border-color: var(--line-d); }
+    .m-box img, .m-box video { width: 100%; height: 100%; display: block; }
+
+    .sp-3  { grid-column: span 3 / span 3; }
+    .sp-4  { grid-column: span 4 / span 4; }
+    .sp-6  { grid-column: span 6 / span 6; }
+    .sp-8  { grid-column: span 8 / span 8; }
+    .sp-9  { grid-column: span 9 / span 9; }
+    .sp-12 { grid-column: span 12 / span 12; }
+    @media (max-width: 820px) {
+      .sp-3, .sp-4, .sp-6, .sp-8, .sp-9, .sp-12 { grid-column: span 12 / span 12; }
+    }
+
+    .work-card {
+      background: var(--dark); color: #f5f4f2;
+      border: 1px solid rgba(255,255,255,0.08);
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .work-card:hover { transform: translateY(-2px); border-color: var(--coral); }
+
+    body.visitor-mode .manage-only { display: none !important; }
+    body.viewer-locked .admin-toggle,
+    body.viewer-locked .manage-only { display: none !important; }
+    body.visitor-mode .blk, body.viewer-locked .blk { border-color: transparent !important; }
+
+    .nice-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .nice-scroll::-webkit-scrollbar-thumb { background: rgba(120,120,120,0.35); border-radius: 999px; }
+
+    input[type="color"] {
+      width: 34px; height: 26px; padding: 0; border: 1px solid var(--line); background: none; cursor: pointer;
+    }
+
+    @media print {
+      @page { size: 1280px 760px; margin: 0; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      body { background: #fff !important; }
+      .no-print, .manage-only, .admin-toggle, #topbar, #unsynced-bar, #home-view,
+      #deck-bar, #page-strip, #visual-lib, #toast, #gh-drawer, #export-drawer, #theme-drawer, #lightbox,
+      .blk-bar, .m-item-bar { display: none !important; }
+      #deck-layout { display: block !important; padding: 0 !important; max-width: none !important; }
+      #deck-main { max-width: none !important; }
+      .page-wrap { page-break-after: always !important; break-after: page !important; margin: 0 !important; }
+      .page-wrap:last-child { page-break-after: auto !important; }
+      .canvas-page { border: none !important; min-height: 760px !important; max-width: none !important; }
+      .blk { border: none !important; }
+    }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- 顶部导航 -->
+  <header id="topbar" class="sticky top-0 z-30 text-white border-b border-white/10 no-print" style="background: var(--dark);">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="btn-home" onclick="goHome()" class="hidden px-2.5 py-1 bg-white/10 hover:bg-white/20 text-xs font-semibold shrink-0">← 作品厅</button>
+        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: var(--grad-css)"></span>
+        <span id="nav-label" class="text-sm font-bold truncate cursor-pointer" onclick="goHome()">WKF · 自由画布作品集</span>
+        <button id="btn-toggle-lib" onclick="toggleLib()" class="manage-only hidden px-2 py-0.5 border border-white/20 hover:bg-white/10 text-[11px] text-white/80 shrink-0">
+          收起模块栏
+        </button>
+        <span id="sync-badge" class="hidden md:inline-flex items-center gap-1 text-[10px] text-white/55 px-2 py-0.5 border border-white/10">
+          <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
+          <span id="sync-text">本地模式</span>
+        </span>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-sync" onclick="pushGithub()" class="manage-only hidden px-2.5 py-1 bg-amber-400 text-black text-xs font-bold">↑ 同步</button>
+        <button id="btn-new-work" onclick="createWork()" class="manage-only px-3 py-1 accent-bg hover:opacity-90 text-white text-xs font-bold">+ 新建作品</button>
+        <button id="btn-new-page" onclick="addPageToEnd('media_notes')" class="manage-only hidden px-3 py-1 accent-bg hover:opacity-90 text-white text-xs font-bold">+ 新增到末尾</button>
+        <button onclick="toggleDrawer('theme-drawer')" class="manage-only px-2.5 py-1 bg-white/10 hover:bg-white/20 text-xs font-semibold">
+          <i class="fa-solid fa-palette mr-1"></i>配色
+        </button>
+        <button onclick="toggleDrawer('export-drawer')" class="manage-only px-2.5 py-1 bg-white/10 hover:bg-white/20 text-xs">导出</button>
+        <button onclick="toggleDrawer('gh-drawer')" class="manage-only px-2.5 py-1 bg-white/10 hover:bg-white/20 text-xs"><i class="fa-brands fa-github mr-1"></i>GitHub</button>
+        <button id="btn-visitor" onclick="toggleVisitor()" class="admin-toggle px-3 py-1 bg-white text-[#141517] text-xs font-bold">访客预览</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 🎨 自定义配色 & 渐变模式抽屉 -->
+  <div id="theme-drawer" class="hidden no-print manage-only fixed top-14 right-4 z-50 w-80 bg-white border border-black/15 p-4 text-xs space-y-3.5 shadow-xl">
+    <div class="flex justify-between items-center font-bold border-b hl pb-1.5">
+      <span><i class="fa-solid fa-palette mr-1.5 accent-text"></i>高级配色与渐变模式</span>
+      <button onclick="toggleDrawer('theme-drawer')">&times;</button>
+    </div>
+
+    <div>
+      <div class="font-bold text-[11px] muted mb-2">一键高级配色预设</div>
+      <div id="theme-presets" class="grid grid-cols-2 gap-1.5"></div>
+    </div>
+
+    <div class="pt-2 border-t hl space-y-2.5">
+      <div class="flex items-center justify-between">
+        <span class="font-bold">渐变色模式</span>
+        <button id="btn-grad-toggle" onclick="toggleGradMode()" class="px-3 py-1 border hl font-bold"></button>
+      </div>
+      <div id="grad-angle-row" class="flex items-center justify-between">
+        <span class="muted">渐变方向</span>
+        <div class="flex gap-1">
+          <button onclick="setGradAngle('90deg')"  class="px-2 py-0.5 border hl text-[10px]">横</button>
+          <button onclick="setGradAngle('135deg')" class="px-2 py-0.5 border hl text-[10px]">斜↗</button>
+          <button onclick="setGradAngle('45deg')"  class="px-2 py-0.5 border hl text-[10px]">斜↘</button>
+          <button onclick="setGradAngle('180deg')" class="px-2 py-0.5 border hl text-[10px]">竖</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="pt-2 border-t hl space-y-2">
+      <div class="font-bold text-[11px] muted">自由微调四色（实时预览）</div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <label class="flex items-center justify-between gap-2 border hl p-1.5">
+          <span>主强调色</span>
+          <input type="color" id="tc-accent" oninput="updateCustomColor('accent', this.value)" />
+        </label>
+        <label class="flex items-center justify-between gap-2 border hl p-1.5">
+          <span>辅色/渐变</span>
+          <input type="color" id="tc-coral" oninput="updateCustomColor('coral', this.value)" />
+        </label>
+        <label class="flex items-center justify-between gap-2 border hl p-1.5">
+          <span>深色背景</span>
+          <input type="color" id="tc-dark" oninput="updateCustomColor('dark', this.value)" />
+        </label>
+        <label class="flex items-center justify-between gap-2 border hl p-1.5">
+          <span>浅色纸底</span>
+          <input type="color" id="tc-paper" oninput="updateCustomColor('paper', this.value)" />
+        </label>
+      </div>
+    </div>
+
+    <div class="text-[10px] muted">配色设置会随作品集一起保存到 GitHub 和导出的 HTML / PDF 中。</div>
+  </div>
+
+  <!-- GitHub 抽屉 -->
+  <div id="gh-drawer" class="hidden no-print manage-only fixed top-14 right-4 z-50 w-80 bg-white border border-black/15 p-4 text-xs space-y-2.5 shadow-xl">
+    <div class="flex justify-between items-center font-bold border-b hl pb-1.5"><span>GitHub 云同步</span><button onclick="toggleDrawer('gh-drawer')">&times;</button></div>
+    <input id="gh-token" type="password" autocomplete="new-password" placeholder="PAT Token (ghp_xxx)" class="w-full border hl px-2.5 py-1.5 outline-none" />
+    <div class="grid grid-cols-2 gap-1.5">
+      <input id="gh-owner" placeholder="Owner" class="border hl px-2 py-1 outline-none" />
+      <input id="gh-repo" placeholder="Repo" class="border hl px-2 py-1 outline-none" />
+      <input id="gh-branch" placeholder="Branch" class="border hl px-2 py-1 outline-none" />
+      <input id="gh-path" placeholder="JSON 路径" class="border hl px-2 py-1 outline-none" />
+    </div>
+    <div class="text-[11px] muted">待上传新媒体：<b id="gh-pending">0</b> 个 · 状态：<b id="gh-stat">本地</b></div>
+    <div class="text-[10px] muted leading-relaxed">打开页面会自动拉取最新云端数据；若云端尚无文件且已填 Token，首次会自动初始化上传。</div>
+    <div class="flex gap-1.5">
+      <button onclick="saveGh();pushGithub();" class="flex-1 py-1.5 bg-[#1d5c46] text-white font-bold">↑ 推送云端</button>
+      <button onclick="saveGh();pullGithub(true);" class="flex-1 py-1.5 border hl font-bold">↓ 拉取覆盖</button>
+    </div>
+  </div>
+
+  <!-- 导出抽屉 -->
+  <div id="export-drawer" class="hidden no-print manage-only fixed top-14 right-4 z-50 w-72 bg-white border border-black/15 p-3 text-xs space-y-2 shadow-xl">
+    <div class="flex justify-between items-center font-bold border-b hl pb-1.5"><span>导出成品</span><button onclick="toggleDrawer('export-drawer')">&times;</button></div>
+    <button onclick="exportPDF()" class="w-full text-left p-2.5 text-white font-bold" style="background: var(--dark);">导出当前作品 PDF（16:9 横屏）</button>
+    <button onclick="exportHTML(true)" class="w-full text-left p-2.5 accent-bg text-white font-bold">导出纯享版单文件 HTML</button>
+    <button onclick="exportHTML(false)" class="w-full text-left p-2.5 border hl font-semibold">导出可编辑工作台备份 HTML</button>
+  </div>
+
+  <!-- 未同步提示 -->
+  <div id="unsynced-bar" class="hidden manage-only no-print bg-[#fef3c7] text-[#78350f] text-xs px-4 sm:px-6 py-1.5 border-b border-amber-300 flex flex-wrap justify-between items-center gap-2">
+    <span>本地有未同步改动（已自动保存至本机浏览器）</span>
+    <button onclick="pushGithub()" class="px-2.5 py-0.5 bg-[#141517] text-white font-bold">推送到 GitHub</button>
+  </div>
+
+  <!-- ========================================================
+       首页：多个独立业务作品
+       ======================================================== -->
+  <main id="home-view">
+    <section class="hero-grad-surface text-white border-b border-white/10" style="background-color: var(--dark);">
+      <div class="max-w-[1360px] mx-auto px-6 sm:px-10 py-14 theme-dark grid grid-cols-1 lg:grid-cols-12 gap-8 items-end" style="background: transparent; border: none;">
+        <div class="lg:col-span-8 space-y-4">
+          <div class="text-[11px] tracking-[0.2em] text-white/45 uppercase" data-bind="hub.eyebrow" data-ph="顶部角标"></div>
+          <h1 class="text-4xl sm:text-6xl font-black tracking-tight leading-[1.1]">
+            <span data-bind="hub.t1" data-ph="主标题"></span><br />
+            <span class="coral-text" data-bind="hub.t2" data-ph="高亮副标题"></span>
+          </h1>
+          <p class="text-sm text-white/60 max-w-2xl leading-relaxed" data-bind="hub.sub" data-ph="简介"></p>
+        </div>
+        <div class="lg:col-span-4 flex gap-8 pt-4 border-t border-white/15 lg:justify-end">
+          <div><div id="stat-w" class="text-3xl font-black tabular">0</div><div class="text-[11px] text-white/45">独立业务作品</div></div>
+          <div><div id="stat-p" class="text-3xl font-black tabular coral-text">0</div><div class="text-[11px] text-white/45">累计页面</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="py-12 min-h-[420px]" style="background: var(--paper);">
+      <div class="max-w-[1360px] mx-auto px-6 sm:px-10 space-y-5">
+        <div class="flex flex-wrap items-end justify-between gap-2 pb-3 border-b hl">
+          <div>
+            <div class="text-[10px] tracking-[0.2em] uppercase accent-text font-bold">SELECTED WORKS</div>
+            <h2 class="text-xl font-black">点击卡片进入画册 · 卡片文字也能直接改</h2>
+          </div>
+          <button onclick="createWork()" class="manage-only px-3 py-1.5 border hl bg-white hover:bg-black/5 text-xs font-bold">+ 新增一个业务作品</button>
+        </div>
+        <div id="works-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================
+       画册页：左侧可视化模块栏 + 右侧自由画布
+       ======================================================== -->
+  <div id="deck-view" class="hidden">
+    <div id="deck-layout" class="max-w-[1600px] mx-auto px-3 sm:px-5 py-4 flex flex-col lg:flex-row gap-4 items-start">
+
+      <!-- 左侧：所见即所得模块 & 整页模板预览栏 -->
+      <aside id="visual-lib" class="no-print manage-only w-full lg:w-[236px] shrink-0 bg-[#efebe3] border hl p-3 lg:sticky lg:top-[60px] lg:max-h-[calc(100vh-76px)] overflow-y-auto nice-scroll space-y-4">
+        <div class="grid grid-cols-2 border hl bg-white text-[11px] font-bold">
+          <button id="lib-tab-blk" onclick="switchLibTab('blk')" class="py-1.5 bg-[#141517] text-white">往本页加模块</button>
+          <button id="lib-tab-page" onclick="switchLibTab('page')" class="py-1.5 hover:bg-black/5">在末尾加整页</button>
+        </div>
+
+        <div id="lib-panel-blk" class="grid grid-cols-2 lg:grid-cols-1 gap-2">
+          <button onclick="addBlock('media')" class="lib-card">
+            <div class="mini-stage">
+              <div class="flex-1 bg-white border hl flex items-center justify-center text-[10px] muted"><i class="fa-regular fa-image"></i></div>
+              <div class="flex-1 bg-[#141517] flex items-center justify-center text-[10px] text-[#f08060]"><i class="fa-solid fa-play"></i></div>
+            </div>
+            <div><b class="text-[11px] block">图片 / 循环视频展板</b><span class="text-[10px] muted">无限塞图和MP4，可切1~4列</span></div>
+          </button>
+
+          <button onclick="addBlock('notes')" class="lib-card">
+            <div class="mini-stage flex-col justify-center gap-1.5 px-2">
+              <div class="border-l-2 border-[#b8b3aa] pl-1.5 h-2 bg-black/10 w-5/6"></div>
+              <div class="border-l-2 border-[#b8b3aa] pl-1.5 h-2 bg-black/10 w-4/6"></div>
+              <div class="border-l-2 border-[#b83a2d] pl-1.5 h-2.5 bg-[#b83a2d]/25 w-11/12"></div>
+            </div>
+            <div><b class="text-[11px] block">诉求 / 做法 / 难点 / 结果</b><span class="text-[10px] muted">右侧竖线复盘栏，末项高亮</span></div>
+          </button>
+
+          <button onclick="addBlock('kpis')" class="lib-card">
+            <div class="mini-stage items-center justify-around px-1">
+              <div class="text-center"><b class="text-[11px] accent-text block leading-none">6万+</b><span class="block h-1 w-6 bg-black/15 mx-auto mt-1"></span></div>
+              <div class="text-center"><b class="text-[11px] accent-text block leading-none">10分</b><span class="block h-1 w-6 bg-black/15 mx-auto mt-1"></span></div>
+              <div class="text-center"><b class="text-[11px] accent-text block leading-none">95%</b><span class="block h-1 w-6 bg-black/15 mx-auto mt-1"></span></div>
+            </div>
+            <div><b class="text-[11px] block">大数字指标条</b><span class="text-[10px] muted">突出时间/效率/体量对比</span></div>
+          </button>
+
+          <button onclick="addBlock('text')" class="lib-card">
+            <div class="mini-stage flex-col justify-center gap-1 px-2">
+              <div class="h-1 w-8 bg-[#b83a2d]/70"></div>
+              <div class="text-xs font-black leading-none">Aa 重点标题</div>
+              <div class="h-1 w-4/5 bg-black/15"></div>
+            </div>
+            <div><b class="text-[11px] block">自由标题 / 文字块</b><span class="text-[10px] muted">普通 / 卡片底 / 超大封面字</span></div>
+          </button>
+
+          <button onclick="addBlock('steps')" class="lib-card">
+            <div class="mini-stage items-center gap-1">
+              <div class="flex-1 h-full bg-white border-t-2 border-[#171718] p-1"><span class="block h-1 w-3 bg-[#b83a2d]/60"></span><span class="block h-1.5 w-full bg-black/15 mt-1"></span></div>
+              <div class="flex-1 h-full bg-white border-t-2 border-[#171718] p-1"><span class="block h-1 w-3 bg-[#b83a2d]/60"></span><span class="block h-1.5 w-full bg-black/15 mt-1"></span></div>
+              <div class="flex-1 h-full bg-white border-t-2 border-[#171718] p-1"><span class="block h-1 w-3 bg-[#b83a2d]/60"></span><span class="block h-1.5 w-full bg-black/15 mt-1"></span></div>
+            </div>
+            <div><b class="text-[11px] block">横排步骤卡片</b><span class="text-[10px] muted">STEP 01→04 采集/清洗/建模</span></div>
+          </button>
+
+          <button onclick="addBlock('list')" class="lib-card">
+            <div class="mini-stage flex-col justify-center gap-1 px-1.5">
+              <div class="flex gap-1 items-center border-b hl pb-1"><span class="text-[8px] font-bold accent-text">01</span><span class="flex-1 h-1.5 bg-black/20"></span><span class="h-1.5 w-4 bg-[#b83a2d]/50"></span></div>
+              <div class="flex gap-1 items-center border-b hl pb-1"><span class="text-[8px] font-bold accent-text">02</span><span class="flex-1 h-1.5 bg-black/20"></span><span class="h-1.5 w-4 bg-[#b83a2d]/50"></span></div>
+              <div class="flex gap-1 items-center"><span class="text-[8px] font-bold accent-text">03</span><span class="flex-1 h-1.5 bg-black/20"></span><span class="h-1.5 w-4 bg-[#b83a2d]/50"></span></div>
+            </div>
+            <div><b class="text-[11px] block">横线清单 / 难点表</b><span class="text-[10px] muted">平台A-H表 / 硬骨头 / 技术栈</span></div>
+          </button>
+        </div>
+
+        <div id="lib-panel-page" class="hidden grid grid-cols-2 lg:grid-cols-1 gap-2">
+          <div class="col-span-2 lg:col-span-1 text-[10px] accent-text font-bold px-0.5">点击模板，自动追加到最后一页：</div>
+
+          <button onclick="addPageToEnd('media_notes')" class="lib-card">
+            <div class="mini-stage">
+              <div class="w-2/3 bg-white border hl flex items-center justify-center text-[9px] muted">大图/视频</div>
+              <div class="w-1/3 flex flex-col justify-center gap-1 pl-1">
+                <div class="border-l-2 border-black/25 h-1.5 bg-black/10"></div>
+                <div class="border-l-2 border-black/25 h-1.5 bg-black/10"></div>
+                <div class="border-l-2 border-[#b83a2d] h-2 bg-[#b83a2d]/30"></div>
+              </div>
+            </div>
+            <div><b class="text-[11px] block">左图右复盘（最常用）</b><span class="text-[10px] muted">诉求/做法/难点/结果</span></div>
+          </button>
+
+          <button onclick="addPageToEnd('full_gallery')" class="lib-card">
+            <div class="mini-stage gap-1">
+              <div class="flex-1 bg-white border hl flex items-center justify-center text-[9px] muted">图/视频1</div>
+              <div class="flex-1 bg-white border hl flex items-center justify-center text-[9px] muted">图/视频2</div>
+            </div>
+            <div><b class="text-[11px] block">多图 / 双视频对照页</b><span class="text-[10px] muted">全宽展板 + 底部数字条</span></div>
+          </button>
+
+          <button onclick="addPageToEnd('steps_kpi')" class="lib-card">
+            <div class="mini-stage flex-col gap-1">
+              <div class="flex-1 flex gap-1">
+                <div class="flex-1 bg-white border-t-2 border-black"></div>
+                <div class="flex-1 bg-white border-t-2 border-black"></div>
+                <div class="flex-1 bg-white border-t-2 border-black"></div>
+                <div class="flex-1 bg-white border-t-2 border-black"></div>
+              </div>
+              <div class="h-3 flex items-center justify-around bg-white border hl text-[8px] font-bold accent-text"><span>6万+</span><span>20万</span><span>0台</span></div>
+            </div>
+            <div><b class="text-[11px] block">4 步链路 + 大数字页</b><span class="text-[10px] muted">采集→清洗→建模→交付</span></div>
+          </button>
+
+          <button onclick="addPageToEnd('hard_list')" class="lib-card">
+            <div class="mini-stage flex-col justify-around px-1.5">
+              <div class="h-2 border-b hl flex items-center gap-1"><span class="w-2 h-1 bg-[#b83a2d]"></span><span class="flex-1 h-1 bg-black/20"></span></div>
+              <div class="h-2 border-b hl flex items-center gap-1"><span class="w-2 h-1 bg-[#b83a2d]"></span><span class="flex-1 h-1 bg-black/20"></span></div>
+              <div class="h-2 flex items-center gap-1"><span class="w-2 h-1 bg-[#b83a2d]"></span><span class="flex-1 h-1 bg-black/20"></span></div>
+            </div>
+            <div><b class="text-[11px] block">三块硬骨头横表页</b><span class="text-[10px] muted">问题 | 解法 | 结果高亮</span></div>
+          </button>
+
+          <button onclick="addPageToEnd('dark_cover')" class="lib-card">
+            <div class="mini-stage dark items-center justify-between px-2">
+              <div class="space-y-1"><div class="h-2.5 w-14 bg-white/85"></div><div class="h-2.5 w-10 bg-[#f08060]"></div></div>
+              <div class="w-8 h-full border-l border-white/15 pl-1 flex flex-col justify-center gap-1">
+                <div class="h-1 bg-white/30"></div><div class="h-1 bg-white/30"></div>
+              </div>
+            </div>
+            <div><b class="text-[11px] block">深色封面 / 封底页</b><span class="text-[10px] muted">章节过渡或联系页</span></div>
+          </button>
+
+          <button onclick="addPageToEnd('blank')" class="lib-card">
+            <div class="mini-stage items-center justify-center text-[10px] muted border-dashed border">空白 12 栅格</div>
+            <div><b class="text-[11px] block">空白自由页</b><span class="text-[10px] muted">完全从零自己搭</span></div>
+          </button>
+        </div>
+
+        <div class="pt-2 border-t hl text-[10px] muted leading-relaxed hidden lg:block">
+          <b>顺手技巧：</b><br />
+          • 按 <kbd class="px-1 bg-white border hl">Ctrl+V</kbd> 直接贴截图进当前页<br />
+          • 悬停模块右上角切 <b>1/3 · 1/2 · 2/3 · 全</b><br />
+          • 悬停图片点 <b>占2格 / ← →</b> 自由拼图
+        </div>
+      </aside>
+
+      <!-- 右侧：主画布区 -->
+      <main id="deck-main" class="flex-1 min-w-0 w-full space-y-3">
+        <div id="deck-bar" class="no-print bg-white border hl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 flex-wrap">
+            <div class="inline-flex border hl font-semibold">
+              <button id="vm-slide" onclick="setDeckMode('slide')" class="px-2.5 py-1 bg-[#141517] text-white">翻页</button>
+              <button id="vm-scroll" onclick="setDeckMode('scroll')" class="px-2.5 py-1">长卷</button>
+            </div>
+            <span id="page-counter" class="font-bold tabular muted px-1">01 / 01</span>
+            <button onclick="stepPage(-1)" class="w-7 h-7 border hl hover:bg-black/5" title="上一页"><i class="fa-solid fa-chevron-left text-[10px]"></i></button>
+            <button onclick="stepPage(1)" class="w-7 h-7 border hl hover:bg-black/5" title="下一页"><i class="fa-solid fa-chevron-right text-[10px]"></i></button>
+            <button onclick="insertPageAfterCurrent()" class="manage-only px-2 py-1 border hl hover:bg-black/5 text-[11px]">+ 本页后插页</button>
+          </div>
+
+          <div class="flex items-center gap-1.5 flex-wrap manage-only">
+            <button onclick="toggleDrawer('theme-drawer')" class="px-2 py-1 border hl hover:bg-black/5 font-semibold"><i class="fa-solid fa-palette mr-1 accent-text"></i>改色/渐变</button>
+            <button onclick="togglePageBg()" class="px-2 py-1 border hl hover:bg-black/5 font-semibold">深/浅底</button>
+            <button onclick="togglePageHeader()" class="px-2 py-1 border hl hover:bg-black/5 font-semibold">页头</button>
+            <button onclick="dupPage()" class="px-2 py-1 border hl hover:bg-black/5">复制页</button>
+            <button onclick="movePage(-1)" class="w-7 h-7 border hl hover:bg-black/5" title="页前移"><i class="fa-solid fa-arrow-left text-[10px]"></i></button>
+            <button onclick="movePage(1)" class="w-7 h-7 border hl hover:bg-black/5" title="页后移"><i class="fa-solid fa-arrow-right text-[10px]"></i></button>
+            <button onclick="delPage()" class="w-7 h-7 border border-rose-300 text-rose-700 hover:bg-rose-50" title="删页"><i class="fa-solid fa-trash-can text-[10px]"></i></button>
+          </div>
+        </div>
+
+        <div id="pages-stage" class="space-y-6"></div>
+        <div id="page-strip" class="no-print flex items-center gap-1.5 overflow-x-auto nice-scroll py-1.5"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- 1:1 高清大图灯箱 -->
+  <div id="lightbox" class="fixed inset-0 z-[70] hidden bg-black/95 overflow-auto" onclick="if(event.target===this) this.classList.add('hidden')">
+    <button onclick="document.getElementById('lightbox').classList.add('hidden')" class="fixed top-4 right-4 z-50 w-10 h-10 rounded-full bg-white/15 text-white text-xl">&times;</button>
+    <div class="min-h-screen w-full p-6 flex items-center justify-center" onclick="this.parentElement.classList.add('hidden')">
+      <img id="lb-img" class="max-w-full max-h-[90vh] object-contain cursor-zoom-in" onclick="event.stopPropagation(); this.classList.toggle('max-w-full'); this.classList.toggle('max-h-[90vh]');" />
+    </div>
+  </div>
+
+  <input id="global-file-picker" type="file" multiple accept="image/*,video/mp4,video/webm,video/quicktime" class="hidden" />
+  <div id="toast" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-[90] px-4 py-1.5 bg-[#141517] text-white text-xs font-semibold opacity-0 pointer-events-none transition-opacity shadow-lg"></div>
+
+  <script>
+    /*START_MODE*/
+    const VIEWER_ONLY = false;
+    /*END_MODE*/
+
+    const THEME_PRESETS = [
+      { id: "rust",   name: "赤陶纸本（原版）", accent: "#b83a2d", coral: "#f08060", dark: "#141517", paper: "#f5f2ec", gradient: false, angle: "135deg" },
+      { id: "aurora", name: "午夜极光渐变",     accent: "#6366f1", coral: "#ec4899", dark: "#0b0d17", paper: "#f4f5fb", gradient: true,  angle: "135deg" },
+      { id: "gold",   name: "曜石鎏金渐变",     accent: "#b4831d", coral: "#f0c869", dark: "#0e0e11", paper: "#f7f4ee", gradient: true,  angle: "135deg" },
+      { id: "ocean",  name: "深海青蓝渐变",     accent: "#2563eb", coral: "#06b6d4", dark: "#0f172a", paper: "#f1f5f9", gradient: true,  angle: "135deg" },
+      { id: "pine",   name: "松烟墨绿渐变",     accent: "#1d5c46", coral: "#52b788", dark: "#101916", paper: "#f2f5f3", gradient: true,  angle: "135deg" },
+      { id: "rose",   name: "玫瑰赤霞渐变",     accent: "#be123c", coral: "#fb923c", dark: "#1a1014", paper: "#faf4f5", gradient: true,  angle: "135deg" }
+    ];
+
+    const DEFAULT_THEME = { ...THEME_PRESETS[0] };
+
+    /*START_DATA*/
+    const DEFAULT_DB = {
+      theme: { ...DEFAULT_THEME },
+      hub: {
+        eyebrow: "PORTFOLIO HUB · 2026",
+        t1: "多个业务作品，",
+        t2: "直接点上去自由编排",
+        sub: "左侧带真实缩略图预览的模块栏，点一下直接插入。支持自动同步 GitHub、自定义高级配色与渐变模式。"
+      },
+      works: [
+        {
+          id: "w1", num: "01", cat: "AMAZON · WOMENSWEAR · DATA",
+          t1: "一天的表格活", t2: "压成几次点击",
+          sub: "亚马逊美国站女装 · 数据平台与效率工具集",
+          author: "韦克胆 · 亚马逊女装数据平台作品集",
+          kpis: "8 个模块 · 6万+ 商品 · 35 个月 ABA",
+          pages: [
+            {
+              id: "p1", bg: "dark", showHeader: false, num: "", kicker: "", title: "", sub: "",
+              blocks: [
+                { id: "b1", type: "text", span: 8, style: "hero", eyebrow: "PORTFOLIO — 2026", body: "一天的表格活\n压成几次点击", sub: "亚马逊美国站女装 · 数据平台与效率工具集\n韦克胆 · 影刀 RPA · Python 数据工程 · 原生前端 · Chrome 插件" },
+                { id: "b2", type: "list", span: 4, rows: [
+                  { k: "01", t: "平台全貌", d: "8 模块 / 22 入口", r: "02" },
+                  { k: "02", t: "竞品店铺监控", d: "61,417 款日更", r: "03" },
+                  { k: "03", t: "多图/多视频自由展板", d: "示范自由布局", r: "04" },
+                  { k: "04", t: "三块硬骨头", d: "性能与无损导出", r: "05" }
+                ]},
+                { id: "b3", type: "kpis", span: 12, items: [
+                  { v: "8 个模块", l: "22 个工具入口，一个入口一个活" },
+                  { v: "61,417", l: "在监控竞品商品，每日更新" },
+                  { v: "35 个月", l: "ABA 关键词历史，月/周双粒度" }
+                ]}
+              ]
+            },
+            {
+              id: "p2", bg: "paper", showHeader: true, num: "01", kicker: "THE PLATFORM",
+              title: "一张导航页，8 个模块、22 个入口",
+              sub: "左边点「+图片 / +视频」塞平台截图，右边直接点字修改清单。",
+              blocks: [
+                { id: "b4", type: "media", span: 8, cols: 1, fit: "contain", minH: 380, items: [] },
+                { id: "b5", type: "list", span: 4, rows: [
+                  { k: "A", t: "店铺监控", d: "61,417 款竞品，多条件筛", r: "1" },
+                  { k: "B", t: "专利 + 插件", d: "品牌专利池 + 下载中心", r: "2" },
+                  { k: "C", t: "SKU 颜色尺码", d: "1,407 SKU / 36 月趋势", r: "1" },
+                  { k: "D", t: "ABA 关键词分析", d: "月/周搜索量、品线趋势", r: "4" },
+                  { k: "E", t: "领星 ABA", d: "显眼包词、月/周飙升词", r: "4" },
+                  { k: "F", t: "ABA 关键词搜索", d: "筛选与全量双周期词库", r: "4" },
+                  { k: "G", t: "工具箱", d: "自动化、热卖色、打标", r: "4" },
+                  { k: "H", t: "新品追踪", d: "新品 1v5、词下 TOP10", r: "2" }
+                ]}
+              ]
+            },
+            {
+              id: "p3", bg: "paper", showHeader: true, num: "02", kicker: "CHAPTER 01 · COMPETITOR SHOP MONITOR",
+              title: "6 万个竞品，每天自己走到我桌上",
+              sub: "",
+              blocks: [
+                { id: "b6", type: "media", span: 8, cols: 1, fit: "contain", minH: 390, items: [] },
+                { id: "b7", type: "notes", span: 4, items: [
+                  { k: "诉求", v: "开发团队要持续盯几十家标杆店上新与销量。过去逐店登录翻页抄数，一次盘点大半天。", hl: false },
+                  { k: "做法", v: "影刀定时抓取 → 19 字段标准化 → 五层标签 → 单页看板：9 个筛选器联动、图片懒加载。", hl: false },
+                  { k: "难点", v: "6 万张卡片同时进 DOM 会卡死：改内存分页（105/页）+ localStorage 缓存，毫秒级响应。", hl: false },
+                  { k: "结果", v: "竞品排查 1 小时 → 10 分钟内\n61,417 款日更，一眼看清谁在涨、涨在哪类。", hl: true }
+                ]}
+              ]
+            },
+            {
+              id: "p4", bg: "paper", showHeader: true, num: "03", kicker: "FREE GALLERY · 多图 + 多视频自由拼排",
+              title: "同一个模块里，想放几张图、几个循环视频都行",
+              sub: "点「+ 图片」「+ 循环视频」直接往里塞；点「2列/3列」或每张图的「占2格」自由排版。",
+              blocks: [
+                { id: "b8", type: "media", span: 12, cols: 2, fit: "contain", minH: 250, items: [] },
+                { id: "b9", type: "kpis", span: 12, items: [
+                  { v: "20 分钟 → 10 秒", l: "单款色码调研" },
+                  { v: "30 分钟 → 5 分钟", l: "新品复盘与竞品对标" },
+                  { v: "1~2 小时 → 5 分钟", l: "月/周选词研判" }
+                ]}
+              ]
+            },
+            {
+              id: "p5", bg: "paper", showHeader: true, num: "04", kicker: "HARD PROBLEMS",
+              title: "真正花时间的，是这三块硬骨头",
+              sub: "",
+              blocks: [
+                { id: "b10", type: "list", span: 12, rows: [
+                  { k: "01", t: "6 万张卡片，同一个页面", d: "内存分页 105 条/页 + 图片懒加载 + localStorage 缓存上次筛选态。", r: "筛完毫秒级" },
+                  { k: "02", t: "在线改数，导出还得无损", d: "JSZip 解包 → DOMParser 定位 Sheet XML → 增量写 inlineStr → 原样打包。", r: "100% 无损" },
+                  { k: "03", t: "带图 Excel 与内存的战争", d: "并发池上限 16 + 分级熔断 + Canvas 压到 120×160 JPEG 再写入。", r: "体积降 95%" }
+                ]},
+                { id: "b11", type: "steps", span: 12, items: [
+                  { k: "STEP 01", t: "先看人怎么干活", d: "跟着做一遍，把真实耗时记在纸上。" },
+                  { k: "STEP 02", t: "把它变成一张表", d: "把判断阈值写成规则，不靠经验猜。" },
+                  { k: "STEP 03", t: "先做能用的一版", d: "能筛能导出就交出去，边用边加。" },
+                  { k: "STEP 04", t: "把坑固化进流程", d: "分页、熔断、指纹校验，下次不重踩。" }
+                ]}
+              ]
+            }
+          ]
+        },
+        {
+          id: "w2", num: "02", cat: "NEW PROJECT · FREE CANVAS",
+          t1: "第二个业务作品", t2: "点击直接改字",
+          sub: "点卡片上的任何字都能直接改，点进去自由搭你的第二本画册。",
+          author: "韦克胆 · 业务专项",
+          kpis: "独立画册 · 自由拼版 · 无限多媒体",
+          pages: [
+            {
+              id: "w2p1", bg: "dark", showHeader: false, num: "", kicker: "", title: "", sub: "",
+              blocks: [
+                { id: "w2b1", type: "text", span: 12, style: "hero", eyebrow: "WORK 02", body: "你的第二个\n独立业务作品", sub: "直接点我改文字，或在左侧选模块直接插进来。" },
+                { id: "w2b2", type: "media", span: 12, cols: 2, fit: "contain", minH: 280, items: [] }
+              ]
+            }
+          ]
+        }
+      ]
+    };
+    /*END_DATA*/
+
+    // ============== IndexedDB 本地媒体库 ==============
+    const IDB_NAME = "studio_v5_media";
+    const IDB_STORE = "media";
+    const blobCache = new Map();
+    function openIdb() {
+      return new Promise((res, rej) => {
+        if (!window.indexedDB) return rej(new Error("不支持 IndexedDB"));
+        const r = indexedDB.open(IDB_NAME, 1);
+        r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(IDB_STORE)) r.result.createObjectStore(IDB_STORE); };
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+      });
+    }
+    async function idbPut(key, blob, name) {
+      const dbx = await openIdb();
+      return new Promise((res, rej) => {
+        const tx = dbx.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).put({ blob, name, type: blob.type }, key);
+        tx.oncomplete = () => { dbx.close(); res(); }; tx.onerror = () => { dbx.close(); rej(tx.error); };
+      });
+    }
+    async function idbGet(key) {
+      const dbx = await openIdb();
+      return new Promise((res, rej) => {
+        const tx = dbx.transaction(IDB_STORE, "readonly");
+        const q = tx.objectStore(IDB_STORE).get(key);
+        q.onsuccess = () => { dbx.close(); res(q.result || null); }; q.onerror = () => { dbx.close(); rej(q.error); };
+      });
+    }
+    async function idbDel(key) {
+      try {
+        const dbx = await openIdb();
+        await new Promise(res => { const tx = dbx.transaction(IDB_STORE, "readwrite"); tx.objectStore(IDB_STORE).delete(key); tx.oncomplete = () => { dbx.close(); res(); }; tx.onerror = () => { dbx.close(); res(); }; });
+      } catch {}
+      if (blobCache.has(key)) { URL.revokeObjectURL(blobCache.get(key)); blobCache.delete(key); }
+    }
+    const resolveUrl = u => !u ? "" : u.startsWith("idb://") ? (blobCache.get(u.slice(6)) || "") : u;
+    async function hydrateKeys(keys) {
+      for (const k of keys) {
+        if (!k || blobCache.has(k)) continue;
+        try { const r = await idbGet(k); if (r?.blob) blobCache.set(k, URL.createObjectURL(r.blob)); } catch {}
+      }
+    }
+    function allIdbKeys() {
+      const s = new Set();
+      db.works.forEach(w => w.pages.forEach(p => p.blocks.forEach(b => (b.items || []).forEach(it => { if (it.url?.startsWith("idb://")) s.add(it.url.slice(6)); }))));
+      return [...s];
+    }
+
+    // ============== 状态 ==============
+    let db = JSON.parse(JSON.stringify(DEFAULT_DB));
+    let workId = null;
+    let pageIdx = 0;
+    let deckMode = "slide";
+    let libOpen = true;
+    let visitor = VIEWER_ONLY;
+    let dirty = localStorage.getItem("studio_v5_dirty") === "1";
+    let vidObs = null;
+    let saveTimer = null;
+    let gh = { token: "", owner: "wasdkd", repo: "Amazon", branch: "main", path: "uploads2/studio_v5.json" };
+
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    const uid = p => `${p}_${Date.now().toString(36)}_${Math.floor(Math.random()*9999)}`;
+    const pad2 = n => String(n).padStart(2, "0");
+    const isVid = u => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(u || "");
+    const CE = () => !visitor && !VIEWER_ONLY ? 'contenteditable="true"' : "";
+    const curWork = () => db.works.find(w => w.id === workId) || null;
+    const curWorkIdx = () => db.works.findIndex(x => x.id === workId);
+    const curPage = () => { const w = curWork(); return w ? w.pages[pageIdx] : null; };
+
+    function hexToRgba(hex, alpha) {
+      const h = (hex || "#b83a2d").replace("#", "");
+      if (h.length !== 6) return `rgba(184,58,45,${alpha})`;
+      const r = parseInt(h.slice(0,2), 16), g = parseInt(h.slice(2,4), 16), b = parseInt(h.slice(4,6), 16);
+      return `rgba(${r},${g},${b},${alpha})`;
+    }
+
+    // ============== 高级主题 & 渐变模式 ==============
+    function ensureTheme() {
+      db.theme = { ...DEFAULT_THEME, ...(db.theme || {}) };
+    }
+    function applyTheme() {
+      ensureTheme();
+      const t = db.theme;
+      const root = document.documentElement.style;
+      root.setProperty("--accent", t.accent);
+      root.setProperty("--coral", t.coral);
+      root.setProperty("--dark", t.dark);
+      root.setProperty("--paper", t.paper);
+      root.setProperty("--grad-angle", t.angle || "135deg");
+      root.setProperty("--grad-css", `linear-gradient(${t.angle || "135deg"}, ${t.accent}, ${t.coral})`);
+      root.setProperty("--grad-dark-bg", `radial-gradient(circle at 86% 14%, ${hexToRgba(t.coral, 0.2)}, transparent 44%), radial-gradient(circle at 12% 88%, ${hexToRgba(t.accent, 0.18)}, transparent 46%)`);
+      document.body.classList.toggle("grad-mode", !!t.gradient);
+
+      // 同步抽屉控件状态
+      const gBtn = document.getElementById("btn-grad-toggle");
+      if (gBtn) {
+        gBtn.textContent = t.gradient ? "已开启渐变" : "当前为纯色";
+        gBtn.className = t.gradient ? "px-3 py-1 accent-bg text-white font-bold" : "px-3 py-1 border hl font-bold";
+      }
+      const angRow = document.getElementById("grad-angle-row");
+      if (angRow) angRow.classList.toggle("opacity-40", !t.gradient);
+      ["accent","coral","dark","paper"].forEach(k => {
+        const inp = document.getElementById(`tc-${k}`);
+        if (inp && /^#[0-9a-f]{6}$/i.test(t[k] || "")) inp.value = t[k];
+      });
+      renderThemePresets();
+    }
+    function renderThemePresets() {
+      const box = document.getElementById("theme-presets");
+      if (!box) return;
+      box.innerHTML = THEME_PRESETS.map(p => `
+        <button onclick="applyPreset('${p.id}')" class="flex items-center gap-2 p-2 border hl hover:border-black text-left">
+          <span class="w-5 h-5 rounded-full shrink-0" style="background: ${p.gradient ? `linear-gradient(135deg, ${p.accent}, ${p.coral})` : p.accent}; border: 2px solid ${p.dark};"></span>
+          <span class="text-[11px] font-semibold truncate">${p.name}</span>
+        </button>
+      `).join("");
+    }
+    function applyPreset(id) {
+      const p = THEME_PRESETS.find(x => x.id === id); if (!p) return;
+      db.theme = { ...p };
+      applyTheme(); saveNow();
+      toast(`已切换「${p.name}」`);
+    }
+    function toggleGradMode() {
+      ensureTheme(); db.theme.gradient = !db.theme.gradient;
+      applyTheme(); saveNow();
+      toast(db.theme.gradient ? "已开启渐变色模式" : "已切回纯色模式");
+    }
+    function setGradAngle(ang) {
+      ensureTheme(); db.theme.angle = ang;
+      applyTheme(); saveNow();
+    }
+    function updateCustomColor(key, val) {
+      ensureTheme(); db.theme[key] = val;
+      applyTheme(); markSave();
+    }
+
+    // ============== 同步状态指示 ==============
+    function setSyncBadge(text, color = "gray") {
+      const map = { gray: "bg-zinc-400", amber: "bg-amber-400", green: "bg-emerald-400", red: "bg-rose-400", blue: "bg-sky-400" };
+      const dot = document.getElementById("sync-dot");
+      const txt = document.getElementById("sync-text");
+      const st = document.getElementById("gh-stat");
+      if (dot) dot.className = `w-1.5 h-1.5 rounded-full ${map[color] || map.gray}`;
+      if (txt) txt.textContent = text;
+      if (st) st.textContent = text;
+    }
+
+    function nextPageNum(w) {
+      let max = 0;
+      (w.pages || []).forEach(p => { const n = parseInt(p.num, 10); if (!isNaN(n) && n > max) max = n; });
+      return pad2(max + 1);
+    }
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.classList.remove("opacity-0"); el.classList.add("opacity-100");
+      clearTimeout(el._t); el._t = setTimeout(() => { el.classList.add("opacity-0"); el.classList.remove("opacity-100"); }, 2200);
+    }
+    function toggleDrawer(id) {
+      ["gh-drawer","export-drawer","theme-drawer"].forEach(x => { if (x !== id) document.getElementById(x).classList.add("hidden"); });
+      document.getElementById(id).classList.toggle("hidden");
+      document.getElementById("gh-pending").textContent = allIdbKeys().length;
+    }
+    function switchLibTab(tab) {
+      document.getElementById("lib-panel-blk").classList.toggle("hidden", tab !== "blk");
+      document.getElementById("lib-panel-page").classList.toggle("hidden", tab !== "page");
+      document.getElementById("lib-tab-blk").className = tab === "blk" ? "py-1.5 bg-[#141517] text-white" : "py-1.5 hover:bg-black/5";
+      document.getElementById("lib-tab-page").className = tab === "page" ? "py-1.5 bg-[#141517] text-white" : "py-1.5 hover:bg-black/5";
+    }
+    function toggleLib() {
+      libOpen = !libOpen;
+      document.getElementById("visual-lib").classList.toggle("hidden", !libOpen);
+      document.getElementById("btn-toggle-lib").textContent = libOpen ? "收起模块栏" : "展开模块栏";
+    }
+    function markSave() {
+      if (VIEWER_ONLY) return;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        try { localStorage.setItem("studio_v5_db", JSON.stringify(db)); }
+        catch { toast("本地空间已满，请先同步云端"); }
+        dirty = true; localStorage.setItem("studio_v5_dirty", "1");
+        updateChrome();
+      }, 220);
+    }
+    function saveNow() {
+      clearTimeout(saveTimer);
+      if (VIEWER_ONLY) return;
+      try { localStorage.setItem("studio_v5_db", JSON.stringify(db)); }
+      catch { toast("本地空间已满，请先同步云端"); }
+      dirty = true; localStorage.setItem("studio_v5_dirty", "1");
+      updateChrome();
+    }
+    function setByPath(path, val) {
+      const parts = path.split("."); let obj = db;
+      for (let i = 0; i < parts.length - 1; i++) obj = obj[parts[i]];
+      obj[parts[parts.length - 1]] = val; markSave();
+    }
+    const getByPath = path => path.split(".").reduce((o, k) => o?.[k], db) ?? "";
+
+    function bindInlineEdit(root) {
+      if (visitor || VIEWER_ONLY) return;
+      root.querySelectorAll("[data-bind]").forEach(el => {
+        const p = el.dataset.bind;
+        if (el.dataset.bound) return;
+        el.dataset.bound = "1"; el.setAttribute("contenteditable", "true");
+        if (!el.textContent) el.textContent = getByPath(p);
+        el.addEventListener("input", () => setByPath(p, el.innerText));
+        el.addEventListener("paste", e => {
+          const text = e.clipboardData?.getData("text/plain");
+          const hasImg = [...(e.clipboardData?.items || [])].some(i => i.kind === "file" && i.type.startsWith("image/"));
+          if (!hasImg && text !== undefined) { e.preventDefault(); document.execCommand("insertText", false, text); }
+        });
+      });
+    }
+    function applyVisitor() {
+      document.body.classList.toggle("viewer-locked", VIEWER_ONLY);
+      document.body.classList.toggle("visitor-mode", visitor || VIEWER_ONLY);
+      document.getElementById("btn-visitor").textContent = visitor ? "返回编辑" : "访客预览";
+    }
+    function toggleVisitor() {
+      if (VIEWER_ONLY) return;
+      visitor = !visitor; applyVisitor();
+      if (workId) renderDeck(); else renderHome();
+    }
+    function updateChrome() {
+      const w = curWork();
+      document.getElementById("btn-home").classList.toggle("hidden", !w);
+      document.getElementById("btn-toggle-lib").classList.toggle("hidden", !w);
+      document.getElementById("btn-new-work").classList.toggle("hidden", !!w);
+      document.getElementById("btn-new-page").classList.toggle("hidden", !w);
+      document.getElementById("nav-label").textContent = w ? `${w.num} · ${w.t1}${w.t2 || ""}` : "WKF · 自由画布作品集";
+      const showSync = dirty && !visitor && !VIEWER_ONLY;
+      document.getElementById("btn-sync").classList.toggle("hidden", !showSync);
+      document.getElementById("unsynced-bar").classList.toggle("hidden", !showSync);
+    }
+
+    // ============== 首页 ==============
+    function goHome() {
+      workId = null;
+      stopVideos(); // ✅ 已修复原 stopVids() 报错
+      document.getElementById("home-view").classList.remove("hidden");
+      document.getElementById("deck-view").classList.add("hidden");
+      updateChrome(); renderHome();
+    }
+    function renderHome() {
+      const home = document.getElementById("home-view");
+      home.querySelectorAll("[data-bind]").forEach(el => {
+        el.textContent = getByPath(el.dataset.bind);
+        if (visitor || VIEWER_ONLY) el.removeAttribute("contenteditable"); else el.setAttribute("contenteditable", "true");
+      });
+      bindInlineEdit(home);
+      document.getElementById("stat-w").textContent = db.works.length;
+      document.getElementById("stat-p").textContent = db.works.reduce((a, w) => a + (w.pages?.length || 0), 0);
+
+      document.getElementById("works-grid").innerHTML = db.works.map((w, wi) => `
+        <article class="work-card theme-dark p-6 flex flex-col justify-between min-h-[280px] relative">
+          <div class="manage-only absolute top-3.5 right-3.5 flex gap-1 z-10">
+            <button onclick="moveWork(${wi},-1)" class="w-6 h-6 bg-white/10 hover:bg-white/20 text-[10px]">←</button>
+            <button onclick="moveWork(${wi},1)" class="w-6 h-6 bg-white/10 hover:bg-white/20 text-[10px]">→</button>
+            <button onclick="delWork('${esc(w.id)}')" class="w-6 h-6 bg-rose-600/80 hover:bg-rose-600 text-[10px]">×</button>
+          </div>
+          <div class="space-y-3">
+            <div class="flex gap-1.5 text-[10px] tracking-[0.16em] text-white/45 uppercase pr-20">
+              <span ${CE()} oninput="db.works[${wi}].num=this.innerText;markSave()">${esc(w.num)}</span><span>·</span>
+              <span ${CE()} oninput="db.works[${wi}].cat=this.innerText;markSave()">${esc(w.cat)}</span>
+            </div>
+            <h3 class="text-2xl sm:text-3xl font-black leading-[1.15]">
+              <span ${CE()} oninput="db.works[${wi}].t1=this.innerText;markSave()">${esc(w.t1)}</span><br />
+              <span class="coral-text" ${CE()} oninput="db.works[${wi}].t2=this.innerText;markSave()">${esc(w.t2)}</span>
+            </h3>
+            <p class="text-xs text-white/55 leading-relaxed" ${CE()} oninput="db.works[${wi}].sub=this.innerText;markSave()">${esc(w.sub)}</p>
+          </div>
+          <div class="pt-4 mt-5 border-t border-white/10 space-y-3">
+            <div class="text-[11px] font-bold text-white/75" ${CE()} oninput="db.works[${wi}].kpis=this.innerText;markSave()">${esc(w.kpis)}</div>
+            <button onclick="openWork('${esc(w.id)}')" class="w-full py-2 text-xs font-extrabold border border-white/20 hover:bg-white hover:text-[#141517] transition coral-text">
+              进入画册（${(w.pages || []).length} 页） →
+            </button>
+          </div>
+        </article>
+      `).join("");
+    }
+    function createWork() {
+      db.works.push({
+        id: uid("w"), num: pad2(db.works.length + 1), cat: "BUSINESS CASE",
+        t1: "新业务作品", t2: "点击直接改字", sub: "进入画册后，左侧可直接选模块预览并往末尾加整页。",
+        author: "作者名 · 业务作品集", kpis: "指标1 · 指标2",
+        pages: [buildPageTemplate("media_notes", "01")]
+      });
+      saveNow(); renderHome(); toast("已新建作品（追加在末尾）");
+    }
+    function moveWork(i, d) { const ni=i+d; if(ni<0||ni>=db.works.length)return; [db.works[i],db.works[ni]]=[db.works[ni],db.works[i]]; saveNow(); renderHome(); }
+    function delWork(id) { if (!confirm("确定删除整个业务作品？")) return; db.works = db.works.filter(x => x.id !== id); saveNow(); renderHome(); }
+
+    // ============== 整页模板 ==============
+    function buildPageTemplate(tpl, numStr) {
+      if (tpl === "dark_cover") return {
+        id: uid("p"), bg: "dark", showHeader: false, num: "", kicker: "", title: "", sub: "",
+        blocks: [
+          { id: uid("b"), type: "text", span: 12, style: "hero", eyebrow: "CHAPTER / COVER", body: "点击改大标题\n高亮副标题", sub: "副标题与作者说明" },
+          { id: uid("b"), type: "kpis", span: 12, items: [{ v: "指标1", l: "说明" }, { v: "指标2", l: "说明" }, { v: "指标3", l: "说明" }] }
+        ]
+      };
+      if (tpl === "full_gallery") return {
+        id: uid("p"), bg: "paper", showHeader: true, num: numStr, kicker: "GALLERY / VIDEO DEMO",
+        title: "点击修改标题（多图 / 循环视频展板）", sub: "下面模块支持无限加图与 MP4 自动循环小视频",
+        blocks: [
+          { id: uid("b"), type: "media", span: 12, cols: 2, fit: "contain", minH: 270, items: [] },
+          { id: uid("b"), type: "kpis", span: 12, items: [{ v: "1小时→10分", l: "提效成果" }, { v: "全自动", l: "减少重复人工" }] }
+        ]
+      };
+      if (tpl === "steps_kpi") return {
+        id: uid("p"), bg: "paper", showHeader: true, num: numStr, kicker: "PIPELINE",
+        title: "四个环节，一条完整业务链路", sub: "",
+        blocks: [
+          { id: uid("b"), type: "steps", span: 12, items: [
+            { k: "STEP 01", t: "采集", d: "说明" }, { k: "STEP 02", t: "清洗", d: "说明" },
+            { k: "STEP 03", t: "建模", d: "说明" }, { k: "STEP 04", t: "交付", d: "说明" }
+          ]},
+          { id: uid("b"), type: "kpis", span: 12, items: [{ v: "6万+", l: "数据体量" }, { v: "20万", l: "关键词" }, { v: "0台", l: "需维护服务器" }] }
+        ]
+      };
+      if (tpl === "hard_list") return {
+        id: uid("p"), bg: "paper", showHeader: true, num: numStr, kicker: "HARD PROBLEMS",
+        title: "真正花时间的，是这几块硬骨头", sub: "",
+        blocks: [{ id: uid("b"), type: "list", span: 12, rows: [
+          { k: "01", t: "难点标题", d: "简要写出问题与你的解法", r: "结果高亮" },
+          { k: "02", t: "难点标题", d: "简要写出问题与你的解法", r: "结果高亮" },
+          { k: "03", t: "难点标题", d: "简要写出问题与你的解法", r: "结果高亮" }
+        ]}]
+      };
+      if (tpl === "blank") return {
+        id: uid("p"), bg: "paper", showHeader: true, num: numStr, kicker: "SECTION",
+        title: "空白自由页", sub: "从左侧点选任意模块插进来", blocks: []
+      };
+      return {
+        id: uid("p"), bg: "paper", showHeader: true, num: numStr, kicker: "CASE STUDY",
+        title: "点击修改本页标题", sub: "",
+        blocks: [
+          { id: uid("b"), type: "media", span: 8, cols: 1, fit: "contain", minH: 380, items: [] },
+          { id: uid("b"), type: "notes", span: 4, items: [
+            { k: "诉求", v: "点击改写业务痛点", hl: false },
+            { k: "做法", v: "点击改写实现方式", hl: false },
+            { k: "难点", v: "点击改写踩过的坑", hl: false },
+            { k: "结果", v: "量化成果（如：1小时 → 10分钟）", hl: true }
+          ]}
+        ]
+      };
+    }
+
+    function addPageToEnd(tpl = "media_notes") {
+      const w = curWork(); if (!w) return;
+      const np = buildPageTemplate(tpl, nextPageNum(w));
+      w.pages.push(np);
+      pageIdx = w.pages.length - 1;
+      saveNow(); renderDeck();
+      if (deckMode === "scroll") setTimeout(() => document.getElementById(`pw-${pageIdx}`)?.scrollIntoView({ behavior: "smooth" }), 50);
+      else window.scrollTo({ top: 0, behavior: "smooth" });
+      toast(`已新增到最后一页（第 ${pad2(pageIdx + 1)} 页）`);
+    }
+    function insertPageAfterCurrent() {
+      const w = curWork(); if (!w) return;
+      const np = buildPageTemplate("media_notes", nextPageNum(w));
+      w.pages.splice(pageIdx + 1, 0, np);
+      pageIdx = pageIdx + 1;
+      saveNow(); renderDeck();
+      toast(`已插入为第 ${pad2(pageIdx + 1)} 页`);
+    }
+
+    async function openWork(id) {
+      const w = db.works.find(x => x.id === id); if (!w) return;
+      workId = id; pageIdx = 0;
+      document.getElementById("home-view").classList.add("hidden");
+      document.getElementById("deck-view").classList.remove("hidden");
+      const keys = [];
+      (w.pages || []).forEach(p => (p.blocks || []).forEach(b => (b.items || []).forEach(it => { if (it.url?.startsWith("idb://")) keys.push(it.url.slice(6)); })));
+      await hydrateKeys(keys);
+      updateChrome(); renderDeck(); window.scrollTo(0, 0);
+    }
+    function setDeckMode(m) {
+      deckMode = m;
+      document.getElementById("vm-slide").className = m === "slide" ? "px-2.5 py-1 bg-[#141517] text-white" : "px-2.5 py-1";
+      document.getElementById("vm-scroll").className = m === "scroll" ? "px-2.5 py-1 bg-[#141517] text-white" : "px-2.5 py-1";
+      renderDeck();
+    }
+    function stepPage(d) {
+      const w = curWork(); if (!w) return;
+      pageIdx = Math.max(0, Math.min(w.pages.length - 1, pageIdx + d));
+      renderDeck();
+      if (deckMode === "scroll") document.getElementById(`pw-${pageIdx}`)?.scrollIntoView({ behavior: "smooth" });
+    }
+    function togglePageBg() { const p = curPage(); if (!p) return; p.bg = p.bg === "dark" ? "paper" : "dark"; saveNow(); renderDeck(); }
+    function togglePageHeader() { const p = curPage(); if (!p) return; p.showHeader = !p.showHeader; saveNow(); renderDeck(); }
+    function dupPage() {
+      const w = curWork(); if (!w) return;
+      const cp = JSON.parse(JSON.stringify(w.pages[pageIdx])); cp.id = uid("p");
+      cp.blocks.forEach(b => b.id = uid("b"));
+      w.pages.splice(pageIdx + 1, 0, cp); pageIdx++; saveNow(); renderDeck(); toast("已复制当前页");
+    }
+    function movePage(d) {
+      const w = curWork(); const ni = pageIdx + d; if (!w || ni < 0 || ni >= w.pages.length) return;
+      [w.pages[pageIdx], w.pages[ni]] = [w.pages[ni], w.pages[pageIdx]]; pageIdx = ni; saveNow(); renderDeck();
+    }
+    function delPage() {
+      const w = curWork(); if (!w || w.pages.length <= 1) return toast("至少保留 1 页");
+      if (!confirm(`确定删除第 ${pad2(pageIdx + 1)} 页？`)) return;
+      w.pages.splice(pageIdx, 1); pageIdx = Math.max(0, pageIdx - 1); saveNow(); renderDeck();
+    }
+
+    // ============== 自由区块 CRUD ==============
+    function addBlock(type) {
+      const p = curPage(); if (!p) return;
+      const templates = {
+        media: { id: uid("b"), type: "media", span: 12, cols: 2, fit: "contain", minH: 240, items: [] },
+        notes: { id: uid("b"), type: "notes", span: 4, items: [
+          { k: "诉求", v: "点击改写业务背景", hl: false },
+          { k: "做法", v: "点击改写方案", hl: false },
+          { k: "难点", v: "点击改写核心难点", hl: false },
+          { k: "结果", v: "量化成果数字", hl: true }
+        ]},
+        text:  { id: uid("b"), type: "text", span: 6, style: "plain", eyebrow: "HIGHLIGHT", body: "点击直接输入标题或正文", sub: "可随时删掉或修改这行副说明" },
+        kpis:  { id: uid("b"), type: "kpis", span: 12, items: [
+          { v: "61,417", l: "监控商品数" },
+          { v: "10 分钟", l: "排查耗时" },
+          { v: "95%", l: "效率提升" }
+        ]},
+        steps: { id: uid("b"), type: "steps", span: 12, items: [
+          { k: "STEP 01", t: "采集", d: "点击填写说明" },
+          { k: "STEP 02", t: "清洗", d: "点击填写说明" },
+          { k: "STEP 03", t: "建模", d: "点击填写说明" },
+          { k: "STEP 04", t: "交付", d: "点击填写说明" }
+        ]},
+        list:  { id: uid("b"), type: "list", span: 12, rows: [
+          { k: "01", t: "标题", d: "描述或解法", r: "结果高亮" },
+          { k: "02", t: "标题", d: "描述或解法", r: "结果高亮" }
+        ]}
+      };
+      p.blocks.push(templates[type]);
+      saveNow(); renderDeck(); toast(`已添加到第 ${pad2(pageIdx + 1)} 页`);
+    }
+    function setBlkSpan(pi, bi, sp) { curWork().pages[pi].blocks[bi].span = sp; saveNow(); renderDeck(); }
+    function moveBlk(pi, bi, d) { const arr = curWork().pages[pi].blocks, ni = bi+d; if (ni<0||ni>=arr.length) return; [arr[bi],arr[ni]]=[arr[ni],arr[bi]]; saveNow(); renderDeck(); }
+    function dupBlk(pi, bi) { const arr = curWork().pages[pi].blocks, cp = JSON.parse(JSON.stringify(arr[bi])); cp.id = uid("b"); arr.splice(bi+1,0,cp); saveNow(); renderDeck(); }
+    function delBlk(pi, bi) { curWork().pages[pi].blocks.splice(bi, 1); saveNow(); renderDeck(); }
+    function cycleTextStyle(pi, bi) { const b = curWork().pages[pi].blocks[bi], arr = ["plain","box","hero"]; b.style = arr[(arr.indexOf(b.style)+1)%arr.length]; saveNow(); renderDeck(); }
+
+    function setMediaCols(pi, bi, c) { curWork().pages[pi].blocks[bi].cols = c; saveNow(); renderDeck(); }
+    function toggleMediaFit(pi, bi) { const b = curWork().pages[pi].blocks[bi]; b.fit = b.fit === "cover" ? "contain" : "cover"; saveNow(); renderDeck(); }
+    function adjMediaH(pi, bi, dh) { const b = curWork().pages[pi].blocks[bi]; b.minH = Math.max(120, Math.min(720, (b.minH || 260) + dh)); saveNow(); renderDeck(); }
+
+    function pickFilesForBlock(pi, bi, mode) {
+      const inp = document.getElementById("global-file-picker");
+      inp.accept = mode === "video" ? "video/mp4,video/webm,video/quicktime" : "image/*,video/mp4,video/webm";
+      inp.value = "";
+      inp.onchange = async () => {
+        const files = [...inp.files]; if (!files.length) return;
+        const b = curWork().pages[pi].blocks[bi]; if (!b.items) b.items = [];
+        for (const f of files) {
+          const k = uid("m"); await idbPut(k, f, f.name);
+          blobCache.set(k, URL.createObjectURL(f));
+          b.items.push({ id: uid("mi"), url: `idb://${k}`, kind: f.type.startsWith("video/") ? "video" : "image", cap: "", span: 1 });
+        }
+        saveNow(); renderDeck(); toast(`已添加 ${files.length} 个文件`);
+      };
+      inp.click();
+    }
+    function addMediaUrlPrompt(pi, bi) {
+      const u = prompt("粘贴图片或 MP4/WebM 视频直链 URL："); if (!u?.trim()) return;
+      curWork().pages[pi].blocks[bi].items.push({ id: uid("mi"), url: u.trim(), kind: isVid(u.trim()) ? "video" : "image", cap: "", span: 1 });
+      saveNow(); renderDeck();
+    }
+    function moveMediaItem(pi, bi, ii, d) { const arr = curWork().pages[pi].blocks[bi].items, ni = ii+d; if (ni<0||ni>=arr.length) return; [arr[ii],arr[ni]]=[arr[ni],arr[ii]]; saveNow(); renderDeck(); }
+    function cycleItemSpan(pi, bi, ii) { const b = curWork().pages[pi].blocks[bi], it = b.items[ii], maxC = b.cols || 2; it.span = it.span >= maxC ? 1 : (it.span || 1) + 1; saveNow(); renderDeck(); }
+    function delMediaItem(pi, bi, ii) { curWork().pages[pi].blocks[bi].items.splice(ii, 1); saveNow(); renderDeck(); }
+
+    function addSubItem(pi, bi, kind) {
+      const b = curWork().pages[pi].blocks[bi];
+      if (kind === "notes") b.items.push({ k: "要点", v: "点击编辑内容", hl: false });
+      if (kind === "kpis")  b.items.push({ v: "00", l: "指标说明" });
+      if (kind === "steps") b.items.push({ k: `STEP ${pad2(b.items.length+1)}`, t: "步骤", d: "说明文字" });
+      if (kind === "list")  b.rows.push({ k: pad2(b.rows.length+1), t: "标题", d: "说明", r: "结果" });
+      saveNow(); renderDeck();
+    }
+    function delSubItem(pi, bi, ii, field) { curWork().pages[pi].blocks[bi][field].splice(ii, 1); saveNow(); renderDeck(); }
+    function toggleNoteHl(pi, bi, ii) { const it = curWork().pages[pi].blocks[bi].items[ii]; it.hl = !it.hl; saveNow(); renderDeck(); }
+
+    // ============== 渲染 ==============
+    function renderBlockHTML(b, pi, bi) {
+      const bar = `
+        <div class="blk-bar no-print manage-only">
+          <button onclick="setBlkSpan(${pi},${bi},4)"  class="${b.span===4?'text-amber-300 font-bold':''}">1/3</button>
+          <button onclick="setBlkSpan(${pi},${bi},6)"  class="${b.span===6?'text-amber-300 font-bold':''}">1/2</button>
+          <button onclick="setBlkSpan(${pi},${bi},8)"  class="${b.span===8?'text-amber-300 font-bold':''}">2/3</button>
+          <button onclick="setBlkSpan(${pi},${bi},12)" class="${b.span===12?'text-amber-300 font-bold':''}">全</button>
+          <span class="opacity-30">|</span>
+          ${b.type==='text' ? `<button onclick="cycleTextStyle(${pi},${bi})">样式</button>` : ""}
+          <button onclick="moveBlk(${pi},${bi},-1)">↑</button>
+          <button onclick="moveBlk(${pi},${bi},1)">↓</button>
+          <button onclick="dupBlk(${pi},${bi})">复</button>
+          <button onclick="delBlk(${pi},${bi})" class="text-rose-400">×</button>
+        </div>`;
+      const spClass = `sp-${[3,4,6,8,9,12].includes(b.span) ? b.span : 12}`;
+      const wi = curWorkIdx();
+      let body = "";
+
+      if (b.type === "media") {
+        const cols = b.cols || 1, fitCls = b.fit === "cover" ? "object-cover" : "object-contain", mh = b.minH || 260, items = b.items || [];
+        const itemsHTML = items.map((it, ii) => {
+          const src = resolveUrl(it.url), sp = Math.min(it.span || 1, cols);
+          const mediaEl = it.kind === "video" || isVid(it.url)
+            ? `<video class="auto-vid ${fitCls}" src="${esc(src)}" muted loop playsinline preload="metadata" controls></video>`
+            : `<img src="${esc(src)}" loading="lazy" decoding="async" class="${fitCls} cursor-zoom-in" onclick="openLightbox('${esc(src)}')" />`;
+          return `<div class="m-item" style="grid-column: span ${sp} / span ${sp}">
+            <div class="m-box" style="height:${mh}px">
+              ${mediaEl}
+              ${(it.kind === "video" || isVid(it.url)) ? `<span class="absolute top-2 left-2 px-1.5 py-0.5 bg-black/75 text-white text-[9px] font-bold pointer-events-none">AUTO LOOP</span>` : ""}
+              <div class="m-item-bar no-print manage-only">
+                ${cols > 1 ? `<button onclick="cycleItemSpan(${pi},${bi},${ii})">占${sp}格</button>` : ""}
+                <button onclick="moveMediaItem(${pi},${bi},${ii},-1)">←</button>
+                <button onclick="moveMediaItem(${pi},${bi},${ii},1)">→</button>
+                <button onclick="delMediaItem(${pi},${bi},${ii})" class="text-rose-400">×</button>
+              </div>
+            </div>
+            <div class="text-[11px] subtle mt-1 px-0.5" ${CE()} data-ph="图注 / 视频说明（可留空）" oninput="db.works[${wi}].pages[${pi}].blocks[${bi}].items[${ii}].cap=this.innerText;markSave()">${esc(it.cap || "")}</div>
+          </div>`;
+        }).join("");
+
+        body = `<div class="space-y-2 h-full flex flex-col">
+          <div class="manage-only no-print flex flex-wrap items-center gap-1.5 text-[10px]">
+            <button onclick="pickFilesForBlock(${pi},${bi},'all')" class="px-2 py-1 bg-[#141517] text-white font-bold">+ 图片(多选)</button>
+            <button onclick="pickFilesForBlock(${pi},${bi},'video')" class="px-2 py-1 accent-bg text-white font-bold">+ 循环视频</button>
+            <button onclick="addMediaUrlPrompt(${pi},${bi})" class="px-2 py-1 border hl font-semibold">+ 链接</button>
+            <span class="opacity-30 mx-0.5">|</span>
+            ${[1,2,3,4].map(c => `<button onclick="setMediaCols(${pi},${bi},${c})" class="px-1.5 py-0.5 border hl ${cols===c?'bg-[#141517] text-white':''}">${c}列</button>`).join("")}
+            <button onclick="toggleMediaFit(${pi},${bi})" class="px-1.5 py-0.5 border hl">${b.fit==='cover'?'铺满':'完整'}</button>
+            <button onclick="adjMediaH(${pi},${bi},-40)" class="px-1.5 py-0.5 border hl">矮-</button>
+            <button onclick="adjMediaH(${pi},${bi},40)"  class="px-1.5 py-0.5 border hl">高+</button>
+          </div>
+          ${items.length
+            ? `<div class="grid gap-3 flex-1" style="grid-template-columns: repeat(${cols}, minmax(0, 1fr));">${itemsHTML}</div>`
+            : `<div class="flex-1 border-2 border-dashed hl flex flex-col items-center justify-center p-8 text-center subtle text-xs gap-1.5 cursor-pointer" style="min-height:${Math.min(mh,240)}px" onclick="if(!visitor&&!VIEWER_ONLY) pickFilesForBlock(${pi},${bi},'all')">
+                <i class="fa-regular fa-images text-2xl opacity-50"></i>
+                <b>点此添加图片 / 自动循环视频</b>
+                <span>也可直接按 Ctrl+V 粘贴截图到这里</span>
+              </div>`}
+        </div>`;
+      } else if (b.type === "text") {
+        if (b.style === "hero") {
+          body = `<div class="py-4 space-y-4">
+            <div class="text-[11px] tracking-[0.22em] uppercase subtle" ${CE()} data-ph="眉标" oninput="db.works[${wi}].pages[${pi}].blocks[${bi}].eyebrow=this.innerText;markSave()">${esc(b.eyebrow || "")}</div>
+            <div class="text-4xl sm:text-6xl font-black tracking-tight leading-[1.1] whitespace-pre-wrap" ${CE()} data-ph="超大主标题" oninput="db.works[${wi}].pages[${pi}].blocks[${bi}].body=this.innerText;markSave()">${esc(b.body || "")}</div>
+            <div class="text-sm sm:text-base muted leading-relaxed whitespace-pre-wrap" ${CE()} data-ph="副标题与作者" oninput="db.works[${wi}].pages[${pi}].blocks[${bi}].sub=this.innerText;markSave()">${esc(b.sub || "")}</div>
+          </div>`;
+        } else {
+          body = `<div class="${b.style === 'box' ? 'card-soft p-5' : 'py-1'} space-y-2 h-full">
+            <div class="text-[10px] tracking-[0.18em] uppercase em-text font-bold" ${CE()} data-ph="小标签" oninput="db.works[${wi}].pages[${pi}].blocks[${bi}].eyebrow=this.innerText;markSave()">${esc(b.eyebrow || "")}</div>
+            <div class="text-lg sm:text-xl font-black leading-snug whitespace-pre-wrap" ${CE()} data-ph="输入标题或重点结论" oninput="db.works[${wi}].pages[${pi}].blocks[${bi}].body=this.innerText;markSave()">${esc(b.body || "")}</div>
+            <div class="text-xs muted leading-relaxed whitespace-pre-wrap" ${CE()} data-ph="补充说明（可留空）" oninput="db.works[${wi}].pages[${pi}].blocks[${bi}].sub=this.innerText;markSave()">${esc(b.sub || "")}</div>
+          </div>`;
+        }
+      } else if (b.type === "notes") {
+        body = `<div class="space-y-4">
+          ${(b.items || []).map((it, ii) => `
+            <div class="pl-3.5 border-l-2 ${it.hl ? "em-border" : "hl"} relative group/n">
+              <div class="manage-only no-print hidden group-hover/n:flex absolute top-0 right-0 gap-1 text-[10px]">
+                <button onclick="toggleNoteHl(${pi},${bi},${ii})" class="px-1 border hl bg-white text-black">亮</button>
+                <button onclick="delSubItem(${pi},${bi},${ii},'items')" class="px-1 border hl bg-white text-rose-600">×</button>
+              </div>
+              <div class="text-[10px] font-bold ${it.hl ? "em-text" : "subtle"} mb-0.5" ${CE()} oninput="db.works[${wi}].pages[${pi}].blocks[${bi}].items[${ii}].k=this.innerText;markSave()">${esc(it.k)}</div>
+              <div class="text-xs leading-[1.7] whitespace-pre-wrap ${it.hl ? "font-extrabold text-sm" : "muted"}" ${CE()} oninput="db.works[${wi}].pages[${pi}].blocks[${bi}].items[${ii}].v=this.innerText;markSave()">${esc(it.v)}</div>
+            </div>`).join("")}
+          <button onclick="addSubItem(${pi},${bi},'notes')" class="manage-only no-print text-[10px] subtle hover:underline">+ 加一条要点</button>
+        </div>`;
+      } else if (b.type === "kpis") {
+        body = `<div class="space-y-2 pt-3 border-t hl">
+          <div class="grid gap-5" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+            ${(b.items || []).map((it, ii) => `
+              <div class="relative group/k">
+                <button onclick="delSubItem(${pi},${bi},${ii},'items')" class="manage-only no-print hidden group-hover/k:block absolute top-0 right-0 text-[10px] text-rose-500">×</button>
+                <div class="text-2xl sm:text-3xl font-black tabular em-text" ${CE()} oninput="db.works[${wi}].pages[${pi}].blocks[${bi}].items[${ii}].v=this.innerText;markSave()">${esc(it.v)}</div>
+                <div class="text-[11px] muted mt-0.5" ${CE()} oninput="db.works[${wi}].pages[${pi}].blocks[${bi}].items[${ii}].l=this.innerText;markSave()">${esc(it.l)}</div>
+              </div>`).join("")}
+          </div>
+          <button onclick="addSubItem(${pi},${bi},'kpis')" class="manage-only no-print text-[10px] subtle hover:underline">+ 加一个数字指标</button>
+        </div>`;
+      } else if (b.type === "steps") {
+        body = `<div class="space-y-2 border-t-2 border-current pt-4">
+          <div class="grid gap-5" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+            ${(b.items || []).map((it, ii) => `
+              <div class="relative group/s space-y-1.5 ${ii > 0 ? "sm:border-l hl sm:pl-4" : ""}">
+                <button onclick="delSubItem(${pi},${bi},${ii},'items')" class="manage-only no-print hidden group-hover/s:block absolute top-0 right-0 text-[10px] text-rose-500">×</button>
+                <div class="text-[10px] tracking-[0.16em] subtle font-bold" ${CE()} oninput="db.works[${wi}].pages[${pi}].blocks[${bi}].items[${ii}].k=this.innerText;markSave()">${esc(it.k)}</div>
+                <div class="text-lg font-black" ${CE()} oninput="db.works[${wi}].pages[${pi}].blocks[${bi}].items[${ii}].t=this.innerText;markSave()">${esc(it.t)}</div>
+                <div class="text-xs muted leading-relaxed whitespace-pre-wrap" ${CE()} oninput="db.works[${wi}].pages[${pi}].blocks[${bi}].items[${ii}].d=this.innerText;markSave()">${esc(it.d)}</div>
+              </div>`).join("")}
+          </div>
+          <button onclick="addSubItem(${pi},${bi},'steps')" class="manage-only no-print text-[10px] subtle hover:underline">+ 加一步</button>
+        </div>`;
+      } else if (b.type === "list") {
+        body = `<div class="border-t hl">
+          ${(b.rows || []).map((r, ii) => `
+            <div class="grid grid-cols-12 gap-3 py-2.5 border-b hl text-xs items-baseline relative group/l">
+              <div class="col-span-2 sm:col-span-1 font-extrabold em-text tabular" ${CE()} oninput="db.works[${wi}].pages[${pi}].blocks[${bi}].rows[${ii}].k=this.innerText;markSave()">${esc(r.k)}</div>
+              <div class="col-span-10 sm:col-span-4 font-bold" ${CE()} oninput="db.works[${wi}].pages[${pi}].blocks[${bi}].rows[${ii}].t=this.innerText;markSave()">${esc(r.t)}</div>
+              <div class="col-span-9 sm:col-span-5 muted leading-relaxed" ${CE()} oninput="db.works[${wi}].pages[${pi}].blocks[${bi}].rows[${ii}].d=this.innerText;markSave()">${esc(r.d)}</div>
+              <div class="col-span-3 sm:col-span-2 text-right font-extrabold em-text tabular flex items-center justify-end gap-1.5">
+                <span ${CE()} oninput="db.works[${wi}].pages[${pi}].blocks[${bi}].rows[${ii}].r=this.innerText;markSave()">${esc(r.r)}</span>
+                <button onclick="delSubItem(${pi},${bi},${ii},'rows')" class="manage-only no-print hidden group-hover/l:inline text-rose-500 text-[10px]">×</button>
+              </div>
+            </div>`).join("")}
+          <button onclick="addSubItem(${pi},${bi},'list')" class="manage-only no-print mt-2 text-[10px] subtle hover:underline">+ 加一行</button>
+        </div>`;
+      }
+      return `<div class="blk ${spClass}">${bar}${body}</div>`;
+    }
+
+    function renderPageHTML(p, pi, w) {
+      const wi = curWorkIdx(), dark = p.bg === "dark";
+      const header = p.showHeader ? `
+        <div class="flex items-start gap-4 mb-6">
+          <div class="text-5xl sm:text-6xl font-black leading-none em-text tabular shrink-0" ${CE()} data-ph="01" oninput="db.works[${wi}].pages[${pi}].num=this.innerText;markSave()">${esc(p.num || "")}</div>
+          <div class="min-w-0 flex-1">
+            <div class="text-[10px] tracking-[0.18em] uppercase subtle font-bold mb-1" ${CE()} data-ph="英文眉标" oninput="db.works[${wi}].pages[${pi}].kicker=this.innerText;markSave()">${esc(p.kicker || "")}</div>
+            <h2 class="text-2xl sm:text-4xl font-black tracking-tight leading-tight" ${CE()} data-ph="输入本页主标题" oninput="db.works[${wi}].pages[${pi}].title=this.innerText;markSave()">${esc(p.title || "")}</h2>
+            <p class="text-xs sm:text-sm muted mt-1.5 leading-relaxed" ${CE()} data-ph="一句副标题（可留空）" oninput="db.works[${wi}].pages[${pi}].sub=this.innerText;markSave()">${esc(p.sub || "")}</p>
+          </div>
+        </div>` : "";
+
+      return `<section id="pw-${pi}" class="page-wrap">
+        <div class="canvas-page ${dark ? "theme-dark" : "theme-paper"} p-7 sm:p-11">
+          <div class="flex-1 flex flex-col">
+            ${header}
+            <div class="grid grid-cols-12 gap-6 items-start flex-1">
+              ${(p.blocks || []).length ? p.blocks.map((b, bi) => renderBlockHTML(b, pi, bi)).join("") : `<div class="sp-12 border-2 border-dashed hl p-12 text-center text-xs subtle">这是一个空白页，直接点击左侧预览栏的任意模块即可插进来！</div>`}
+            </div>
+          </div>
+          <div class="pt-3 mt-6 border-t hl flex justify-between text-[11px] subtle shrink-0">
+            <span ${CE()} oninput="db.works[${wi}].author=this.innerText;markSave()">${esc(w.author || "")}</span>
+            <span class="tabular">${pad2(pi + 1)} / ${pad2(w.pages.length)}</span>
+          </div>
+        </div>
+      </section>`;
+    }
+
+    function renderDeck() {
+      const w = curWork(); if (!w) return goHome();
+      pageIdx = Math.max(0, Math.min(w.pages.length - 1, pageIdx));
+      document.getElementById("page-counter").textContent = `${pad2(pageIdx + 1)} / ${pad2(w.pages.length)}`;
+      const stage = document.getElementById("pages-stage");
+      stage.innerHTML = deckMode === "slide"
+        ? renderPageHTML(w.pages[pageIdx], pageIdx, w)
+        : w.pages.map((p, i) => renderPageHTML(p, i, w)).join("");
+
+      document.getElementById("page-strip").innerHTML = w.pages.map((p, i) => `
+        <button onclick="pageIdx=${i};renderDeck();if(deckMode==='scroll')document.getElementById('pw-${i}')?.scrollIntoView({behavior:'smooth'});" class="shrink-0 px-3 py-1 text-[11px] border ${i === pageIdx ? "bg-[#141517] text-white border-[#141517] font-bold" : "bg-white hl hover:bg-black/5"}">
+          <span class="opacity-50 mr-1 tabular">${pad2(i+1)}</span>${esc((p.title || p.num || "封面/自由页").slice(0, 10))}
+        </button>`).join("") + `<button onclick="addPageToEnd('media_notes')" class="manage-only shrink-0 px-3 py-1 text-[11px] border border-dashed em-border accent-text font-bold hover:bg-white">+ 末尾加页</button>`;
+      bindVideos();
+    }
+
+    function stopVideos() {
+      if (vidObs) { vidObs.disconnect(); vidObs = null; }
+      document.querySelectorAll("video.auto-vid").forEach(v => { try { v.pause(); } catch {} });
+    }
+    function bindVideos() {
+      stopVideos();
+      const vs = document.querySelectorAll("video.auto-vid"); if (!vs.length) return;
+      vidObs = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()), { threshold: 0.2 });
+      vs.forEach(v => vidObs.observe(v));
+    }
+
+    document.addEventListener("paste", async e => {
+      if (visitor || VIEWER_ONLY || !workId) return;
+      const imgItem = [...(e.clipboardData?.items || [])].find(i => i.kind === "file" && i.type.startsWith("image/"));
+      if (!imgItem) return;
+      e.preventDefault();
+      const f = imgItem.getAsFile(), k = uid("m"); await idbPut(k, f, f.name || "paste.png");
+      blobCache.set(k, URL.createObjectURL(f));
+      const p = curPage();
+      let mb = [...p.blocks].reverse().find(b => b.type === "media");
+      if (!mb) { mb = { id: uid("b"), type: "media", span: 12, cols: 2, fit: "contain", minH: 260, items: [] }; p.blocks.push(mb); }
+      mb.items.push({ id: uid("mi"), url: `idb://${k}`, kind: "image", cap: "", span: 1 });
+      saveNow(); renderDeck(); toast("已粘贴截图到当前页！");
+    });
+
+    function openLightbox(src) {
+      const img = document.getElementById("lb-img");
+      img.src = src; img.classList.add("max-w-full", "max-h-[90vh]");
+      document.getElementById("lightbox").classList.remove("hidden");
+    }
+    document.addEventListener("keydown", e => {
+      const editing = document.activeElement?.isContentEditable || ["INPUT","TEXTAREA"].includes(document.activeElement?.tagName);
+      if (e.key === "Escape") { document.getElementById("lightbox").classList.add("hidden"); ["gh-drawer","export-drawer","theme-drawer"].forEach(id => document.getElementById(id).classList.add("hidden")); return; }
+      if (!editing && workId && deckMode === "slide") {
+        if (e.key === "ArrowLeft") stepPage(-1);
+        if (e.key === "ArrowRight") stepPage(1);
+      }
+    });
+
+    // ============== GitHub 自动拉取 + 首次自动同步 ==============
+    function loadGh() {
+      try { const s = JSON.parse(localStorage.getItem("studio_v5_gh") || "{}"); gh = { ...gh, ...s }; } catch {}
+      if (!gh.token) {
+        ["editorial_v4_gh","portfolio_v3_gh","portfolio_zpj_config"].forEach(k => {
+          try { const o = JSON.parse(localStorage.getItem(k) || "{}"); if (o.token && !gh.token) gh.token = o.token; } catch {}
+        });
+      }
+      ["token","owner","repo","branch","path"].forEach(k => document.getElementById(`gh-${k}`).value = gh[k] || "");
+    }
+    function saveGh() {
+      ["token","owner","repo","branch","path"].forEach(k => gh[k] = document.getElementById(`gh-${k}`).value.trim());
+      gh.path = gh.path.replace(/^\/+/, "") || "uploads2/studio_v5.json";
+      localStorage.setItem("studio_v5_gh", JSON.stringify(gh));
+    }
+    const ghH = (j = false) => ({ Accept: "application/vnd.github+json", ...(gh.token ? { Authorization: `Bearer ${gh.token}` } : {}), ...(j ? { "Content-Type": "application/json" } : {}) });
+    const b64u = s => { const b = new TextEncoder().encode(s); let o = ""; for (let i=0;i<b.length;i+=0x8000) o+=String.fromCharCode(...b.subarray(i,i+0x8000)); return btoa(o); };
+    const ub64 = b => { const s = atob(b.replace(/\s+/g,"")), u = new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return new TextDecoder().decode(u); };
+    const toDataUrl = blob => new Promise((r,j)=>{const f=new FileReader();f.readAsDataURL(blob);f.onload=()=>r(f.result);f.onerror=j;});
+
+    async function fetchCloudJsonWithToken() {
+      const api = `https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/${gh.path}?ref=${encodeURIComponent(gh.branch)}&t=${Date.now()}`;
+      const r = await fetch(api, { headers: ghH(), cache: "no-store" });
+      if (r.status === 404) return { notFound: true };
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const d = await r.json();
+      let text = "";
+      if (d.content && d.content.replace(/\s+/g, "").length) text = ub64(d.content);
+      else if (d.sha) {
+        const b = await fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}/git/blobs/${d.sha}?t=${Date.now()}`, { headers: ghH(), cache: "no-store" });
+        if (!b.ok) throw new Error(`读取大文件失败 (${b.status})`);
+        text = ub64((await b.json()).content || "");
+      }
+      return { data: JSON.parse(text), sha: d.sha };
+    }
+
+    async function autoSyncGithubOnLoad() {
+      if (VIEWER_ONLY) return setSyncBadge("纯享版", "green");
+      if (!gh.owner || !gh.repo) return;
+
+      // 无 Token：尝试公开仓库只读自动拉取
+      if (!gh.token) {
+        if (dirty) return setSyncBadge("本地未同步", "amber");
+        try {
+          setSyncBadge("正在检查云端...", "blue");
+          const r = await fetch(`https://raw.githubusercontent.com/${gh.owner}/${gh.repo}/${gh.branch}/${gh.path}?t=${Date.now()}`, { cache: "no-store" });
+          if (r.ok) {
+            const remote = await r.json();
+            if (remote?.works) {
+              db = remote; ensureTheme(); applyTheme();
+              localStorage.setItem("studio_v5_db", JSON.stringify(db));
+              if (workId) renderDeck(); else renderHome();
+              setSyncBadge("已自动拉取(只读)", "blue");
+              return;
+            }
+          }
+          setSyncBadge("本地模式", "gray");
+        } catch { setSyncBadge("本地模式", "gray"); }
+        return;
+      }
+
+      // 有 Token：自动拉取最新；若云端 404（第一次使用）则自动初始化上传到 GitHub！
+      setSyncBadge("正在连接仓库...", "blue");
+      try {
+        const res = await fetchCloudJsonWithToken();
+        if (res.notFound) {
+          setSyncBadge("首次同步中...", "amber");
+          await pushGithub(true); // 首次静默初始化到 GitHub
+          return;
+        }
+        if (dirty) {
+          setSyncBadge("本地有改动待上传", "amber");
+          toast("检测到本地有未同步改动，未自动覆盖云端");
+          return;
+        }
+        if (res.data?.works) {
+          db = res.data; ensureTheme(); applyTheme();
+          localStorage.setItem("studio_v5_db", JSON.stringify(db));
+          if (workId) renderDeck(); else renderHome();
+          setSyncBadge("已自动拉取最新", "green");
+          toast("已自动拉取 GitHub 最新数据");
+        }
+      } catch (e) {
+        setSyncBadge(`云端未连上(${e.message})`, "red");
+      }
+    }
+
+    async function pushGithub(isFirstInit = false) {
+      if (!gh.token) { toggleDrawer("gh-drawer"); return toast("请先填写 GitHub Token"); }
+      setSyncBadge("同步上传中...", "amber");
+      if (!isFirstInit) toast("正在同步到 GitHub...");
+      try {
+        const keys = allIdbKeys(), map = new Map();
+        for (const k of keys) {
+          const rec = await idbGet(k); if (!rec?.blob) continue;
+          const ext = (rec.name?.includes(".") ? rec.name.split(".").pop() : (rec.type?.split("/")[1] || "png")).replace(/[^a-z0-9]/gi,"").toLowerCase();
+          const path = `uploads2/studio_media/s_${Date.now()}_${Math.floor(Math.random()*999)}.${ext}`;
+          const r = await fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/${path}`, {
+            method: "PUT", headers: ghH(true),
+            body: JSON.stringify({ message: `Upload ${path}`, content: (await toDataUrl(rec.blob)).split(",")[1], branch: gh.branch })
+          });
+          if (!r.ok) throw new Error(`上传 ${path} 失败 (${r.status})`);
+          map.set(k, `https://raw.githubusercontent.com/${gh.owner}/${gh.repo}/${gh.branch}/${path}`);
+        }
+        db.works.forEach(w => (w.pages || []).forEach(p => (p.blocks || []).forEach(b => (b.items || []).forEach(it => {
+          if (it.url?.startsWith("idb://") && map.has(it.url.slice(6))) it.url = map.get(it.url.slice(6));
+        }))));
+        const api = `https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/${gh.path}`;
+        let sha = null;
+        const g = await fetch(`${api}?ref=${encodeURIComponent(gh.branch)}&t=${Date.now()}`, { headers: ghH(), cache: "no-store" });
+        if (g.ok) sha = (await g.json()).sha;
+        const p = await fetch(api, {
+          method: "PUT", headers: ghH(true),
+          body: JSON.stringify({ message: isFirstInit ? "Init studio v5" : "Sync studio v5", content: b64u(JSON.stringify(db, null, 2)), branch: gh.branch, ...(sha ? { sha } : {}) })
+        });
+        if (!p.ok) throw new Error(`写入 JSON 失败 (${p.status})`);
+        for (const k of map.keys()) await idbDel(k);
+        dirty = false; localStorage.setItem("studio_v5_dirty", "0");
+        localStorage.setItem("studio_v5_db", JSON.stringify(db));
+        updateChrome();
+        setSyncBadge(isFirstInit ? "已首次同步到云端" : "已同步最新", "green");
+        toast(isFirstInit ? "🎉 首次打开已自动初始化同步到 GitHub！" : "🎉 全部同步完成！");
+      } catch (e) {
+        setSyncBadge("同步失败", "red");
+        if (!isFirstInit) alert("同步失败：" + e.message);
+      }
+    }
+
+    async function pullGithub(confirmOverwrite = false) {
+      if (!gh.token) return toast("请先填 Token");
+      if (confirmOverwrite && dirty && !confirm("放弃本地改动并拉取云端最新数据？")) return;
+      try {
+        setSyncBadge("拉取中...", "blue");
+        const res = await fetchCloudJsonWithToken();
+        if (res.notFound) throw new Error("云端暂无文件，请先点推送上传");
+        db = res.data; ensureTheme(); applyTheme();
+        dirty = false; localStorage.setItem("studio_v5_dirty", "0");
+        localStorage.setItem("studio_v5_db", JSON.stringify(db));
+        setSyncBadge("已拉取最新", "green");
+        goHome(); toast("已拉取云端数据");
+      } catch (e) {
+        setSyncBadge("拉取失败", "red");
+        alert("拉取失败：" + e.message);
+      }
+    }
+
+    function exportPDF() {
+      document.getElementById("export-drawer").classList.add("hidden");
+      if (!workId) return toast("请先点进一个业务作品");
+      const prev = deckMode; setDeckMode("scroll");
+      setTimeout(() => { window.print(); setTimeout(() => setDeckMode(prev), 300); }, 350);
+    }
+    async function exportHTML(viewerOnly) {
+      document.getElementById("export-drawer").classList.add("hidden"); toast("正在打包...");
+      const copy = JSON.parse(JSON.stringify(db));
+      for (const w of copy.works) for (const p of w.pages) for (const b of p.blocks) for (const it of (b.items || [])) {
+        if (it.url?.startsWith("idb://")) { const rec = await idbGet(it.url.slice(6)); if (rec?.blob) it.url = await toDataUrl(rec.blob); }
+      }
+      let html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      html = html.replace(/\/\*START_MODE\*\/[\s\S]*?\/\*END_MODE\*\//, () => `/*START_MODE*/\n    const VIEWER_ONLY = ${viewerOnly ? "true" : "false"};\n    /*END_MODE*/`);
+      html = html.replace(/\/\*START_DATA\*\/[\s\S]*?\/\*END_DATA\*\//, () => `/*START_DATA*/\n    const DEFAULT_DB = ${JSON.stringify(copy, null, 2)};\n    /*END_DATA*/`);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+      a.download = viewerOnly ? "WKF_业务作品集_纯享版.html" : "WKF_业务作品集_自由画布备份.html";
+      a.click(); toast(viewerOnly ? "已导出纯享版 HTML" : "已导出备份");
+    }
+
+    window.onload = () => {
+      loadGh();
+      if (!VIEWER_ONLY) {
+        try {
+          const s = localStorage.getItem("studio_v5_db");
+          if (s) {
+            const parsed = JSON.parse(s);
+            if (parsed?.works) db = parsed;
+          }
+        } catch {}
+      }
+      applyTheme();
+      applyVisitor();
+      goHome();
+      autoSyncGithubOnLoad();
+    };
+  </script>
+</body>
+</html>
