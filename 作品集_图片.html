@@ -1,11 +1,13 @@
+
+
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WKF · 酷炫多主题自由作品集</title>
+<title>酷炫多主题自由作品集</title>
 <style>
-/* ══════════════ 基础与 5 套酷炫主题 ══════════════ */
+/* ══════════════ 5 套酷炫主题 ══════════════ */
 :root, body[data-theme="noir"] {
   --desk: #060709;
   --bg: #0a0c10; --bg2: #10141c; --panel: #131821;
@@ -138,7 +140,7 @@ body{
   overflow-x:hidden;
 }
 
-#doc{padding:24px 0 110px;display:flex;flex-direction:column;gap:22px;align-items:center}
+#doc{padding:24px 0 112px;display:flex;flex-direction:column;gap:22px;align-items:center}
 
 .page{
   position:relative;
@@ -154,14 +156,10 @@ body{
 }
 .page:last-child{page-break-after:auto}
 .page > .scaler{
-  position:relative;
-  width:1280px;height:720px;
-  transform:scale(var(--fit));
-  transform-origin:0 0;
-  overflow:hidden;
+  position:relative;width:1280px;height:720px;
+  transform:scale(var(--fit));transform-origin:0 0;overflow:hidden;
 }
 
-/* 纹理与动态氛围光 */
 .page::before{
   content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
   background-image:var(--grid-img);background-size:var(--grid-size);opacity:.92;
@@ -170,9 +168,7 @@ body{
   content:"";position:absolute;inset:-6%;pointer-events:none;z-index:0;
   background:var(--glow-img);
 }
-body.fx-on .page::after{
-  animation:ambientDrift 14s ease-in-out infinite alternate;
-}
+body.fx-on .page::after{animation:ambientDrift 14s ease-in-out infinite alternate}
 @keyframes ambientDrift{
   0%{transform:translate3d(0,0,0) scale(1)}
   100%{transform:translate3d(-2.5%,2%,0) scale(1.06)}
@@ -215,6 +211,26 @@ body[data-theme="cyber"] h1 em.hl, body[data-theme="aurora"] h1 em.hl{
   border:1px solid var(--line);padding:5px 12px;border-radius:2px;background:var(--card-chip);
 }
 
+/* ══════════════ 文字默认直接可改（无多余虚线干扰） ══════════════ */
+body:not(.clean-view):not(.present-mode):not(.text-locked) [data-edit]{
+  cursor:text;
+  border-radius:3px;
+  outline:1px dashed transparent;
+  outline-offset:3px;
+  transition:outline-color .15s, background .15s;
+}
+body:not(.clean-view):not(.present-mode):not(.text-locked) [data-edit]:hover{
+  outline-color:var(--acc);
+  background:rgba(255,90,54,.05);
+}
+body:not(.clean-view):not(.present-mode):not(.text-locked) [data-edit]:focus{
+  outline:1.5px solid var(--acc);
+  outline-offset:4px;
+  background:rgba(255,90,54,.09);
+  -webkit-text-fill-color:var(--ink);
+}
+.p-full [data-edit]:focus{color:#fff !important;-webkit-text-fill-color:#fff !important;background:rgba(0,0,0,.45) !important}
+
 /* ══════════════ 图片槽与 3D 画框 ══════════════ */
 .frame{
   padding:7px;
@@ -233,20 +249,40 @@ body[data-theme="gold"] .frame{padding:8px;outline:1px solid rgba(232,190,106,.1
 .slot img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none;user-select:none}
 .slot.fit-contain img{object-fit:contain;background:var(--panel)}
 .slot::after{
-  content:"＋ 点击 / 拖入 / Ctrl+V";
+  content:"＋ 点击放图 / 拖入 / Ctrl+V";
   position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   font-size:11.5px;letter-spacing:.14em;color:var(--muted);
   background:rgba(8,10,14,.38);opacity:1;transition:.2s;pointer-events:none;
 }
 body[data-theme="editorial"] .slot::after{background:rgba(255,255,255,.55);color:#444}
 .slot.has::after{opacity:0}
-.frame:hover .slot.has::after{opacity:.92;content:"点击换图";color:#fff;background:rgba(8,10,14,.42);font-size:11px}
+body:not(.clean-view):not(.present-mode) .frame:hover .slot.has::after{
+  opacity:.85;content:"点击查看 / 看说明";color:#fff;background:rgba(8,10,14,.4);font-size:11px;
+}
+body.present-mode .frame:hover .slot.has::after,
+body.clean-view .frame:hover .slot.has::after{
+  opacity:0;
+}
 .slot .idx{
   position:absolute;left:8px;top:8px;z-index:3;font-size:9.5px;letter-spacing:.16em;color:#fff;
   background:rgba(10,12,16,.72);border:1px solid rgba(255,255,255,.22);padding:2px 7px;pointer-events:none;
 }
 
-/* 图片槽快捷 micro bar */
+/* 图片有背景故事时，右下角显示克制的玻璃角标 */
+.story-badge{
+  position:absolute;right:8px;bottom:8px;z-index:6;
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:10px;letter-spacing:.08em;font-weight:700;color:#fff;
+  background:rgba(10,12,16,.76);border:1px solid rgba(255,255,255,.26);
+  padding:3px 9px;border-radius:999px;backdrop-filter:blur(6px);
+  pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.45);
+}
+.story-badge i{
+  display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);
+  box-shadow:0 0 8px var(--acc);
+}
+
+/* 图片槽快捷 micro bar（编辑态） */
 .slot-tools{
   position:absolute;right:8px;top:8px;z-index:20;
   display:none;gap:4px;
@@ -255,9 +291,12 @@ body[data-theme="editorial"] .slot::after{background:rgba(255,255,255,.55);color
 body.present-mode .slot-tools, body.clean-view .slot-tools{display:none !important}
 .slot-tools button{
   font-size:10px;padding:3px 7px;border-radius:3px;border:1px solid rgba(255,255,255,.26);
-  background:rgba(10,12,16,.84);color:#fff;cursor:pointer;backdrop-filter:blur(4px);
+  background:rgba(10,12,16,.86);color:#fff;cursor:pointer;backdrop-filter:blur(4px);
+  display:inline-flex;align-items:center;gap:3px;
 }
 .slot-tools button:hover{background:var(--acc);border-color:var(--acc);color:#000}
+.slot-tools button.has-story{border-color:var(--acc);color:var(--acc)}
+.slot-tools button.has-story:hover{color:#000}
 
 /* 自由拖拽 & 缩放手柄 */
 .resize-h{
@@ -276,9 +315,9 @@ body.drag-mode .frame:active,
 body.drag-mode .float-txt:active{cursor:grabbing !important;z-index:60 !important}
 body.drag-mode .frame:hover .slot.has::after{opacity:0}
 
-/* 选中时的角度旋转小条 */
+/* 旋转控制小条 */
 #rot-pop{
-  position:fixed;right:20px;top:76px;z-index:9990;
+  position:fixed;right:20px;top:64px;z-index:9990;
   display:none;align-items:center;gap:6px;
   background:rgba(14,17,22,.94);color:#fff;border:1px solid rgba(255,255,255,.2);
   padding:7px 12px;border-radius:999px;font-size:11.5px;backdrop-filter:blur(10px);
@@ -300,15 +339,16 @@ body.drag-mode .frame:hover .slot.has::after{opacity:0}
 /* 自由浮空文字块 */
 .float-txt{
   position:absolute;z-index:22;min-width:120px;padding:10px 14px;
-  background:rgba(12,15,22,.72);color:#fff;border:1px solid var(--frame-border);
+  background:rgba(12,15,22,.76);color:#fff;border:1px solid var(--frame-border);
   backdrop-filter:blur(8px);border-radius:4px;font-size:15px;line-height:1.65;
 }
-body[data-theme="editorial"] .float-txt{background:rgba(255,255,255,.88);color:#111}
+body[data-theme="editorial"] .float-txt{background:rgba(255,255,255,.9);color:#111}
 .float-txt .ft-del{
   position:absolute;top:-10px;right:-10px;width:20px;height:20px;border-radius:50%;
   background:#e11d48;color:#fff;border:0;font-size:11px;cursor:pointer;display:none;line-height:20px;text-align:center;
 }
 .float-txt:hover .ft-del{display:block}
+body.present-mode .ft-del, body.clean-view .ft-del{display:none !important}
 
 /* 每页右上角悬浮操作条 */
 .page-ctrl{
@@ -328,7 +368,6 @@ body[data-theme="editorial"] .float-txt{background:rgba(255,255,255,.88);color:#
 body.present-mode .page-ctrl, body.clean-view .page-ctrl{display:none !important}
 
 /* ══════════════ 13 种酷炫版式样式 ══════════════ */
-/* 01 封面 */
 .p-cover .scaler{background:var(--cover-bg)}
 .p-cover .left{position:absolute;left:72px;top:100px;width:620px;z-index:6}
 .p-cover h1{margin-bottom:22px}
@@ -341,14 +380,12 @@ body.present-mode .page-ctrl, body.clean-view .page-ctrl{display:none !important
 .p-cover .stamp{position:absolute;right:56px;bottom:118px;z-index:6;text-align:right;font-size:10px;letter-spacing:.22em;color:var(--muted);line-height:1.95}
 .p-cover .rule{position:absolute;left:72px;bottom:78px;width:180px;height:3px;background:var(--acc);z-index:6;box-shadow:var(--accent-glow)}
 
-/* 02 HERO */
 .p-hero .left{position:absolute;left:76px;top:128px;width:380px;z-index:6}
 .p-hero h2{margin-bottom:18px}
 .p-hero .big{position:absolute;right:104px;top:114px;width:672px;height:412px;transform:rotate(-1.3deg);z-index:3}
 .p-hero .mini{position:absolute;right:68px;bottom:78px;width:210px;height:138px;transform:rotate(3deg);z-index:5}
 .p-hero .ghost{right:26px;top:10px;font-size:290px}
 
-/* 03 DUO */
 .p-duo .head{position:absolute;left:76px;top:86px;z-index:6;display:flex;align-items:baseline;gap:18px}
 .p-duo .head h2{font-size:40px}
 .p-duo .capL{position:absolute;left:78px;top:156px;z-index:6;font-size:11.5px;color:var(--muted);letter-spacing:.14em}
@@ -357,7 +394,6 @@ body.present-mode .page-ctrl, body.clean-view .page-ctrl{display:none !important
 .p-duo .b{position:absolute;left:628px;top:226px;width:540px;height:348px;transform:rotate(2.2deg);z-index:4}
 .p-duo .ghost{left:48px;top:24px}
 
-/* 04 MOSAIC */
 .p-mosaic .big{position:absolute;left:70px;top:128px;width:560px;height:412px;transform:rotate(-1.2deg);z-index:3}
 .p-mosaic .s1{position:absolute;left:664px;top:128px;width:308px;height:194px;transform:rotate(2deg);z-index:4}
 .p-mosaic .s2{position:absolute;left:664px;top:344px;width:308px;height:194px;transform:rotate(-2.2deg);z-index:4}
@@ -371,7 +407,6 @@ body.present-mode .page-ctrl, body.clean-view .page-ctrl{display:none !important
 .p-mosaic .bar .n{font-size:64px;font-weight:800;letter-spacing:-.05em;color:var(--muted);opacity:.38}
 .p-mosaic .ghost{left:36px;top:22px;font-size:260px}
 
-/* 05 FULLBLEED */
 .p-full .bleed{position:absolute;inset:0;z-index:1;padding:0;border:0;box-shadow:none}
 .p-full .veil{position:absolute;inset:0;z-index:2;pointer-events:none;background:var(--veil-bg)}
 .p-full .frameLine{position:absolute;inset:28px;border:1px solid rgba(255,255,255,.26);z-index:3;pointer-events:none}
@@ -380,8 +415,8 @@ body.present-mode .page-ctrl, body.clean-view .page-ctrl{display:none !important
 .p-full p.desc{max-width:620px;color:#dce2ea}
 .p-full .ghost{right:42px;top:52px;z-index:4;-webkit-text-stroke:1.5px rgba(255,255,255,.45)}
 .p-full .foot{color:rgba(255,255,255,.65);border-top-color:rgba(255,255,255,.22)}
+.p-full .bleed .story-badge{right:60px;bottom:82px;pointer-events:auto;cursor:pointer}
 
-/* 06 GRID4 */
 .p-grid .g1{position:absolute;left:70px;top:112px;width:396px;height:242px;transform:rotate(-1.5deg);z-index:3}
 .p-grid .g2{position:absolute;left:490px;top:138px;width:396px;height:242px;transform:rotate(1.8deg);z-index:4}
 .p-grid .g3{position:absolute;left:70px;top:380px;width:396px;height:242px;transform:rotate(1.3deg);z-index:4}
@@ -391,9 +426,9 @@ body.present-mode .page-ctrl, body.clean-view .page-ctrl{display:none !important
 .p-grid .side .inner{padding-right:32px}
 .p-grid .ghost{left:34px;top:18px;font-size:210px}
 
-/* 07 DIAGONAL */
 .p-diag .left{position:absolute;left:74px;top:270px;width:410px;z-index:6}
 .p-diag .panel{position:absolute;right:0;top:0;width:780px;height:720px;z-index:2;padding:0;border:0;box-shadow:none;clip-path:polygon(21% 0,100% 0,100% 100%,0% 100%)}
+.p-diag .panel .story-badge{right:38px;bottom:68px}
 .p-diag .edge{
   position:absolute;right:0;top:0;width:780px;height:720px;z-index:4;pointer-events:none;
   clip-path:polygon(20.5% 0,21.5% 0,0.6% 100%,-0.4% 100%);
@@ -405,7 +440,6 @@ body.present-mode .page-ctrl, body.clean-view .page-ctrl{display:none !important
   letter-spacing:-.05em;color:transparent;-webkit-text-stroke:1.5px var(--tick);
 }
 
-/* 08 COLLAGE (6图胶带拼贴) */
 .p-collage .lab{position:absolute;left:72px;top:46px;z-index:10;display:flex;gap:16px;align-items:baseline}
 .p-collage .lab h2{font-size:36px}
 .p-collage .lab span{font-size:11px;letter-spacing:.22em;color:var(--muted)}
@@ -416,7 +450,6 @@ body.present-mode .page-ctrl, body.clean-view .page-ctrl{display:none !important
 .p-collage .c5{position:absolute;left:508px;top:418px;width:394px;height:246px;transform:rotate(-3deg);z-index:4}
 .p-collage .c6{position:absolute;left:918px;top:368px;width:288px;height:184px;transform:rotate(4.6deg);z-index:6}
 
-/* 09 BENTO 数据便当盒 (新增超酷版式) */
 .p-bento .wrap{position:absolute;inset:56px 56px 76px;display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(6,1fr);gap:14px;z-index:4}
 .p-bento .b-title{grid-column:1/5;grid-row:1/3;padding:22px;border:1px solid var(--line);background:var(--card-chip);display:flex;flex-direction:column;justify-content:center;backdrop-filter:blur(6px)}
 .p-bento .b-title h2{font-size:38px;margin-bottom:8px}
@@ -432,14 +465,10 @@ body[data-theme="gold"] .p-bento .b-kpi2{background:linear-gradient(135deg, rgba
 .p-bento .b-sub2{grid-column:5/9;grid-row:5/7}
 .p-bento .b-sub3{grid-column:9/13;grid-row:5/7}
 
-/* 10 TRIPTYCH 三联电影画幅 (新增超酷版式) */
 .p-trip .t1{position:absolute;left:72px;top:92px;width:356px;height:492px;transform:rotate(-2deg);z-index:3}
 .p-trip .t2{position:absolute;left:462px;top:116px;width:356px;height:492px;transform:rotate(0deg);z-index:5}
 .p-trip .t3{position:absolute;left:852px;top:92px;width:356px;height:492px;transform:rotate(2deg);z-index:3}
-.p-trip .banner{
-  position:absolute;left:56px;right:56px;top:50%;transform:translateY(-50%);z-index:9;
-  text-align:center;pointer-events:none;
-}
+.p-trip .banner{position:absolute;left:56px;right:56px;top:50%;transform:translateY(-50%);z-index:9;text-align:center;pointer-events:none}
 .p-trip .banner h2{
   display:inline-block;padding:12px 34px;font-size:52px;letter-spacing:.12em;
   background:rgba(10,12,16,.76);color:#fff;border:1px solid var(--acc);
@@ -447,21 +476,17 @@ body[data-theme="gold"] .p-bento .b-kpi2{background:linear-gradient(135deg, rgba
 }
 body[data-theme="editorial"] .p-trip .banner h2{background:rgba(255,255,255,.92);color:#111}
 
-/* 11 STACK 自由大图廊（无限加图自动矩阵排布！） */
 .p-stack .head{position:absolute;left:56px;right:56px;top:40px;display:flex;justify-content:space-between;align-items:flex-end;z-index:6}
 .p-stack .head h2{font-size:34px}
 .p-stack .gallery-grid{
   position:absolute;left:56px;right:56px;top:114px;bottom:76px;z-index:4;
-  display:grid;gap:14px;
-  grid-template-columns:repeat(3,1fr);
-  grid-auto-rows:1fr;
+  display:grid;gap:14px;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;
 }
 .p-stack .gallery-grid.c1{grid-template-columns:1fr}
 .p-stack .gallery-grid.c2{grid-template-columns:repeat(2,1fr)}
 .p-stack .gallery-grid.c3{grid-template-columns:repeat(3,1fr)}
 .p-stack .gallery-grid.c4{grid-template-columns:repeat(4,1fr)}
 
-/* 12 CUT 章节过渡分隔页 */
 .p-cut .wrap{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 84px;z-index:4}
 .p-cut .g{
   font-size:178px;font-weight:800;letter-spacing:-.05em;line-height:.94;
@@ -472,7 +497,6 @@ body[data-theme="editorial"] .p-trip .banner h2{background:rgba(255,255,255,.92)
 .p-cut .strip{position:absolute;right:0;top:0;width:348px;height:720px;z-index:2;padding:0;border:0;box-shadow:none}
 .p-cut .line{position:absolute;left:84px;top:172px;width:96px;height:3px;background:var(--acc);z-index:5}
 
-/* 13 END 尾页 */
 .p-end .scaler{background:var(--end-bg)}
 .p-end .wrap{position:absolute;inset:0;padding:86px 84px 78px;display:flex;flex-direction:column;z-index:4}
 .p-end h2{font-size:64px;max-width:740px}
@@ -482,18 +506,7 @@ body[data-theme="editorial"] .p-trip .banner h2{background:rgba(255,255,255,.92)
 .p-end .rows .v{font-size:15px;color:var(--ink);line-height:1.7}
 .p-end .qr{position:absolute;right:84px;top:94px;width:200px;height:200px;transform:rotate(3deg);z-index:5}
 
-/* 自由追加的图片槽默认样式 */
-.extra-slot{
-  position:absolute;z-index:15;width:320px;height:210px;left:480px;top:240px;
-}
-
-/* 编辑态文字高亮 */
-body.edit-text [data-edit]{
-  outline:1px dashed var(--acc);outline-offset:3px;border-radius:2px;cursor:text;
-}
-body.edit-text [data-edit]:focus{
-  outline:1.5px solid var(--acc);background:rgba(255,90,54,.08);
-}
+.extra-slot{position:absolute;z-index:15;width:320px;height:210px;left:480px;top:240px}
 
 /* ══════════════ 顶部极简主题切换条 ══════════════ */
 #theme-pill{
@@ -531,6 +544,107 @@ body.edit-text [data-edit]:focus{
 #bar .sep{width:1px;height:18px;background:rgba(255,255,255,.16);flex-shrink:0}
 #bar .st{font-size:10.5px;color:#8b93a0;padding:0 4px;white-space:nowrap}
 
+body.clean-view .edit-only{display:none !important}
+
+/* ══════════════ 双效看图 & 背景故事弹窗（核心新功能！） ══════════════ */
+#story-modal{
+  position:fixed;inset:0;z-index:10120;display:none;flex-direction:column;
+  background:rgba(6,8,12,.94);backdrop-filter:blur(14px);color:#f1f5f9;
+}
+#story-modal.open{display:flex;animation:fadeSm .18s ease}
+@keyframes fadeSm{from{opacity:0}to{opacity:1}}
+
+.sm-top{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:12px 20px;border-bottom:1px solid rgba(255,255,255,.12);
+  background:rgba(12,15,22,.82);
+}
+.sm-tabs{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.06);padding:4px;border-radius:999px;border:1px solid rgba(255,255,255,.12)}
+.sm-tabs button{
+  padding:5px 14px;border-radius:999px;border:0;background:transparent;color:#cbd5e1;
+  font-size:12px;font-weight:600;cursor:pointer;transition:.15s;
+}
+.sm-tabs button.active{background:var(--acc);color:#000;font-weight:800}
+.sm-actions{display:flex;align-items:center;gap:8px}
+.sm-actions button{
+  padding:5px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2);
+  background:transparent;color:#f1f5f9;font-size:12px;cursor:pointer;
+}
+.sm-actions button:hover{background:rgba(255,255,255,.14)}
+.sm-actions button.close{width:34px;height:34px;padding:0;font-size:20px;line-height:1}
+
+.sm-body{
+  flex:1;min-height:0;display:flex;overflow:hidden;position:relative;
+}
+/* 左侧大图区 */
+.sm-stage{
+  flex:1;min-width:0;display:flex;align-items:center;justify-content:center;
+  overflow:auto;padding:24px;position:relative;background:radial-gradient(circle at 50% 40%, rgba(255,255,255,.05), transparent 65%);
+}
+.sm-stage img{
+  max-width:100%;max-height:100%;object-fit:contain;
+  border-radius:6px;border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 28px 80px rgba(0,0,0,.7);
+  transition:transform .2s ease;cursor:zoom-in;transform-origin:center center;
+}
+.sm-stage img.zoomed{
+  max-width:none;max-height:none;cursor:zoom-out;
+}
+.sm-nav{
+  position:absolute;top:50%;transform:translateY(-50%);z-index:10;
+  width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.22);
+  background:rgba(12,14,20,.72);color:#fff;font-size:20px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);
+}
+.sm-nav:hover{background:var(--acc);border-color:var(--acc);color:#000}
+.sm-nav.prev{left:14px}
+.sm-nav.next{right:14px}
+
+/* 右侧文字背景区 */
+.sm-info{
+  width:430px;max-width:100%;shrink:0;overflow-y:auto;
+  border-left:1px solid rgba(255,255,255,.12);
+  background:rgba(13,16,23,.92);padding:28px 26px;
+  display:flex;flex-direction:column;gap:18px;
+}
+#story-modal[data-mode="zoom"] .sm-info{display:none}
+#story-modal[data-mode="text"] .sm-stage{display:none}
+#story-modal[data-mode="text"] .sm-info{
+  width:100%;max-width:860px;margin:0 auto;border-left:0;background:transparent;padding:42px 28px;
+}
+@media (max-width:900px){
+  .sm-body{flex-direction:column}
+  .sm-info{width:100%;height:48%;border-left:0;border-top:1px solid rgba(255,255,255,.14)}
+}
+
+.sm-tag{
+  display:inline-block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--acc);font-weight:700;border:1px solid var(--acc);padding:3px 10px;border-radius:999px;
+}
+.sm-title{font-size:26px;font-weight:800;line-height:1.25;letter-spacing:-.02em;color:#fff}
+.sm-story{
+  font-size:15px;line-height:1.9;color:#d6dce6;white-space:pre-wrap;word-break:break-word;
+}
+.sm-empty{
+  padding:28px;border:1.5px dashed rgba(255,255,255,.2);border-radius:10px;
+  color:#8e98a8;font-size:13.5px;text-align:center;line-height:1.8;
+}
+
+/* 编辑表单态 */
+.sm-edit-box{display:flex;flex-direction:column;gap:12px}
+.sm-edit-box label{font-size:11px;letter-spacing:.12em;color:#9ca3af;font-weight:700;display:block;margin-bottom:4px}
+.sm-edit-box input, .sm-edit-box textarea{
+  width:100%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);
+  color:#fff;border-radius:6px;padding:10px 12px;font-family:inherit;font-size:14px;outline:none;line-height:1.6;
+}
+.sm-edit-box input:focus, .sm-edit-box textarea:focus{border-color:var(--acc);background:rgba(255,255,255,.09)}
+.sm-edit-box textarea{min-height:240px;resize:vertical}
+.sm-tpl-btn{
+  align-self:flex-start;padding:5px 12px;border-radius:999px;border:1px solid var(--acc);
+  background:transparent;color:var(--acc);font-size:11.5px;cursor:pointer;font-weight:700;
+}
+.sm-tpl-btn:hover{background:var(--acc);color:#000}
+
 /* ══════════════ 版式画廊弹窗 ══════════════ */
 #layout-modal{
   position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;
@@ -567,7 +681,7 @@ body.present-mode #doc{
 body.present-mode .page{display:none;margin:0;border:0;box-shadow:none}
 body.present-mode .page.active-slide{display:block;animation:slideIn .36s cubic-bezier(.2,.8,.2,1)}
 @keyframes slideIn{from{opacity:0;transform:scale(.975)}to{opacity:1;transform:scale(1)}}
-body.present-mode #bar, body.present-mode #theme-pill{opacity:.18;transition:opacity .25s}
+body.present-mode #bar, body.present-mode #theme-pill{opacity:.2;transition:opacity .25s}
 body.present-mode #bar:hover, body.present-mode #theme-pill:hover{opacity:1}
 #pres-hud{
   position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:9998;
@@ -579,19 +693,10 @@ body.present-mode #pres-hud{display:flex}
 #pres-prog{position:fixed;left:0;bottom:0;height:3px;background:var(--acc);z-index:9999;display:none;transition:width .25s}
 body.present-mode #pres-prog{display:block}
 
-/* ══════════════ 灯箱与 Toast ══════════════ */
-#lightbox{
-  position:fixed;inset:0;z-index:10080;display:none;align-items:center;justify-content:center;
-  background:rgba(0,0,0,.94);padding:24px;
-}
-#lightbox.open{display:flex}
-#lightbox img{max-width:94vw;max-height:90vh;object-fit:contain;border:1px solid rgba(255,255,255,.2)}
-#lightbox .lb-close{position:fixed;top:18px;right:22px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:24px;cursor:pointer}
-
 #toast{
   position:fixed;left:50%;bottom:74px;transform:translateX(-50%) translateY(8px);
   background:#f1f5f9;color:#111;font-size:12px;font-weight:700;padding:7px 16px;border-radius:999px;
-  opacity:0;pointer-events:none;transition:.22s;z-index:10100;box-shadow:0 8px 24px rgba(0,0,0,.45);
+  opacity:0;pointer-events:none;transition:.22s;z-index:10200;box-shadow:0 8px 24px rgba(0,0,0,.45);
 }
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
@@ -607,8 +712,8 @@ body.clean-view .frame:hover .slot.has::after{display:none}
   .page{width:1280px !important;height:720px !important;margin:0 !important;border:0 !important;box-shadow:none !important;display:block !important}
   .page > .scaler{transform:none !important}
   .page::after{animation:none !important}
-  #bar,#theme-pill,#rot-pop,#layout-modal,#lightbox,#toast,#pres-hud,#pres-prog,
-  .page-ctrl,.slot-tools,.resize-h,.ft-del{display:none !important}
+  #bar,#theme-pill,#rot-pop,#layout-modal,#story-modal,#toast,#pres-hud,#pres-prog,
+  .page-ctrl,.slot-tools,.resize-h,.ft-del,.story-badge{display:none !important}
   .slot:not(.has)::after{display:none !important}
   .frame{outline:none !important}
 }
@@ -628,12 +733,12 @@ body.clean-view .frame:hover .slot.has::after{display:none}
 </div>
 
 <div id="pres-hud">
-  <span id="pres-idx">01 / 10</span>
-  <span>← → 翻页 · Esc 退出放映</span>
+  <span id="pres-idx">01 / 12</span>
+  <span>点击任意图片可放大或看背景说明 · ← → 翻页 · Esc 退出</span>
 </div>
 <div id="pres-prog" style="width:10%"></div>
 
-<div id="rot-pop">
+<div id="rot-pop" class="edit-only">
   <span>角度</span>
   <button data-rot="-5">-5°</button>
   <button data-rot="0">摆正</button>
@@ -647,22 +752,47 @@ body.clean-view .frame:hover .slot.has::after{display:none}
 
 <!-- 底部悬浮工具条 -->
 <div id="bar">
-  <button class="prim" data-a="add-page">＋ 加页面 / 换版式</button>
-  <button data-a="add-img">＋ 当前页加图</button>
-  <button data-a="edit">✎ 改文字</button>
-  <button data-a="drag">⊹ 自由拖拽</button>
-  <span class="sep"></span>
+  <button class="prim edit-only" data-a="add-page">＋ 加页面 / 换版式</button>
+  <button class="edit-only" data-a="add-img">＋ 当前页加图</button>
+  <button class="edit-only" data-a="lock-txt" title="默认所有文字直接点就能改，点此可暂时锁定防误触">🔓 可直接改字</button>
+  <button class="edit-only" data-a="drag">⊹ 自由拖拽</button>
+  <span class="sep edit-only"></span>
   <button data-a="fx" class="on">✦ 动效</button>
   <button data-a="present">▶ 放映</button>
-  <span class="sep"></span>
-  <button data-a="save">保存</button>
-  <button data-a="demo">随机重填5图</button>
-  <button data-a="reset">重置</button>
-  <span class="sep"></span>
-  <button data-a="clean">导出纯享HTML</button>
-  <button data-a="keep">导出备份HTML</button>
+  <span class="sep edit-only"></span>
+  <button class="edit-only" data-a="save">保存</button>
+  <button class="edit-only" data-a="demo">随机重填5图</button>
+  <button class="edit-only" data-a="reset">重置</button>
+  <span class="sep edit-only"></span>
+  <button class="edit-only" data-a="clean">导出纯享HTML</button>
+  <button class="edit-only" data-a="keep">导出备份HTML</button>
   <button data-a="pdf">⎙ PDF</button>
-  <span class="st">就绪</span>
+  <span class="st edit-only">就绪</span>
+</div>
+
+<!-- 双效看图 & 背景说明弹窗 -->
+<div id="story-modal" data-mode="split">
+  <div class="sm-top">
+    <div class="sm-tabs">
+      <button data-sm-mode="split" class="active">⊞ 图文同看</button>
+      <button data-sm-mode="zoom">🔍 放大看图</button>
+      <button data-sm-mode="text">📖 看文字背景</button>
+    </div>
+    <div class="sm-actions">
+      <span id="sm-counter" style="font-size:11.5px;color:#9ca3af;margin-right:4px">1 / 5</span>
+      <button id="sm-edit-toggle" class="edit-only">✎ 编辑文字背景</button>
+      <button id="sm-replace-img" class="edit-only">换图</button>
+      <button class="close" id="sm-close" title="关闭 (Esc)">&times;</button>
+    </div>
+  </div>
+  <div class="sm-body">
+    <div class="sm-stage">
+      <button class="sm-nav prev" id="sm-prev" title="上一张 (←)">‹</button>
+      <img id="sm-img" alt="" title="点击放大/还原" />
+      <button class="sm-nav next" id="sm-next" title="下一张 (→)">›</button>
+    </div>
+    <div class="sm-info" id="sm-info"></div>
+  </div>
 </div>
 
 <!-- 版式选择弹窗 -->
@@ -676,20 +806,13 @@ body.clean-view .frame:hover .slot.has::after{display:none}
   </div>
 </div>
 
-<!-- 高清大图灯箱 -->
-<div id="lightbox" onclick="if(event.target===this||event.target.classList.contains('lb-close')) this.classList.remove('open')">
-  <button class="lb-close">&times;</button>
-  <img id="lb-img" alt="" />
-</div>
-
 <div id="toast"></div>
 <input type="file" id="fileInput" accept="image/*" style="display:none">
 
 <script id="appScript">
-/* ══════════════ 5 张高质感酷炫内置示例图（SVG 矢量艺术，秒开不挂） ══════════════ */
+/* ══════════════ 5 张高质感酷炫示例图 + 默认背景故事 ══════════════ */
 function svgUri(svg){ return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }
 const DEMO_IMAGES = [
-  // 1. 暗黑赛博数据大屏 UI
   svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780">
     <defs>
       <linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0d111a"/><stop offset="100%" stop-color="#171226"/></linearGradient>
@@ -752,7 +875,6 @@ const DEMO_IMAGES = [
     </g>
   </svg>`),
 
-  // 2. 霓虹光学棱镜艺术
   svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760">
     <defs>
       <radialGradient id="p2a" cx="28%" cy="30%" r="65%"><stop offset="0%" stop-color="#ff2a85" stop-opacity=".65"/><stop offset="55%" stop-color="#4c1d95" stop-opacity=".28"/><stop offset="100%" stop-color="#050712" stop-opacity="0"/></radialGradient>
@@ -774,7 +896,6 @@ const DEMO_IMAGES = [
     <text x="1132" y="692" text-anchor="end" fill="#00f0ff" font-size="18" font-family="sans-serif" letter-spacing="5">2026 / ART</text>
   </svg>`),
 
-  // 3. 未来地平线全景巨幕
   svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
     <defs>
       <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#090814"/><stop offset="52%" stop-color="#1e1130"/><stop offset="100%" stop-color="#ff4e2a"/></linearGradient>
@@ -799,7 +920,6 @@ const DEMO_IMAGES = [
     </g>
   </svg>`),
 
-  // 4. 鎏金建筑几何与高级质感
   svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760">
     <defs>
       <linearGradient id="g4bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#14110c"/><stop offset="100%" stop-color="#2b2113"/></linearGradient>
@@ -817,7 +937,6 @@ const DEMO_IMAGES = [
     <text x="128" y="610" fill="rgba(255,255,255,.65)" font-size="18" font-family="sans-serif" letter-spacing="4">MINIMAL · ARCHITECTURAL</text>
   </svg>`),
 
-  // 5. 瑞士先锋海报拼贴
   svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1000">
     <defs>
       <linearGradient id="p5bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f2eee4"/><stop offset="100%" stop-color="#e3dccb"/></linearGradient>
@@ -835,48 +954,76 @@ const DEMO_IMAGES = [
   </svg>`)
 ];
 
+const DEMO_STORIES = [
+  {
+    title: "竞品店铺实时监控大屏",
+    tag: "2026 · DATA PLATFORM · RPA",
+    body: "【背景痛点】\n开发团队需要持续盯着几十家标杆店铺的上新、颜色和销量变化。过去全靠人工逐店登录、翻页、截图抄表，一次盘点大半天，而且很容易漏掉突然起量的新款。\n\n【我的做法】\n1. 用影刀 RPA 定时自动抓取目标店铺商品池；\n2. Python 做 19 字段清洗标准化和五层自动打标；\n3. 前端采用内存分页（105 条/页）+ 图片懒加载 + 本地缓存筛选条件，确保 6 万多条数据筛完毫秒级出结果。\n\n【最终结果】\n竞品排查耗时从 1 小时压缩到 5~10 分钟内，61,417 款商品每日自动更新。"
+  },
+  {
+    title: "视觉识别与趋势洞察实验",
+    tag: "VISUAL LAB · 02",
+    body: "【背景痛点】\n单纯看冷冰冰的表格很难直观判断风格走势和色系集中度，开发选品沟通成本高。\n\n【我的做法】\n将热销款主图按品类、季节、主色调自动聚合，配合高对比暗黑视觉看板，一眼定位飙升趋势。\n\n【最终结果】\n每周选品复盘会议效率显著提升，团队对齐视觉方向只需 5 分钟。"
+  },
+  {
+    title: "业务全链路自动化概览",
+    tag: "SYSTEM ARCHITECTURE",
+    body: "【背景痛点】\n数据分散在多个平台和 Excel 表中，经常需要来回搬运、合并、去重，出错率高。\n\n【我的做法】\n打通「定时采集 → 清洗入库 → 规则打标 → 可视化看板 → 无损带图导出」全流程，零服务器维护成本。\n\n【最终结果】\n重复性表格工作量减少 90% 以上，整套流程可稳定长期运行。"
+  },
+  {
+    title: "改版前后效率对比",
+    tag: "BEFORE / AFTER",
+    body: "【改造前】\n需要打开多个表格人工核对，单款色码调研约 20 分钟，且容易出现版本不一致。\n\n【改造后】\n打开单页看板点几下筛选即可看到完整趋势与对比结果，单次调研缩短到 10 秒以内，并支持一键导出带图报告。"
+  },
+  {
+    title: "视觉规范与排版系统",
+    tag: "DESIGN SYSTEM · 05",
+    body: "【设计思路】\n为了让复杂的数据工具在对外展示时同样专业、高级，这套作品集把视觉排版和业务说明彻底分离——主画面保持极致的构图留白与冲击力，详细背景故事收在点击后的双效灯箱里。\n\n【使用建议】\n点顶部「放大看图」可 1:1 检查细节，点「看文字背景」可完整阅读每张图背后的思考。"
+  }
+];
+
 /* ══════════════ 版式元信息（13 种） ══════════════ */
 const LAYOUT_META = [
-  { id:"cover",   name:"电影封面",       desc:"3图错落+大标",     wire:`<div style="width:45%"><b style="height:20px;margin-bottom:4px"></b><b class="ac" style="height:6px;width:60%"></b></div><div style="width:52%;position:relative;height:100%"><b style="position:absolute;right:0;top:2px;width:80%;height:38px;transform:rotate(-4deg)"></b><b class="ac" style="position:absolute;left:4px;bottom:4px;width:44%;height:26px;transform:rotate(5deg)"></b></div>` },
-  { id:"hero",    name:"主图特写",       desc:"巨幅主图+细节小图", wire:`<b style="width:28%;height:34px"></b><div style="flex:1;position:relative;height:100%"><b class="ac" style="position:absolute;inset:6px 10px 10px 0"></b><b style="position:absolute;right:0;bottom:2px;width:30%;height:22px"></b></div>` },
-  { id:"duo",     name:"前后对比",       desc:"双图斜摆+A/B标注", wire:`<b style="width:44%;height:46px;transform:rotate(-4deg)"></b><b class="ac" style="width:44%;height:46px;transform:rotate(4deg);margin-top:8px"></b>` },
-  { id:"mosaic",  name:"三图杂志拼排",   desc:"1大图+2小图+结论栏", wire:`<b class="ac" style="width:48%;height:56px"></b><div style="width:26%;display:flex;flex-direction:column;gap:4px"><b style="height:26px"></b><b style="height:26px"></b></div><b style="width:18%;height:56px"></b>` },
-  { id:"full",    name:"整屏出血巨幕",   desc:"满屏大图+暗幕压字", wire:`<b class="ac" style="position:absolute;inset:0;opacity:.38"></b><b style="position:absolute;left:10px;bottom:10px;width:60%;height:14px"></b>` },
-  { id:"grid",    name:"错落四宫格",     desc:"4图微倾+侧边竖字", wire:`<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;width:66%"><b style="height:24px"></b><b class="ac" style="height:24px"></b><b style="height:24px"></b><b style="height:24px"></b></div><b style="width:24%;height:46px"></b>` },
-  { id:"diag",    name:"斜切先锋构图",   desc:"斜边裁切+霓虹光刃", wire:`<b style="width:32%;height:24px"></b><b class="ac" style="width:62%;height:100%;clip-path:polygon(24% 0,100% 0,100% 100%,0 100%)"></b>` },
-  { id:"collage", name:"胶带情绪板(6图)", desc:"6图错落+胶带",     wire:`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:100%"><b style="height:24px;transform:rotate(-5deg)"></b><b class="ac" style="height:24px;transform:rotate(4deg)"></b><b style="height:24px;transform:rotate(-3deg)"></b><b style="height:24px;transform:rotate(3deg)"></b><b style="height:24px;transform:rotate(-4deg)"></b><b class="ac" style="height:24px;transform:rotate(5deg)"></b></div>` },
-  { id:"bento",   name:"Bento 便当盒 ★", desc:"数据卡+4图矩阵",   wire:`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:100%;height:100%"><b style="grid-column:1/2"></b><b class="ac" style="grid-column:2/4;grid-row:1/3"></b><b style="grid-column:1/2"></b><b style="grid-column:1/2"></b><b style="grid-column:2/3"></b><b style="grid-column:3/4"></b></div>` },
-  { id:"trip",    name:"三联电影画幅 ★", desc:"3竖幅+巨字横穿",   wire:`<b style="width:30%;height:56px;transform:rotate(-3deg)"></b><b class="ac" style="width:30%;height:58px"></b><b style="width:30%;height:56px;transform:rotate(3deg)"></b>` },
+  { id:"cover",   name:"电影封面",         desc:"3图错落+大标",     wire:`<div style="width:45%"><b style="height:20px;margin-bottom:4px"></b><b class="ac" style="height:6px;width:60%"></b></div><div style="width:52%;position:relative;height:100%"><b style="position:absolute;right:0;top:2px;width:80%;height:38px;transform:rotate(-4deg)"></b><b class="ac" style="position:absolute;left:4px;bottom:4px;width:44%;height:26px;transform:rotate(5deg)"></b></div>` },
+  { id:"hero",    name:"主图特写",         desc:"巨幅主图+细节小图", wire:`<b style="width:28%;height:34px"></b><div style="flex:1;position:relative;height:100%"><b class="ac" style="position:absolute;inset:6px 10px 10px 0"></b><b style="position:absolute;right:0;bottom:2px;width:30%;height:22px"></b></div>` },
+  { id:"duo",     name:"前后对比",         desc:"双图斜摆+A/B标注", wire:`<b style="width:44%;height:46px;transform:rotate(-4deg)"></b><b class="ac" style="width:44%;height:46px;transform:rotate(4deg);margin-top:8px"></b>` },
+  { id:"mosaic",  name:"三图杂志拼排",     desc:"1大图+2小图+结论栏", wire:`<b class="ac" style="width:48%;height:56px"></b><div style="width:26%;display:flex;flex-direction:column;gap:4px"><b style="height:26px"></b><b style="height:26px"></b></div><b style="width:18%;height:56px"></b>` },
+  { id:"full",    name:"整屏出血巨幕",     desc:"满屏大图+暗幕压字", wire:`<b class="ac" style="position:absolute;inset:0;opacity:.38"></b><b style="position:absolute;left:10px;bottom:10px;width:60%;height:14px"></b>` },
+  { id:"grid",    name:"错落四宫格",       desc:"4图微倾+侧边竖字", wire:`<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;width:66%"><b style="height:24px"></b><b class="ac" style="height:24px"></b><b style="height:24px"></b><b style="height:24px"></b></div><b style="width:24%;height:46px"></b>` },
+  { id:"diag",    name:"斜切先锋构图",     desc:"斜边裁切+霓虹光刃", wire:`<b style="width:32%;height:24px"></b><b class="ac" style="width:62%;height:100%;clip-path:polygon(24% 0,100% 0,100% 100%,0 100%)"></b>` },
+  { id:"collage", name:"胶带情绪板(6图)",  desc:"6图错落+胶带",     wire:`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:100%"><b style="height:24px;transform:rotate(-5deg)"></b><b class="ac" style="height:24px;transform:rotate(4deg)"></b><b style="height:24px;transform:rotate(-3deg)"></b><b style="height:24px;transform:rotate(3deg)"></b><b style="height:24px;transform:rotate(-4deg)"></b><b class="ac" style="height:24px;transform:rotate(5deg)"></b></div>` },
+  { id:"bento",   name:"Bento 便当盒 ★",   desc:"数据卡+4图矩阵",   wire:`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:100%;height:100%"><b style="grid-column:1/2"></b><b class="ac" style="grid-column:2/4;grid-row:1/3"></b><b style="grid-column:1/2"></b><b style="grid-column:1/2"></b><b style="grid-column:2/3"></b><b style="grid-column:3/4"></b></div>` },
+  { id:"trip",    name:"三联电影画幅 ★",   desc:"3竖幅+巨字横穿",   wire:`<b style="width:30%;height:56px;transform:rotate(-3deg)"></b><b class="ac" style="width:30%;height:58px"></b><b style="width:30%;height:56px;transform:rotate(3deg)"></b>` },
   { id:"stack",   name:"自由瀑布大图廊 ★", desc:"无限加图自动排版", wire:`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:100%;height:100%"><b class="ac"></b><b></b><b></b><b></b><b></b><b class="ac"></b></div>` },
-  { id:"cut",     name:"章节过渡分隔",   desc:"右竖条图+镂空大字", wire:`<b style="width:62%;height:26px"></b><b class="ac" style="width:28%;height:100%"></b>` },
-  { id:"end",     name:"联系尾页",       desc:"大字收尾+二维码",   wire:`<div style="width:62%"><b style="height:18px;margin-bottom:8px"></b><b style="height:8px;width:80%"></b></div><b class="ac" style="width:34px;height:34px"></b>` }
+  { id:"cut",     name:"章节过渡分隔",     desc:"右竖条图+镂空大字", wire:`<b style="width:62%;height:26px"></b><b class="ac" style="width:28%;height:100%"></b>` },
+  { id:"end",     name:"联系尾页",         desc:"大字收尾+二维码",   wire:`<div style="width:62%"><b style="height:18px;margin-bottom:8px"></b><b style="height:8px;width:80%"></b></div><b class="ac" style="width:34px;height:34px"></b>` }
 ];
 
 const THEME_NAMES = { noir:"暗夜胶片", cyber:"赛博霓虹", gold:"赤焰鎏金", aurora:"冰川极光", editorial:"先锋画报" };
 
 function defaultPageData(type, idx){
   const n = String(idx).padStart(2,"0");
-  const base = { id:"p_"+Date.now().toString(36)+"_"+Math.floor(Math.random()*9999), type, texts:{}, slots:{}, extraSlots:[], floatTexts:[], slotMeta:{} };
-  if(type==="cover") base.texts = { kick:`PORTFOLIO — 2026 <i>/ SELECTED WORKS</i>`, h1:`把复杂的事<br><em class="hl">做得简单</em>`, sub:`亚马逊美国站女装 · 数据与工具集 · 一键切换 5 套酷炫主题`, meta:`<b>XXX</b> · 数据平台 / 自动化开发<br><b>邮箱</b> · hello@example.com` };
-  if(type==="hero") base.texts = { kick:`${n} <i>/ 项目特写</i>`, h2:`主标题写<br>这里`, desc:`两三行说明：做了什么、解决什么问题、结果如何。留白比字多更好看。`, tags:`<span>影刀 RPA</span><span>数据平台</span><span>原生前端</span>` };
+  const base = { id:"p_"+Date.now().toString(36)+"_"+Math.floor(Math.random()*9999), type, texts:{}, slots:{}, slotStories:{}, extraSlots:[], floatTexts:[], slotMeta:{} };
+  if(type==="cover") base.texts = { kick:`PORTFOLIO — 2026 <i>/ SELECTED WORKS</i>`, h1:`把复杂的事<br><em class="hl">做得简单</em>`, sub:`亚马逊美国站女装 · 数据平台与效率工具集 · 点图片可放大或看背景说明`, meta:`<b>方向</b> · 数据平台 / 自动化工具<br><b>联系</b> · hello@example.com`, stamp:`SCROLL / PRINT<br>16 : 9 · 1280 × 720` };
+  if(type==="hero") base.texts = { kick:`${n} <i>/ 项目特写</i>`, h2:`主标题写<br>这里`, desc:`点击任意文字即可直接修改。详细背景故事可以写进图片里，点图片就能查看！`, tags:`<span>影刀 RPA</span><span>数据平台</span><span>原生前端</span>` };
   if(type==="duo") base.texts = { h2:`前后对比`, kick:`BEFORE / AFTER`, capL:`改动前 · 人工翻表耗时`, capR:`改动后 · 自动化秒级出结果` };
   if(type==="mosaic") base.texts = { k:`KEY TAKEAWAY`, t:`写一句结论，让看图的人立刻知道该看哪里。` };
-  if(type==="full") base.texts = { kick:`${n} <i>/ 大图说话</i>`, h2:`整屏一张图`, desc:`把最有冲击力的一张图铺满，文字只做注解。图片自动裁切填满，也可点右上角切换「完整显示」。` };
-  if(type==="grid") base.texts = { kick:`${n}`, h3:`四张一组`, desc:`同一件事的四个步骤、四个角度，或者四个版本。错落摆放，不像表格那样死板。` };
-  if(type==="diag") base.texts = { kick:`${n} <i>/ 斜切构图</i>`, h2:`斜切<br>版面`, desc:`图片走斜边，标题压左侧。适合做章节过渡页，或者一张竖构图的作品海报。` };
+  if(type==="full") base.texts = { kick:`${n} <i>/ 大图说话</i>`, h2:`整屏一张图`, desc:`把最有冲击力的一张图铺满，详细背景说明放在图片弹窗里。` };
+  if(type==="grid") base.texts = { vert:`FOUR SHOTS · ONE STORY`, kick:`${n}`, h3:`四张一组`, desc:`同一件事的四个步骤、四个角度，或者四个版本。错落摆放，不像表格那样死板。` };
+  if(type==="diag") base.texts = { kick:`${n} <i>/ 斜切构图</i>`, h2:`斜切<br>版面`, desc:`图片走斜边，标题压左侧。点图片可放大看细节或读完整背景。` };
   if(type==="collage") base.texts = { h2:`碎片拼贴`, sub:`MOODBOARD · 6 PCS` };
   if(type==="bento") base.texts = { kick:`BENTO SHOWCASE`, h2:`多维度<br><em class="hl">战绩看板</em>`, kv1:`61K+`, kl1:`监控商品`, kv2:`92%`, kl2:`效率提升` };
   if(type==="trip") base.texts = { h2:`TRIPTYCH · 三联视觉` };
   if(type==="stack") {
     base.texts = { kick:`${n} <i>/ FREE GALLERY</i>`, h2:`自由大图廊（点右上方随时加图）` };
     base.extraSlots = [
-      { id:"g_1", url:"", fit:"cover" },
-      { id:"g_2", url:"", fit:"cover" },
-      { id:"g_3", url:"", fit:"cover" }
+      { id:"g_1", url:"", fit:"cover", story:{ title:"", tag:"", body:"" } },
+      { id:"g_2", url:"", fit:"cover", story:{ title:"", tag:"", body:"" } },
+      { id:"g_3", url:"", fit:"cover", story:{ title:"", tag:"", body:"" } }
     ];
   }
   if(type==="cut") base.texts = { g:`THAN<em class="hl">K</em><br>YOU`, t:`一句话收尾：接下来想做什么，或者一句让人记住的话。` };
-  if(type==="end") base.texts = { kick:`CONTACT <i>/ 联系方式</i>`, h2:`聊聊下一件事`, desc:`项目、合作、或者只是想看看某个模块怎么做的，都欢迎找我。`, name:`XXX`, email:`hello@example.com`, link:`github.com / portfolio` };
+  if(type==="end") base.texts = { kick:`CONTACT <i>/ 联系方式</i>`, h2:`聊聊下一件事`, desc:`项目、合作、或者只是想看看某个模块怎么做的，都欢迎联系。`, k1:`DIRECTION`, v1:`数据平台 / 自动化`, k2:`EMAIL`, v2:`hello@example.com`, k3:`LINK`, v3:`github.com / portfolio` };
   return base;
 }
 
@@ -884,7 +1031,7 @@ function defaultPageData(type, idx){
 let STATE = {
   theme: "noir",
   fx: true,
-  brand: "WKF · COOL PORTFOLIO",
+  brand: "COOL PORTFOLIO · 2026",
   pages: [
     defaultPageData("cover", 1),
     defaultPageData("hero", 2),
@@ -900,23 +1047,41 @@ let STATE = {
     defaultPageData("end", 12)
   ]
 };
-// 随机预填 5 张酷炫示例图
+// 预填 5 张酷炫示例图 + 各自对应的背景故事（零作者名）
 STATE.pages[0].slots.cover1 = DEMO_IMAGES[0];
-STATE.pages[1].slots.hero   = DEMO_IMAGES[1];
+STATE.pages[0].slotStories.cover1 = { ...DEMO_STORIES[0] };
+
+STATE.pages[1].slots.hero = DEMO_IMAGES[1];
+STATE.pages[1].slotStories.hero = { ...DEMO_STORIES[1] };
+
 STATE.pages[2].slots["duo-b"] = DEMO_IMAGES[3];
-STATE.pages[4].slots.full   = DEMO_IMAGES[2];
-STATE.pages[6].slots.diag   = DEMO_IMAGES[4];
+STATE.pages[2].slotStories["duo-b"] = { ...DEMO_STORIES[3] };
+
+STATE.pages[4].slots.full = DEMO_IMAGES[2];
+STATE.pages[4].slotStories.full = { ...DEMO_STORIES[2] };
+
+STATE.pages[6].slots.diag = DEMO_IMAGES[4];
+STATE.pages[6].slotStories.diag = { ...DEMO_STORIES[4] };
 /*END_STATE*/
 
 /* ══════════════ 运行状态 ══════════════ */
 const DOC = document.getElementById("doc");
 const fi = document.getElementById("fileInput");
-let editing = false, dragMode = false, presMode = false, presIdx = 0;
-let pickTarget = null; // { pi, slotKey, isExtra, ei }
-let modalMode = "add"; // "add" | "switch"
-let modalTargetPi = null;
-let selectedObj = null; // { pi, kind:"slot"|"extra"|"ft", key/idx, el }
+let textLocked = false, dragMode = false, presMode = false, presIdx = 0;
+let pickTarget = null;
+let modalMode = "add", modalTargetPi = null;
+let selectedObj = null;
 let saveT = null;
+
+// 图片故事灯箱状态
+let smOpen = false;
+let smList = []; // 所有有图的清单 [{ pi, kind:"slot"|"extra", key/ei, url, story }]
+let smIdx = 0;
+let smEditMode = false;
+let smViewMode = "split"; // split | zoom | text
+
+const isClean = () => document.body.classList.contains("clean-view");
+const canEditText = () => !isClean() && !presMode && !textLocked;
 
 function toast(m){
   const el=document.getElementById("toast"); el.textContent=m; el.classList.add("show");
@@ -925,22 +1090,23 @@ function toast(m){
 function setSt(s){ const e=document.querySelector("#bar .st"); if(e) e.textContent=s; }
 function pad2(n){ return String(n).padStart(2,"0"); }
 function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function hasStory(st){ return !!(st && ((st.title||"").trim() || (st.body||"").trim())); }
 
 /* ══════════════ 缩放计算 ══════════════ */
 function calcFit(){
   const vw = document.documentElement.clientWidth || 1280;
   const vh = document.documentElement.clientHeight || 720;
-  let f = presMode ? Math.min(vw / 1280, vh / 720) : Math.min(1.18, Math.max(0.28, (vw - 24) / 1280));
+  const f = presMode ? Math.min(vw / 1280, vh / 720) : Math.min(1.18, Math.max(0.28, (vw - 24) / 1280));
   document.body.style.setProperty("--fit", f.toFixed(4));
   window.__fit = f;
 }
 window.addEventListener("resize", () => { clearTimeout(window._rz); window._rz = setTimeout(calcFit, 40); });
 window.addEventListener("beforeprint", calcFit);
 
-/* ══════════════ IndexedDB 存档 ══════════════ */
+/* ══════════════ IndexedDB 存档（新库名避免旧存档带出作者名） ══════════════ */
 const dbp = new Promise(res => {
   try {
-    const r = indexedDB.open("folioCoolV2", 1);
+    const r = indexedDB.open("folioCoolV3", 1);
     r.onupgradeneeded = () => r.result.createObjectStore("docs");
     r.onsuccess = () => res(r.result);
     r.onerror = () => res(null);
@@ -948,18 +1114,18 @@ const dbp = new Promise(res => {
 });
 function saveSoon(){ clearTimeout(saveT); saveT = setTimeout(saveNow, 380); }
 function saveNow(){
-  if (document.body.classList.contains("clean-view")) return;
+  if (isClean()) return;
   const json = JSON.stringify(STATE);
   dbp.then(db => {
     if (db) return new Promise(r => { const tx = db.transaction("docs","readwrite"); tx.objectStore("docs").put(json,"main"); tx.oncomplete=()=>r(true); tx.onerror=()=>r(false); });
-    try { localStorage.setItem("folioCoolV2", json); return true; } catch { return false; }
+    try { localStorage.setItem("folioCoolV3", json); return true; } catch { return false; }
   }).then(ok => setSt(ok ? "已保存" : "空间满"));
 }
 function loadSaved(){
-  if (document.body.classList.contains("clean-view")) return Promise.resolve();
+  if (isClean()) return Promise.resolve();
   return dbp.then(db => {
     if (db) return new Promise(r => { const q = db.transaction("docs","readonly").objectStore("docs").get("main"); q.onsuccess=()=>r(q.result||null); q.onerror=()=>r(null); });
-    try { return localStorage.getItem("folioCoolV2"); } catch { return null; }
+    try { return localStorage.getItem("folioCoolV3"); } catch { return null; }
   }).then(raw => {
     if (!raw) return;
     try {
@@ -1001,16 +1167,21 @@ function slotStyleAttr(meta){
 function renderSlot(pi, key, label, cls, page){
   const url = (page.slots && page.slots[key]) || "";
   const meta = (page.slotMeta && page.slotMeta[key]) || {};
+  const st = (page.slotStories && page.slotStories[key]) || null;
+  const stFlag = hasStory(st);
   const fitCls = meta.fit === "contain" ? "fit-contain" : "";
   return `
     <div class="frame ${cls}" ${slotStyleAttr(meta)} data-pi="${pi}" data-kind="slot" data-key="${esc(key)}">
       <div class="slot ${url ? "has" : ""} ${fitCls}" data-pi="${pi}" data-key="${esc(key)}">
         <span class="idx">${esc(label)}</span>
         ${url ? `<img src="${url}" alt="">` : ""}
+        ${url && stFlag ? `<span class="story-badge"><i></i>说明</span>` : ""}
       </div>
       <div class="slot-tools">
+        <button data-st="story" class="${stFlag?"has-story":""}" title="编写/查看此图背景文字">${stFlag?"📝 已写说明":"📝 说明"}</button>
+        <button data-st="replace" title="上传替换图片">${url?"换图":"放图"}</button>
         <button data-st="fit" title="铺满/完整显示">${meta.fit==="contain"?"铺满":"完整"}</button>
-        ${url ? `<button data-st="zoom" title="高清放大">放大</button><button data-st="clr" title="清空此图">清空</button>` : ""}
+        ${url ? `<button data-st="clr" title="清空此图">清空</button>` : ""}
       </div>
       <span class="resize-h" data-rs="1"></span>
     </div>`;
@@ -1018,17 +1189,20 @@ function renderSlot(pi, key, label, cls, page){
 
 function renderExtraSlot(pi, ex, ei, isGallery){
   const url = ex.url || "";
+  const stFlag = hasStory(ex.story);
   const fitCls = ex.fit === "contain" ? "fit-contain" : "";
-  const st = isGallery ? "" : slotStyleAttr({ left: ex.left ?? (380 + (ei%4)*34), top: ex.top ?? (180 + (ei%4)*28), w: ex.w ?? 320, h: ex.h ?? 210, rot: ex.rot ?? 0, z: ex.z ?? (16+ei) });
+  const stAttr = isGallery ? "" : slotStyleAttr({ left: ex.left ?? (380 + (ei%4)*34), top: ex.top ?? (180 + (ei%4)*28), w: ex.w ?? 320, h: ex.h ?? 210, rot: ex.rot ?? 0, z: ex.z ?? (16+ei) });
   return `
-    <div class="frame ${isGallery ? "" : "extra-slot"}" ${st} data-pi="${pi}" data-kind="extra" data-ei="${ei}">
+    <div class="frame ${isGallery ? "" : "extra-slot"}" ${stAttr} data-pi="${pi}" data-kind="extra" data-ei="${ei}">
       <div class="slot ${url ? "has" : ""} ${fitCls}" data-pi="${pi}" data-extra="1" data-ei="${ei}">
         <span class="idx">IMG ${pad2(ei+1)}</span>
         ${url ? `<img src="${url}" alt="">` : ""}
+        ${url && stFlag ? `<span class="story-badge"><i></i>说明</span>` : ""}
       </div>
       <div class="slot-tools">
+        <button data-st="story" class="${stFlag?"has-story":""}">${stFlag?"📝 已写说明":"📝 说明"}</button>
+        <button data-st="replace">${url?"换图":"放图"}</button>
         <button data-st="fit">${ex.fit==="contain"?"铺满":"完整"}</button>
-        ${url ? `<button data-st="zoom">放大</button>` : ""}
         <button data-st="del-extra" style="background:#e11d48;border-color:#e11d48">删</button>
       </div>
       ${isGallery ? "" : `<span class="resize-h" data-rs="1"></span>`}
@@ -1039,7 +1213,7 @@ function renderFloatTexts(pi, page){
   return (page.floatTexts || []).map((ft, fi) => `
     <div class="float-txt" style="left:${ft.left??120}px;top:${ft.top??120}px;width:${ft.w??260}px;transform:rotate(${ft.rot??0}deg);z-index:${ft.z??25}"
       data-pi="${pi}" data-kind="ft" data-fi="${fi}">
-      <button class="ft-del" data-del-ft="${fi}" data-pi="${pi}">&times;</button>
+      <button class="ft-del edit-only" data-del-ft="${fi}" data-pi="${pi}">&times;</button>
       <div data-edit data-ft-edit="${fi}" data-pi="${pi}">${ft.html || "点击修改文字…"}</div>
       <span class="resize-h" data-rs="1"></span>
     </div>`).join("");
@@ -1062,7 +1236,7 @@ function renderPageInner(p, pi, total){
     ${renderSlot(pi,"cover1","01","c1",p)}
     ${renderSlot(pi,"cover2","02","c2",p)}
     ${renderSlot(pi,"cover3","03","c3",p)}
-    <div class="stamp">SCROLL / PRINT<br>16 : 9 · 1280 × 720</div>
+    <div class="stamp" ${ed("stamp")}>${t.stamp||"SCROLL / PRINT<br>16 : 9 · 1280 × 720"}</div>
     <div class="rule"></div>${foot}`;
 
   if (p.type === "hero") return `
@@ -1116,7 +1290,7 @@ function renderPageInner(p, pi, total){
     ${renderSlot(pi,"g3","03","g3",p)}
     ${renderSlot(pi,"g4","04","g4",p)}
     <div class="side">
-      <div class="v">FOUR SHOTS · ONE STORY</div>
+      <div class="v" ${ed("vert")}>${t.vert||"FOUR SHOTS · ONE STORY"}</div>
       <div class="inner">
         <div class="kick" ${ed("kick")}>${t.kick||""}</div>
         <h3 ${ed("h3")}>${t.h3||""}</h3>
@@ -1195,7 +1369,7 @@ function renderPageInner(p, pi, total){
       <div class="t" ${ed("t")}>${t.t||""}</div>
     </div>${foot}`;
 
-  // end
+  // end（零作者名）
   return `
     <span class="tick tl"></span><span class="tick br"></span>
     <div class="wrap">
@@ -1203,12 +1377,24 @@ function renderPageInner(p, pi, total){
       <h2 ${ed("h2")}>${t.h2||""}</h2>
       <p class="desc" ${ed("desc")}>${t.desc||""}</p>
       <div class="rows">
-        <div><div class="k">NAME</div><div class="v" ${ed("name")}>${t.name||""}</div></div>
-        <div><div class="k">EMAIL</div><div class="v" ${ed("email")}>${t.email||""}</div></div>
-        <div><div class="k">LINK</div><div class="v" ${ed("link")}>${t.link||""}</div></div>
+        <div><div class="k" ${ed("k1")}>${t.k1||"DIRECTION"}</div><div class="v" ${ed("v1")}>${t.v1||"数据平台 / 自动化"}</div></div>
+        <div><div class="k" ${ed("k2")}>${t.k2||"EMAIL"}</div><div class="v" ${ed("v2")}>${t.v2||"hello@example.com"}</div></div>
+        <div><div class="k" ${ed("k3")}>${t.k3||"LINK"}</div><div class="v" ${ed("v3")}>${t.v3||"github.com / portfolio"}</div></div>
       </div>
     </div>
-    ${renderSlot(pi,"qr","QR / AVATAR","qr",p)}`;
+    ${renderSlot(pi,"qr","QR / ICON","qr",p)}`;
+}
+
+function applyEditAttrs(){
+  const allow = canEditText();
+  DOC.querySelectorAll("[data-edit]").forEach(el => {
+    if (allow) {
+      el.setAttribute("contenteditable", "true");
+      el.setAttribute("spellcheck", "false");
+    } else {
+      el.removeAttribute("contenteditable");
+    }
+  });
 }
 
 function render(){
@@ -1235,22 +1421,167 @@ function render(){
       </section>`;
   }).join("");
 
-  if (editing) applyEditAttr(true);
+  applyEditAttrs();
   if (presMode) updatePresHud();
   calcFit();
 }
 
-function applyEditAttr(v){
-  DOC.querySelectorAll("[data-edit]").forEach(el => {
-    el.setAttribute("contenteditable", v ? "true" : "false");
-    el.setAttribute("spellcheck", "false");
+/* ══════════════ 双效看图 & 背景故事灯箱 ══════════════ */
+function collectAllImages(){
+  const list = [];
+  STATE.pages.forEach((p, pi) => {
+    if (p.slots) {
+      Object.entries(p.slots).forEach(([key, url]) => {
+        if (!url) return;
+        p.slotStories = p.slotStories || {};
+        p.slotStories[key] = p.slotStories[key] || { title:"", tag:"", body:"" };
+        list.push({ pi, kind:"slot", key, url, story: p.slotStories[key] });
+      });
+    }
+    (p.extraSlots || []).forEach((ex, ei) => {
+      if (!ex.url) return;
+      ex.story = ex.story || { title:"", tag:"", body:"" };
+      list.push({ pi, kind:"extra", ei, url: ex.url, story: ex.story });
+    });
   });
+  return list;
 }
 
-/* ══════════════ 版式弹窗（添加页 / 切换版式） ══════════════ */
+function openStoryModal(target, startEdit = false){
+  smList = collectAllImages();
+  let idx = smList.findIndex(it =>
+    it.pi === target.pi && it.kind === target.kind &&
+    (target.kind === "slot" ? it.key === target.key : it.ei === target.ei)
+  );
+  if (idx < 0) return;
+  smIdx = idx;
+  smOpen = true;
+  smEditMode = startEdit && !isClean();
+  const cur = smList[smIdx];
+  // 智能默认视图：编辑或有说明→图文同看；无说明→放大看图
+  smViewMode = (smEditMode || hasStory(cur.story)) ? "split" : "zoom";
+  document.getElementById("story-modal").classList.add("open");
+  renderStoryModal();
+}
+
+function renderStoryModal(){
+  const modal = document.getElementById("story-modal");
+  const cur = smList[smIdx]; if (!cur) return closeStoryModal();
+  modal.dataset.mode = smViewMode;
+  modal.querySelectorAll("[data-sm-mode]").forEach(b => b.classList.toggle("active", b.dataset.smMode === smViewMode));
+  document.getElementById("sm-counter").textContent = `${smIdx + 1} / ${smList.length}`;
+  const imgEl = document.getElementById("sm-img");
+  imgEl.src = cur.url;
+  imgEl.classList.remove("zoomed");
+  imgEl.style.transform = "";
+
+  const editBtn = document.getElementById("sm-edit-toggle");
+  editBtn.textContent = smEditMode ? "✓ 完成编辑" : "✎ 编辑文字背景";
+  editBtn.style.background = smEditMode ? "var(--acc)" : "transparent";
+  editBtn.style.color = smEditMode ? "#000" : "#f1f5f9";
+  editBtn.style.borderColor = smEditMode ? "var(--acc)" : "rgba(255,255,255,.2)";
+
+  const prev = document.getElementById("sm-prev"), next = document.getElementById("sm-next");
+  prev.style.display = smList.length > 1 ? "flex" : "none";
+  next.style.display = smList.length > 1 ? "flex" : "none";
+
+  const info = document.getElementById("sm-info");
+  const st = cur.story || { title:"", tag:"", body:"" };
+
+  if (smEditMode && !isClean()) {
+    info.innerHTML = `
+      <div class="sm-edit-box">
+        <div>
+          <label>图片标题</label>
+          <input id="sm-in-title" placeholder="例如：竞品店铺实时监控大屏" value="${esc(st.title||"")}" />
+        </div>
+        <div>
+          <label>分类 / 时间 / 工具标签</label>
+          <input id="sm-in-tag" placeholder="例如：2026 · RPA · Python · 前端" value="${esc(st.tag||"")}" />
+        </div>
+        <div>
+          <label>详细背景故事（支持大段文字、换行）</label>
+          <textarea id="sm-in-body" placeholder="在这里写清楚这张图片的背景、痛点、做法、难点和最终结果…">${esc(st.body||"")}</textarea>
+        </div>
+        <button class="sm-tpl-btn" id="sm-fill-tpl">＋ 一键填入「背景 / 做法 / 难点 / 结果」框架</button>
+        <div style="font-size:11.5px;color:#8b95a5;line-height:1.6">修改即时自动保存。展示或导出后，点击该图片即可随时查看这里写的内容。</div>
+      </div>`;
+    const syncStory = () => {
+      st.title = document.getElementById("sm-in-title").value;
+      st.tag   = document.getElementById("sm-in-tag").value;
+      st.body  = document.getElementById("sm-in-body").value;
+      saveSoon();
+    };
+    ["sm-in-title","sm-in-tag","sm-in-body"].forEach(id => document.getElementById(id).addEventListener("input", syncStory));
+    document.getElementById("sm-fill-tpl").onclick = () => {
+      const ta = document.getElementById("sm-in-body");
+      ta.value = (ta.value.trim() ? ta.value.trim() + "\n\n" : "") + "【背景痛点】\n\n\n【我的做法】\n\n\n【核心难点】\n\n\n【最终结果】\n";
+      syncStory(); ta.focus();
+    };
+  } else {
+    if (!hasStory(st)) {
+      info.innerHTML = `<div class="sm-empty">这张图片还没有填写背景说明。<br/>${isClean() ? "点击顶部「🔍 放大看图」沉浸查看细节。" : "点击右上角「✎ 编辑文字背景」即可为这张图写上完整的背景故事！"}</div>`;
+    } else {
+      info.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:14px">
+          ${st.tag ? `<div><span class="sm-tag">${esc(st.tag)}</span></div>` : ""}
+          ${st.title ? `<div class="sm-title">${esc(st.title)}</div>` : ""}
+          <div style="height:1px;background:rgba(255,255,255,.12)"></div>
+          <div class="sm-story">${esc(st.body||"")}</div>
+        </div>`;
+    }
+  }
+}
+
+function closeStoryModal(){
+  smOpen = false; smEditMode = false;
+  document.getElementById("story-modal").classList.remove("open");
+  render(); // 更新图片右下角「说明」小圆点状态
+}
+
+function stepStory(d){
+  if (smList.length <= 1) return;
+  smIdx = (smIdx + d + smList.length) % smList.length;
+  renderStoryModal();
+}
+
+document.getElementById("sm-close").onclick = closeStoryModal;
+document.getElementById("sm-prev").onclick = () => stepStory(-1);
+document.getElementById("sm-next").onclick = () => stepStory(1);
+document.querySelectorAll("[data-sm-mode]").forEach(b => {
+  b.onclick = () => { smViewMode = b.dataset.smMode; renderStoryModal(); };
+});
+document.getElementById("sm-edit-toggle").onclick = () => {
+  smEditMode = !smEditMode;
+  if (smEditMode && smViewMode === "zoom") smViewMode = "split";
+  renderStoryModal();
+};
+document.getElementById("sm-replace-img").onclick = () => {
+  const cur = smList[smIdx]; if (!cur) return;
+  pickTarget = { pi: cur.pi, key: cur.key, isExtra: cur.kind === "extra", ei: cur.ei, reopenStory: true };
+  fi.value = ""; fi.click();
+};
+document.getElementById("sm-img").onclick = function(){
+  this.classList.toggle("zoomed");
+  if (!this.classList.contains("zoomed")) this.style.transform = "";
+};
+// 滚轮缩放
+document.querySelector(".sm-stage").addEventListener("wheel", e => {
+  if (!smOpen) return;
+  const img = document.getElementById("sm-img");
+  if (e.ctrlKey || smViewMode === "zoom") {
+    e.preventDefault();
+    const curS = parseFloat(img.dataset.scale || "1");
+    const nextS = Math.max(1, Math.min(3.5, curS + (e.deltaY < 0 ? 0.18 : -0.18)));
+    img.dataset.scale = nextS;
+    img.style.transform = nextS === 1 ? "" : `scale(${nextS})`;
+  }
+}, { passive: false });
+
+/* ══════════════ 版式弹窗 ══════════════ */
 function openLayoutModal(mode, pi){
   modalMode = mode; modalTargetPi = pi;
-  document.getElementById("lm-title").textContent = mode === "switch" ? `切换第 ${pad2(pi+1)} 页版式（图片文字尽量保留）` : "＋ 选择一种酷炫版式新增一页";
+  document.getElementById("lm-title").textContent = mode === "switch" ? `切换第 ${pad2(pi+1)} 页版式（图片尽量保留）` : "＋ 选择一种酷炫版式新增一页";
   document.getElementById("lm-grid").innerHTML = LAYOUT_META.map(m => `
     <button class="lm-item" onclick="pickLayout('${m.id}')">
       <div class="lm-wire">${m.wire}</div>
@@ -1265,12 +1596,14 @@ window.pickLayout = type => {
   if (modalMode === "switch" && modalTargetPi != null) {
     const old = STATE.pages[modalTargetPi];
     const fresh = defaultPageData(type, modalTargetPi + 1);
-    // 智能保留已有图片（按顺序迁移）
-    const oldUrls = Object.values(old.slots || {}).filter(Boolean).concat((old.extraSlots || []).map(x => x.url).filter(Boolean));
+    const oldEntries = Object.entries(old.slots || {}).filter(([,u]) => u);
     if (type === "stack") {
-      fresh.extraSlots = oldUrls.length ? oldUrls.map((u, i) => ({ id:"g_"+i+"_"+Date.now(), url:u, fit:"cover" })) : fresh.extraSlots;
+      fresh.extraSlots = oldEntries.length
+        ? oldEntries.map(([k, u], i) => ({ id:"g_"+i+"_"+Date.now(), url:u, fit:"cover", story: old.slotStories?.[k] || {title:"",tag:"",body:""} }))
+        : fresh.extraSlots;
     } else {
       fresh.slots = { ...(old.slots || {}) };
+      fresh.slotStories = { ...(old.slotStories || {}) };
       fresh.extraSlots = old.extraSlots || [];
     }
     fresh.floatTexts = old.floatTexts || [];
@@ -1304,24 +1637,24 @@ function addImageToPage(pi){
   const off = (p.extraSlots.length % 5) * 32;
   p.extraSlots.push({
     id:"ex_"+Date.now().toString(36),
-    url:"",
-    fit:"cover",
+    url:"", fit:"cover", story:{ title:"", tag:"", body:"" },
     left: 390 + off, top: 200 + off, w: 340, h: 220, rot: (p.extraSlots.length % 2 ? 2.5 : -2.5), z: 18 + p.extraSlots.length
   });
   saveNow(); render();
-  if (p.type !== "stack") toast("已添加自由图片槽！可开启「自由拖拽」摆位置");
-  else toast("已新增图廊格子，点击即可放图");
+  toast(p.type === "stack" ? "已新增图廊格子" : "已添加图片槽！点它放图，开启「自由拖拽」可移位");
 }
 
 function addTextToPage(pi){
   const p = STATE.pages[pi]; if (!p) return;
   if (!p.floatTexts) p.floatTexts = [];
-  p.floatTexts.push({ left: 160 + (p.floatTexts.length*26)%160, top: 180 + (p.floatTexts.length*26)%140, w: 280, rot: 0, z: 26 + p.floatTexts.length, html: "双击或点「改文字」编辑这段自由文案" });
-  saveNow(); render();
-  toast("已添加自由文字贴纸");
+  p.floatTexts.push({ left: 160 + (p.floatTexts.length*26)%160, top: 180 + (p.floatTexts.length*26)%140, w: 280, rot: 0, z: 26 + p.floatTexts.length, html: "直接点击修改这段自由文字" });
+  saveNow(); render(); toast("已添加自由文字");
 }
 
 DOC.addEventListener("click", e => {
+  // 点击文字直接编辑，绝不误触发换图或弹窗
+  if (e.target.closest("[data-edit]") && canEditText()) return;
+
   // 页面右上角控制条
   const pab = e.target.closest(".page-ctrl button");
   if (pab) {
@@ -1345,12 +1678,9 @@ DOC.addEventListener("click", e => {
 
   // 删除自由文字
   const df = e.target.closest("[data-del-ft]");
-  if (df) {
-    STATE.pages[+df.dataset.pi].floatTexts.splice(+df.dataset.delFt, 1);
-    saveNow(); render(); return;
-  }
+  if (df) { STATE.pages[+df.dataset.pi].floatTexts.splice(+df.dataset.delFt, 1); saveNow(); render(); return; }
 
-  // 图片槽 micro 工具按钮
+  // 图片槽右上角快捷按钮
   const stb = e.target.closest(".slot-tools button");
   if (stb) {
     e.stopPropagation();
@@ -1358,31 +1688,37 @@ DOC.addEventListener("click", e => {
     const pi = +frame.dataset.pi, kind = frame.dataset.kind;
     const p = STATE.pages[pi];
     const act = stb.dataset.st;
+    if (act === "story") {
+      const url = kind === "extra" ? p.extraSlots[+frame.dataset.ei]?.url : p.slots?.[frame.dataset.key];
+      if (!url) return toast("请先放入一张图片，再写背景说明");
+      openStoryModal({ pi, kind, key: frame.dataset.key, ei: +frame.dataset.ei }, true);
+      return;
+    }
+    if (act === "replace") {
+      pickTarget = { pi, key: frame.dataset.key, isExtra: kind === "extra", ei: +frame.dataset.ei };
+      fi.value = ""; fi.click(); return;
+    }
     if (act === "fit") {
       if (kind === "extra") { const ex = p.extraSlots[+frame.dataset.ei]; ex.fit = ex.fit === "contain" ? "cover" : "contain"; }
       else { p.slotMeta = p.slotMeta || {}; p.slotMeta[frame.dataset.key] = p.slotMeta[frame.dataset.key] || {}; const m = p.slotMeta[frame.dataset.key]; m.fit = m.fit === "contain" ? "cover" : "contain"; }
       saveNow(); render(); return;
     }
-    if (act === "zoom") {
-      const img = frame.querySelector("img"); if (!img) return;
-      document.getElementById("lb-img").src = img.src;
-      document.getElementById("lightbox").classList.add("open");
-      return;
-    }
     if (act === "clr") { delete p.slots[frame.dataset.key]; saveNow(); render(); return; }
     if (act === "del-extra") { p.extraSlots.splice(+frame.dataset.ei, 1); saveNow(); render(); return; }
   }
 
-  // 点击图片槽换图（自由拖拽模式 / 编辑文字时除外）
+  // 点击图片本体：有图→打开「放大看图 / 看文字背景」双效灯箱；无图→上传放图！
   const slot = e.target.closest(".slot");
-  if (slot && !dragMode && !presMode) {
-    if (document.body.classList.contains("clean-view")) {
-      const img = slot.querySelector("img");
-      if (img) { document.getElementById("lb-img").src = img.src; document.getElementById("lightbox").classList.add("open"); }
-      return;
+  if (slot && !dragMode) {
+    const pi = +slot.dataset.pi, isExtra = !!slot.dataset.extra, ei = +slot.dataset.ei, key = slot.dataset.key;
+    const p = STATE.pages[pi];
+    const url = isExtra ? p.extraSlots[ei]?.url : p.slots?.[key];
+    if (url) {
+      openStoryModal({ pi, kind: isExtra ? "extra" : "slot", key, ei }, false);
+    } else if (!isClean() && !presMode) {
+      pickTarget = { pi, key, isExtra, ei };
+      fi.value = ""; fi.click();
     }
-    pickTarget = { pi: +slot.dataset.pi, key: slot.dataset.key, isExtra: !!slot.dataset.extra, ei: +slot.dataset.ei };
-    fi.value = ""; fi.click();
   }
 });
 
@@ -1393,14 +1729,21 @@ fi.addEventListener("change", () => {
     const p = STATE.pages[pickTarget.pi];
     if (pickTarget.isExtra) p.extraSlots[pickTarget.ei].url = fr.result;
     else { p.slots = p.slots || {}; p.slots[pickTarget.key] = fr.result; }
-    saveNow(); render(); toast("已替换图片");
+    saveNow();
+    if (pickTarget.reopenStory && smOpen) {
+      smList = collectAllImages();
+      renderStoryModal();
+    } else {
+      render();
+    }
+    toast("已替换图片");
   };
   fr.readAsDataURL(f);
 });
 
-// 拖入文件换图
-DOC.addEventListener("dragover", e => { if (e.target.closest(".slot")) e.preventDefault(); });
+DOC.addEventListener("dragover", e => { if (!isClean() && e.target.closest(".slot")) e.preventDefault(); });
 DOC.addEventListener("drop", e => {
+  if (isClean()) return;
   const slot = e.target.closest(".slot"); if (!slot) return;
   const f = e.dataTransfer?.files?.[0];
   if (!f || !/^image\//.test(f.type)) return;
@@ -1415,9 +1758,8 @@ DOC.addEventListener("drop", e => {
   fr.readAsDataURL(f);
 });
 
-// Ctrl+V 粘贴截图到当前页
 document.addEventListener("paste", e => {
-  if (document.body.classList.contains("clean-view") || document.activeElement?.isContentEditable) return;
+  if (isClean() || document.activeElement?.isContentEditable || ["INPUT","TEXTAREA"].includes(document.activeElement?.tagName)) return;
   const item = [...(e.clipboardData?.items || [])].find(i => i.kind === "file" && i.type.startsWith("image/"));
   if (!item) return;
   e.preventDefault();
@@ -1426,18 +1768,23 @@ document.addEventListener("paste", e => {
     const pi = presMode ? presIdx : currentVisiblePageIdx();
     const p = STATE.pages[pi];
     if (!p.extraSlots) p.extraSlots = [];
-    p.extraSlots.push({ id:"ex_"+Date.now(), url: fr.result, fit:"contain", left:360, top:190, w:460, h:280, rot:0, z:20 });
+    p.extraSlots.push({ id:"ex_"+Date.now(), url: fr.result, fit:"contain", story:{title:"",tag:"",body:""}, left:360, top:190, w:460, h:280, rot:0, z:20 });
     saveNow(); render(); toast(`已粘贴截图到第 ${pad2(pi+1)} 页`);
   };
   fr.readAsDataURL(f);
 });
 
-// 文字实时输入保存
+// 文字实时保存（所有页面所有文字）
 DOC.addEventListener("input", e => {
   const el = e.target.closest("[data-edit]"); if (!el) return;
-  if (el.dataset.global === "brand") STATE.brand = el.innerText;
-  else if (el.dataset.ftEdit != null) STATE.pages[+el.dataset.pi].floatTexts[+el.dataset.ftEdit].html = el.innerHTML;
-  else if (el.dataset.tk) STATE.pages[+el.dataset.pi].texts[el.dataset.tk] = el.innerHTML;
+  if (el.dataset.global === "brand") {
+    STATE.brand = el.innerText;
+    DOC.querySelectorAll('[data-global="brand"]').forEach(o => { if (o !== el) o.innerText = STATE.brand; });
+  } else if (el.dataset.ftEdit != null) {
+    STATE.pages[+el.dataset.pi].floatTexts[+el.dataset.ftEdit].html = el.innerHTML;
+  } else if (el.dataset.tk) {
+    STATE.pages[+el.dataset.pi].texts[el.dataset.tk] = el.innerHTML;
+  }
   saveSoon();
 });
 
@@ -1454,7 +1801,7 @@ function ensureObjModel(el){
 }
 
 DOC.addEventListener("pointerdown", e => {
-  if (!dragMode || presMode) return;
+  if (!dragMode || presMode || isClean()) return;
   const el = e.target.closest(".frame, .float-txt");
   if (!el || el.closest(".p-stack .gallery-grid")) return;
   if (e.target.closest(".slot-tools") || e.target.closest(".ft-del")) return;
@@ -1515,19 +1862,17 @@ document.getElementById("rot-pop").addEventListener("click", e => {
   saveSoon();
 });
 
-/* ══════════════ 3D 鼠标跟随微倾（酷炫动效） ══════════════ */
+/* ══════════════ 3D 鼠标跟随微倾 ══════════════ */
 DOC.addEventListener("mousemove", e => {
-  if (!document.body.classList.contains("fx-on") || dragMode || editing || document.body.classList.contains("clean-view")) return;
+  if (!document.body.classList.contains("fx-on") || dragMode || document.activeElement?.isContentEditable) return;
   const fr = e.target.closest(".frame");
   if (!fr || fr.classList.contains("bleed") || fr.classList.contains("panel") || fr.classList.contains("strip")) return;
   const r = fr.getBoundingClientRect();
   const px = (e.clientX - r.left) / r.width - 0.5;
   const py = (e.clientY - r.top) / r.height - 0.5;
-  fr.style.setProperty("--tilt-x", `${(-py * 7).toFixed(2)}deg`);
-  fr.style.setProperty("--tilt-y", `${(px * 7).toFixed(2)}deg`);
-  const baseRot = fr.style.transform.match(/rotate\([^)]+\)/)?.[0] || "";
-  if (!fr._baseTrans) fr._baseTrans = getComputedStyle(fr).transform;
-  fr.style.transform = `perspective(900px) rotateX(${(-py*6).toFixed(2)}deg) rotateY(${(px*6).toFixed(2)}deg) translateY(-4px)`;
+  const meta = ensureObjModelSafe(fr);
+  const baseR = meta?.rot != null ? `rotate(${meta.rot}deg) ` : "";
+  fr.style.transform = `${baseR}perspective(900px) rotateX(${(-py*5.5).toFixed(2)}deg) rotateY(${(px*5.5).toFixed(2)}deg) translateY(-3px)`;
 });
 DOC.addEventListener("mouseout", e => {
   const fr = e.target.closest?.(".frame");
@@ -1538,8 +1883,7 @@ DOC.addEventListener("mouseout", e => {
 });
 function ensureObjModelSafe(el){
   try {
-    const p = STATE.pages[+el.dataset.pi];
-    if (!p) return null;
+    const p = STATE.pages[+el.dataset.pi]; if (!p) return null;
     if (el.dataset.kind === "slot") return p.slotMeta?.[el.dataset.key] || null;
     if (el.dataset.kind === "extra") return p.extraSlots?.[+el.dataset.ei] || null;
   } catch {}
@@ -1557,7 +1901,6 @@ function togglePresent(force){
   if (presMode) {
     presIdx = currentVisiblePageIdx();
     if (dragMode) toggleDrag(false);
-    if (editing) toggleEdit(false);
     document.documentElement.requestFullscreen?.().catch(()=>{});
   } else {
     if (document.fullscreenElement) document.exitFullscreen?.().catch(()=>{});
@@ -1571,35 +1914,31 @@ function stepPres(d){
 }
 
 document.addEventListener("keydown", e => {
+  const inInput = ["INPUT","TEXTAREA"].includes(document.activeElement?.tagName);
   if (e.key === "Escape") {
+    if (smOpen) { closeStoryModal(); return; }
+    if (document.getElementById("layout-modal").classList.contains("open")) { closeLayoutModal(); return; }
     if (presMode) togglePresent(false);
-    closeLayoutModal();
-    document.getElementById("lightbox").classList.remove("open");
-    if (editing) toggleEdit(false);
+    return;
+  }
+  if (smOpen && !inInput) {
+    if (e.key === "ArrowLeft") stepStory(-1);
+    if (e.key === "ArrowRight") stepStory(1);
     return;
   }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); saveNow(); toast("已保存"); return; }
-  if (presMode) {
+  if (presMode && !inInput) {
     if (["ArrowRight"," ","PageDown"].includes(e.key)) { e.preventDefault(); stepPres(1); }
     if (["ArrowLeft","PageUp"].includes(e.key)) { e.preventDefault(); stepPres(-1); }
   }
 });
 
-/* ══════════════ 工具条按钮动作 ══════════════ */
-function toggleEdit(force){
-  editing = force != null ? force : !editing;
-  document.body.classList.toggle("edit-text", editing);
-  applyEditAttr(editing);
-  const b = document.querySelector('#bar button[data-a="edit"]');
-  b.classList.toggle("on", editing);
-  b.textContent = editing ? "✓ 完成改字" : "✎ 改文字";
-  toast(editing ? "直接点击任意文字修改" : "已退出改字");
-}
+/* ══════════════ 工具条动作 ══════════════ */
 function toggleDrag(force){
   dragMode = force != null ? force : !dragMode;
   document.body.classList.toggle("drag-mode", dragMode);
   const b = document.querySelector('#bar button[data-a="drag"]');
-  b.classList.toggle("on", dragMode);
+  if (b) b.classList.toggle("on", dragMode);
   if (!dragMode) document.getElementById("rot-pop").classList.remove("show");
   toast(dragMode ? "自由拖拽已开：拖图改位、拉右下角圆点缩放" : "已锁定布局");
 }
@@ -1607,33 +1946,34 @@ function refillRandom5(){
   const pool = [];
   STATE.pages.forEach((p, pi) => {
     if (p.type === "stack") return;
-    DOC.querySelectorAll(`.page[data-pi="${pi}"] .slot:not([data-extra])`).forEach(s => {
-      pool.push({ pi, key: s.dataset.key });
-    });
+    DOC.querySelectorAll(`.page[data-pi="${pi}"] .slot:not([data-extra])`).forEach(s => pool.push({ pi, key: s.dataset.key }));
   });
-  // 打乱顺序选 5 个
   pool.sort(() => Math.random() - 0.5);
-  const picks = pool.slice(0, 5);
-  STATE.pages.forEach(p => { p.slots = {}; });
-  picks.forEach((it, i) => { STATE.pages[it.pi].slots[it.key] = DEMO_IMAGES[i % DEMO_IMAGES.length]; });
+  STATE.pages.forEach(p => { p.slots = {}; p.slotStories = {}; });
+  pool.slice(0, 5).forEach((it, i) => {
+    STATE.pages[it.pi].slots[it.key] = DEMO_IMAGES[i % DEMO_IMAGES.length];
+    STATE.pages[it.pi].slotStories[it.key] = { ...DEMO_STORIES[i % DEMO_STORIES.length] };
+  });
   saveNow(); render();
-  toast("已把 5 张酷炫示例图随机摆放到 5 个位置！");
+  toast("已随机重填 5 张示例图（含背景说明）！");
 }
 
 function exportHtml(keepEditor){
   const copy = JSON.parse(JSON.stringify(STATE));
-  let html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
-  html = html.replace(/\/\*START_STATE\*\/[\s\S]*?\/\*END_STATE\*\//, () => `/*START_STATE*/\nlet STATE = ${JSON.stringify(copy, null, 2)};\n/*END_STATE*/`);
+  const clone = document.documentElement.cloneNode(true);
+  const b = clone.querySelector("body");
   if (!keepEditor) {
-    html = html.replace('<body class="fx-on"', '<body class="fx-on clean-view"');
-    html = html.replace(/<div id="bar">[\s\S]*?<\/div>/, "");
-    html = html.replace(/<div id="rot-pop">[\s\S]*?<\/div>/, "");
+    b.classList.add("clean-view");
+    b.classList.remove("drag-mode", "text-locked", "present-mode");
   }
+  const appSc = clone.querySelector("#appScript");
+  appSc.textContent = appSc.textContent.replace(/\/\*START_STATE\*\/[\s\S]*?\/\*END_STATE\*\//, () => `/*START_STATE*/\nlet STATE = ${JSON.stringify(copy, null, 2)};\n/*END_STATE*/`);
+  const html = "<!DOCTYPE html>\n" + clone.outerHTML;
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([html], { type:"text/html;charset=utf-8" }));
   a.download = (keepEditor ? "作品集_酷炫多主题_可编辑_" : "作品集_酷炫多主题_纯享版_") + new Date().toISOString().slice(0,10) + ".html";
   a.click();
-  toast(keepEditor ? "已导出完整可编辑备份" : "已导出纯享版 HTML（可切换主题/全屏放映/看图）");
+  toast(keepEditor ? "已导出可编辑备份（含全部图片与文字背景）" : "已导出纯享版 HTML（可切换主题 / 全屏放映 / 点图放大与看文字背景）");
 }
 
 document.getElementById("bar").addEventListener("click", e => {
@@ -1641,7 +1981,14 @@ document.getElementById("bar").addEventListener("click", e => {
   const a = b.dataset.a;
   if (a === "add-page") openLayoutModal("add", currentVisiblePageIdx());
   if (a === "add-img") addImageToPage(currentVisiblePageIdx());
-  if (a === "edit") toggleEdit();
+  if (a === "lock-txt") {
+    textLocked = !textLocked;
+    document.body.classList.toggle("text-locked", textLocked);
+    b.textContent = textLocked ? "🔒 文字已锁定" : "🔓 可直接改字";
+    b.classList.toggle("on", textLocked);
+    applyEditAttrs();
+    toast(textLocked ? "文字已锁定（防误触）" : "现在点击页面任意文字都能直接改");
+  }
   if (a === "drag") toggleDrag();
   if (a === "fx") {
     STATE.fx = !STATE.fx;
@@ -1653,9 +2000,9 @@ document.getElementById("bar").addEventListener("click", e => {
   if (a === "save") { saveNow(); toast("已保存到浏览器 IndexedDB"); }
   if (a === "demo") refillRandom5();
   if (a === "reset") {
-    if (!confirm("清空本地存档，回到初始 12 页酷炫模板（含 5 张示例图）？")) return;
+    if (!confirm("清空本地存档，回到初始 12 页模板（含 5 张示例图与背景说明）？")) return;
     dbp.then(db => { if (db) db.transaction("docs","readwrite").objectStore("docs").clear(); });
-    try { localStorage.removeItem("folioCoolV2"); } catch {}
+    try { localStorage.removeItem("folioCoolV3"); } catch {}
     setTimeout(() => location.reload(), 180);
   }
   if (a === "clean") exportHtml(false);
@@ -1674,4 +2021,1688 @@ loadSaved().then(() => {
 </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+<!--<!DOCTYPE html>-->
+<!--<html lang="zh-CN">-->
+<!--<head>-->
+<!--<meta charset="UTF-8">-->
+<!--<meta name="viewport" content="width=device-width,initial-scale=1">-->
+<!--<title>WKF · 酷炫多主题自由作品集</title>-->
+<!--<style>-->
+<!--/* ══════════════ 基础与 5 套酷炫主题 ══════════════ */-->
+<!--:root, body[data-theme="noir"] {-->
+<!--  &#45;&#45;desk: #060709;-->
+<!--  &#45;&#45;bg: #0a0c10; &#45;&#45;bg2: #10141c; &#45;&#45;panel: #131821;-->
+<!--  &#45;&#45;ink: #eef1f5; &#45;&#45;body: #aeb6c2; &#45;&#45;muted: #6f7784;-->
+<!--  &#45;&#45;acc: #ff5a36; &#45;&#45;acc2: #3ad0c0;-->
+<!--  &#45;&#45;line: rgba(255,255,255,.14);-->
+<!--  &#45;&#45;tick: rgba(255,255,255,.32);-->
+<!--  &#45;&#45;ghost-stroke: rgba(255,255,255,.14);-->
+<!--  &#45;&#45;tape: rgba(255,90,54,.62);-->
+<!--  &#45;&#45;frame-bg: linear-gradient(155deg, rgba(255,255,255,.13), rgba(255,255,255,.02));-->
+<!--  &#45;&#45;frame-border: rgba(255,255,255,.16);-->
+<!--  &#45;&#45;frame-shadow: 0 34px 72px -30px rgba(0,0,0,.95), 0 8px 24px -14px rgba(0,0,0,.85);-->
+<!--  &#45;&#45;grid-img: linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),-->
+<!--              linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);-->
+<!--  &#45;&#45;grid-size: 64px 64px;-->
+<!--  &#45;&#45;glow-img: radial-gradient(110% 85% at 84% 10%, rgba(255,90,54,.18), transparent 56%),-->
+<!--              radial-gradient(90% 70% at 8% 95%, rgba(58,208,192,.13), transparent 58%);-->
+<!--  &#45;&#45;veil-bg: linear-gradient(180deg, rgba(8,10,14,.55) 0%, rgba(8,10,14,.08) 40%, rgba(8,10,14,.88) 100%);-->
+<!--  &#45;&#45;card-chip: rgba(255,255,255,.04);-->
+<!--  &#45;&#45;cover-bg: radial-gradient(90% 80% at 78% 28%, #1d222e 0%, #0a0c10 64%);-->
+<!--  &#45;&#45;end-bg: radial-gradient(85% 75% at 20% 28%, #1c222e 0%, #0a0c10 62%);-->
+<!--  &#45;&#45;accent-glow: 0 0 28px rgba(255,90,54,.35);-->
+<!--  &#45;&#45;fit: 1;-->
+<!--}-->
+
+<!--body[data-theme="cyber"] {-->
+<!--  &#45;&#45;desk: #030208;-->
+<!--  &#45;&#45;bg: #070514; &#45;&#45;bg2: #0f0a26; &#45;&#45;panel: #140f2e;-->
+<!--  &#45;&#45;ink: #f4f7ff; &#45;&#45;body: #b8c2e0; &#45;&#45;muted: #7680a6;-->
+<!--  &#45;&#45;acc: #00f0ff; &#45;&#45;acc2: #ff2a85;-->
+<!--  &#45;&#45;line: rgba(0,240,255,.22);-->
+<!--  &#45;&#45;tick: rgba(0,240,255,.65);-->
+<!--  &#45;&#45;ghost-stroke: rgba(255,42,133,.28);-->
+<!--  &#45;&#45;tape: rgba(0,240,255,.55);-->
+<!--  &#45;&#45;frame-bg: linear-gradient(145deg, rgba(0,240,255,.16), rgba(255,42,133,.06));-->
+<!--  &#45;&#45;frame-border: rgba(0,240,255,.34);-->
+<!--  &#45;&#45;frame-shadow: 0 0 36px -10px rgba(0,240,255,.28), 0 34px 70px -28px rgba(0,0,0,.98);-->
+<!--  &#45;&#45;grid-img: linear-gradient(rgba(0,240,255,.045) 1px, transparent 1px),-->
+<!--              linear-gradient(90deg, rgba(255,42,133,.04) 1px, transparent 1px),-->
+<!--              repeating-linear-gradient(0deg, rgba(255,255,255,.012) 0 1px, transparent 1px 4px);-->
+<!--  &#45;&#45;grid-size: 48px 48px, 48px 48px, 100% 4px;-->
+<!--  &#45;&#45;glow-img: radial-gradient(90% 75% at 86% 12%, rgba(255,42,133,.26), transparent 55%),-->
+<!--              radial-gradient(85% 75% at 10% 92%, rgba(0,240,255,.22), transparent 55%);-->
+<!--  &#45;&#45;veil-bg: linear-gradient(180deg, rgba(7,5,20,.58) 0%, rgba(7,5,20,.1) 42%, rgba(7,5,20,.9) 100%);-->
+<!--  &#45;&#45;card-chip: rgba(0,240,255,.06);-->
+<!--  &#45;&#45;cover-bg: radial-gradient(95% 85% at 80% 25%, #1f1147 0%, #070514 66%);-->
+<!--  &#45;&#45;end-bg: radial-gradient(90% 80% at 18% 30%, #240f3b 0%, #070514 64%);-->
+<!--  &#45;&#45;accent-glow: 0 0 32px rgba(0,240,255,.45);-->
+<!--}-->
+
+<!--body[data-theme="gold"] {-->
+<!--  &#45;&#45;desk: #070605;-->
+<!--  &#45;&#45;bg: #0c0b09; &#45;&#45;bg2: #15130f; &#45;&#45;panel: #191611;-->
+<!--  &#45;&#45;ink: #f7f2e7; &#45;&#45;body: #c9bfa9; &#45;&#45;muted: #8a7f68;-->
+<!--  &#45;&#45;acc: #e8be6a; &#45;&#45;acc2: #fff1cf;-->
+<!--  &#45;&#45;line: rgba(232,190,106,.24);-->
+<!--  &#45;&#45;tick: rgba(232,190,106,.55);-->
+<!--  &#45;&#45;ghost-stroke: rgba(232,190,106,.18);-->
+<!--  &#45;&#45;tape: rgba(232,190,106,.68);-->
+<!--  &#45;&#45;frame-bg: linear-gradient(155deg, rgba(232,190,106,.2), rgba(232,190,106,.03));-->
+<!--  &#45;&#45;frame-border: rgba(232,190,106,.34);-->
+<!--  &#45;&#45;frame-shadow: 0 36px 80px -28px rgba(0,0,0,.95), 0 0 40px -18px rgba(232,190,106,.22);-->
+<!--  &#45;&#45;grid-img: linear-gradient(rgba(232,190,106,.028) 1px, transparent 1px),-->
+<!--              linear-gradient(90deg, rgba(232,190,106,.028) 1px, transparent 1px);-->
+<!--  &#45;&#45;grid-size: 80px 80px;-->
+<!--  &#45;&#45;glow-img: radial-gradient(100% 80% at 80% 10%, rgba(232,190,106,.19), transparent 58%),-->
+<!--              radial-gradient(80% 65% at 10% 95%, rgba(168,118,46,.14), transparent 58%);-->
+<!--  &#45;&#45;veil-bg: linear-gradient(180deg, rgba(12,11,9,.52) 0%, rgba(12,11,9,.08) 40%, rgba(12,11,9,.88) 100%);-->
+<!--  &#45;&#45;card-chip: rgba(232,190,106,.06);-->
+<!--  &#45;&#45;cover-bg: radial-gradient(90% 80% at 78% 24%, #262015 0%, #0c0b09 64%);-->
+<!--  &#45;&#45;end-bg: radial-gradient(85% 75% at 22% 28%, #241e14 0%, #0c0b09 64%);-->
+<!--  &#45;&#45;accent-glow: 0 0 28px rgba(232,190,106,.35);-->
+<!--}-->
+
+<!--body[data-theme="aurora"] {-->
+<!--  &#45;&#45;desk: #040712;-->
+<!--  &#45;&#45;bg: #070d1f; &#45;&#45;bg2: #0d1633; &#45;&#45;panel: #111d3f;-->
+<!--  &#45;&#45;ink: #f1f7ff; &#45;&#45;body: #b5c6e0; &#45;&#45;muted: #6f84a6;-->
+<!--  &#45;&#45;acc: #34f5c5; &#45;&#45;acc2: #9b6dff;-->
+<!--  &#45;&#45;line: rgba(125,211,252,.18);-->
+<!--  &#45;&#45;tick: rgba(52,245,197,.48);-->
+<!--  &#45;&#45;ghost-stroke: rgba(155,109,255,.22);-->
+<!--  &#45;&#45;tape: rgba(52,245,197,.55);-->
+<!--  &#45;&#45;frame-bg: linear-gradient(150deg, rgba(52,245,197,.15), rgba(155,109,255,.07));-->
+<!--  &#45;&#45;frame-border: rgba(125,211,252,.26);-->
+<!--  &#45;&#45;frame-shadow: 0 36px 76px -28px rgba(0,0,0,.9), 0 0 42px -18px rgba(52,245,197,.26);-->
+<!--  &#45;&#45;grid-img: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px);-->
+<!--  &#45;&#45;grid-size: 36px 36px;-->
+<!--  &#45;&#45;glow-img: radial-gradient(65% 65% at 15% 15%, rgba(52,245,197,.22), transparent 60%),-->
+<!--              radial-gradient(65% 65% at 88% 22%, rgba(155,109,255,.26), transparent 60%),-->
+<!--              radial-gradient(60% 60% at 62% 96%, rgba(56,189,248,.18), transparent 62%);-->
+<!--  &#45;&#45;veil-bg: linear-gradient(180deg, rgba(7,13,31,.52) 0%, rgba(7,13,31,.08) 40%, rgba(7,13,31,.88) 100%);-->
+<!--  &#45;&#45;card-chip: rgba(52,245,197,.07);-->
+<!--  &#45;&#45;cover-bg: radial-gradient(95% 85% at 82% 20%, #162652 0%, #070d1f 66%);-->
+<!--  &#45;&#45;end-bg: radial-gradient(90% 80% at 18% 28%, #1d1c4d 0%, #070d1f 64%);-->
+<!--  &#45;&#45;accent-glow: 0 0 32px rgba(52,245,197,.36);-->
+<!--}-->
+
+<!--body[data-theme="editorial"] {-->
+<!--  &#45;&#45;desk: #d8d3c8;-->
+<!--  &#45;&#45;bg: #f4f1ea; &#45;&#45;bg2: #eae5da; &#45;&#45;panel: #e3ddd0;-->
+<!--  &#45;&#45;ink: #111214; &#45;&#45;body: #3e434a; &#45;&#45;muted: #7b7f86;-->
+<!--  &#45;&#45;acc: #ff4422; &#45;&#45;acc2: #1d4ed8;-->
+<!--  &#45;&#45;line: rgba(17,18,20,.14);-->
+<!--  &#45;&#45;tick: rgba(17,18,20,.38);-->
+<!--  &#45;&#45;ghost-stroke: rgba(17,18,20,.11);-->
+<!--  &#45;&#45;tape: rgba(255,68,34,.75);-->
+<!--  &#45;&#45;frame-bg: #ffffff;-->
+<!--  &#45;&#45;frame-border: rgba(17,18,20,.16);-->
+<!--  &#45;&#45;frame-shadow: 0 28px 54px -26px rgba(17,18,20,.36), 0 6px 16px -10px rgba(17,18,20,.18);-->
+<!--  &#45;&#45;grid-img: radial-gradient(rgba(17,18,20,.1) 1px, transparent 1px);-->
+<!--  &#45;&#45;grid-size: 32px 32px;-->
+<!--  &#45;&#45;glow-img: radial-gradient(85% 75% at 88% 8%, rgba(255,68,34,.09), transparent 55%),-->
+<!--              radial-gradient(80% 70% at 6% 94%, rgba(29,78,216,.08), transparent 58%);-->
+<!--  &#45;&#45;veil-bg: linear-gradient(180deg, rgba(17,18,20,.38) 0%, rgba(17,18,20,.06) 40%, rgba(17,18,20,.82) 100%);-->
+<!--  &#45;&#45;card-chip: rgba(17,18,20,.04);-->
+<!--  &#45;&#45;cover-bg: radial-gradient(90% 80% at 78% 28%, #ffffff 0%, #efebe1 70%);-->
+<!--  &#45;&#45;end-bg: radial-gradient(85% 75% at 20% 28%, #ffffff 0%, #ece7dc 68%);-->
+<!--  &#45;&#45;accent-glow: 0 0 24px rgba(255,68,34,.25);-->
+<!--}-->
+
+<!--/* ══════════════ 全局排版 ══════════════ */-->
+<!--*{margin:0;padding:0;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}-->
+<!--html,body{background:var(&#45;&#45;desk);transition:background .3s ease}-->
+<!--body{-->
+<!--  font-family:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','SF Pro Display','Inter',system-ui,sans-serif;-->
+<!--  color:var(&#45;&#45;ink);-->
+<!--  -webkit-font-smoothing:antialiased;-->
+<!--  text-rendering:geometricPrecision;-->
+<!--  overflow-x:hidden;-->
+<!--}-->
+
+<!--#doc{padding:24px 0 110px;display:flex;flex-direction:column;gap:22px;align-items:center}-->
+
+<!--.page{-->
+<!--  position:relative;-->
+<!--  width:calc(1280px * var(&#45;&#45;fit));-->
+<!--  height:calc(720px * var(&#45;&#45;fit));-->
+<!--  overflow:hidden;-->
+<!--  background:var(&#45;&#45;bg);-->
+<!--  page-break-after:always;-->
+<!--  break-after:page;-->
+<!--  box-shadow:0 36px 90px -36px rgba(0,0,0,.72);-->
+<!--  border:1px solid var(&#45;&#45;line);-->
+<!--  transition:background .3s ease, border-color .3s ease;-->
+<!--}-->
+<!--.page:last-child{page-break-after:auto}-->
+<!--.page > .scaler{-->
+<!--  position:relative;-->
+<!--  width:1280px;height:720px;-->
+<!--  transform:scale(var(&#45;&#45;fit));-->
+<!--  transform-origin:0 0;-->
+<!--  overflow:hidden;-->
+<!--}-->
+
+<!--/* 纹理与动态氛围光 */-->
+<!--.page::before{-->
+<!--  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;-->
+<!--  background-image:var(&#45;&#45;grid-img);background-size:var(&#45;&#45;grid-size);opacity:.92;-->
+<!--}-->
+<!--.page::after{-->
+<!--  content:"";position:absolute;inset:-6%;pointer-events:none;z-index:0;-->
+<!--  background:var(&#45;&#45;glow-img);-->
+<!--}-->
+<!--body.fx-on .page::after{-->
+<!--  animation:ambientDrift 14s ease-in-out infinite alternate;-->
+<!--}-->
+<!--@keyframes ambientDrift{-->
+<!--  0%{transform:translate3d(0,0,0) scale(1)}-->
+<!--  100%{transform:translate3d(-2.5%,2%,0) scale(1.06)}-->
+<!--}-->
+
+<!--.tick{position:absolute;width:18px;height:18px;border:1.5px solid var(&#45;&#45;tick);z-index:3;pointer-events:none}-->
+<!--.tick.tl{left:32px;top:32px;border-right:0;border-bottom:0}-->
+<!--.tick.tr{right:32px;top:32px;border-left:0;border-bottom:0}-->
+<!--.tick.bl{left:32px;bottom:32px;border-right:0;border-top:0}-->
+<!--.tick.br{right:32px;bottom:32px;border-left:0;border-top:0}-->
+
+<!--.ghost{-->
+<!--  position:absolute;font-size:320px;font-weight:800;line-height:.8;letter-spacing:-.06em;-->
+<!--  color:transparent;-webkit-text-stroke:1.5px var(&#45;&#45;ghost-stroke);-->
+<!--  z-index:1;user-select:none;pointer-events:none;-->
+<!--}-->
+<!--.foot{-->
+<!--  position:absolute;left:56px;right:56px;bottom:26px;z-index:8;-->
+<!--  display:flex;justify-content:space-between;align-items:baseline;-->
+<!--  border-top:1px solid var(&#45;&#45;line);padding-top:10px;-->
+<!--  font-size:10px;letter-spacing:.2em;color:var(&#45;&#45;muted);-->
+<!--}-->
+
+<!--.kick{font-size:11px;letter-spacing:.26em;color:var(&#45;&#45;acc);font-weight:700;margin-bottom:14px;text-transform:uppercase}-->
+<!--.kick i{font-style:normal;color:var(&#45;&#45;muted);font-weight:500}-->
+<!--h1{font-size:84px;line-height:1.05;font-weight:800;letter-spacing:-.04em}-->
+<!--h2{font-size:50px;line-height:1.12;font-weight:800;letter-spacing:-.03em}-->
+<!--h3{font-size:26px;line-height:1.25;font-weight:800;letter-spacing:-.015em}-->
+<!--p.desc{font-size:14.5px;line-height:1.78;color:var(&#45;&#45;body);letter-spacing:.01em}-->
+<!--em.hl{font-style:normal;color:var(&#45;&#45;acc);text-shadow:var(&#45;&#45;accent-glow)}-->
+<!--body[data-theme="editorial"] em.hl{text-shadow:none}-->
+<!--body[data-theme="cyber"] h1 em.hl, body[data-theme="aurora"] h1 em.hl{-->
+<!--  background:linear-gradient(120deg, var(&#45;&#45;acc), var(&#45;&#45;acc2));-->
+<!--  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none;-->
+<!--}-->
+
+<!--.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}-->
+<!--.tags span{-->
+<!--  font-size:10.5px;letter-spacing:.12em;color:var(&#45;&#45;ink);-->
+<!--  border:1px solid var(&#45;&#45;line);padding:5px 12px;border-radius:2px;background:var(&#45;&#45;card-chip);-->
+<!--}-->
+
+<!--/* ══════════════ 图片槽与 3D 画框 ══════════════ */-->
+<!--.frame{-->
+<!--  padding:7px;-->
+<!--  background:var(&#45;&#45;frame-bg);-->
+<!--  border:1px solid var(&#45;&#45;frame-border);-->
+<!--  box-shadow:var(&#45;&#45;frame-shadow);-->
+<!--  transition:transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s, border-color .22s;-->
+<!--  will-change:transform;-->
+<!--}-->
+<!--body[data-theme="gold"] .frame{padding:8px;outline:1px solid rgba(232,190,106,.18);outline-offset:-12px}-->
+<!--.slot{-->
+<!--  position:relative;overflow:hidden;width:100%;height:100%;-->
+<!--  background:repeating-linear-gradient(135deg,rgba(128,128,128,.08) 0 12px,transparent 12px 24px), var(&#45;&#45;panel);-->
+<!--  cursor:pointer;-->
+<!--}-->
+<!--.slot img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none;user-select:none}-->
+<!--.slot.fit-contain img{object-fit:contain;background:var(&#45;&#45;panel)}-->
+<!--.slot::after{-->
+<!--  content:"＋ 点击 / 拖入 / Ctrl+V";-->
+<!--  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;-->
+<!--  font-size:11.5px;letter-spacing:.14em;color:var(&#45;&#45;muted);-->
+<!--  background:rgba(8,10,14,.38);opacity:1;transition:.2s;pointer-events:none;-->
+<!--}-->
+<!--body[data-theme="editorial"] .slot::after{background:rgba(255,255,255,.55);color:#444}-->
+<!--.slot.has::after{opacity:0}-->
+<!--.frame:hover .slot.has::after{opacity:.92;content:"点击换图";color:#fff;background:rgba(8,10,14,.42);font-size:11px}-->
+<!--.slot .idx{-->
+<!--  position:absolute;left:8px;top:8px;z-index:3;font-size:9.5px;letter-spacing:.16em;color:#fff;-->
+<!--  background:rgba(10,12,16,.72);border:1px solid rgba(255,255,255,.22);padding:2px 7px;pointer-events:none;-->
+<!--}-->
+
+<!--/* 图片槽快捷 micro bar */-->
+<!--.slot-tools{-->
+<!--  position:absolute;right:8px;top:8px;z-index:20;-->
+<!--  display:none;gap:4px;-->
+<!--}-->
+<!--.frame:hover .slot-tools{display:flex}-->
+<!--body.present-mode .slot-tools, body.clean-view .slot-tools{display:none !important}-->
+<!--.slot-tools button{-->
+<!--  font-size:10px;padding:3px 7px;border-radius:3px;border:1px solid rgba(255,255,255,.26);-->
+<!--  background:rgba(10,12,16,.84);color:#fff;cursor:pointer;backdrop-filter:blur(4px);-->
+<!--}-->
+<!--.slot-tools button:hover{background:var(&#45;&#45;acc);border-color:var(&#45;&#45;acc);color:#000}-->
+
+<!--/* 自由拖拽 & 缩放手柄 */-->
+<!--.resize-h{-->
+<!--  display:none;position:absolute;right:-6px;bottom:-6px;width:16px;height:16px;z-index:30;-->
+<!--  background:var(&#45;&#45;acc);border:2px solid #fff;border-radius:50%;cursor:nwse-resize;-->
+<!--  box-shadow:0 2px 8px rgba(0,0,0,.5);-->
+<!--}-->
+<!--body.drag-mode .frame .resize-h,-->
+<!--body.drag-mode .float-txt .resize-h{display:block}-->
+<!--body.drag-mode .frame,-->
+<!--body.drag-mode .float-txt{-->
+<!--  outline:1.5px dashed var(&#45;&#45;acc);outline-offset:2px;cursor:grab !important;-->
+<!--}-->
+<!--body.drag-mode .frame .slot{cursor:grab !important}-->
+<!--body.drag-mode .frame:active,-->
+<!--body.drag-mode .float-txt:active{cursor:grabbing !important;z-index:60 !important}-->
+<!--body.drag-mode .frame:hover .slot.has::after{opacity:0}-->
+
+<!--/* 选中时的角度旋转小条 */-->
+<!--#rot-pop{-->
+<!--  position:fixed;right:20px;top:76px;z-index:9990;-->
+<!--  display:none;align-items:center;gap:6px;-->
+<!--  background:rgba(14,17,22,.94);color:#fff;border:1px solid rgba(255,255,255,.2);-->
+<!--  padding:7px 12px;border-radius:999px;font-size:11.5px;backdrop-filter:blur(10px);-->
+<!--  box-shadow:0 12px 32px rgba(0,0,0,.5);-->
+<!--}-->
+<!--#rot-pop.show{display:flex}-->
+<!--#rot-pop button{-->
+<!--  padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.2);-->
+<!--  background:transparent;color:#fff;font-size:11px;cursor:pointer;-->
+<!--}-->
+<!--#rot-pop button:hover{background:var(&#45;&#45;acc);border-color:var(&#45;&#45;acc);color:#000}-->
+
+<!--/* 胶带 */-->
+<!--.tape{-->
+<!--  position:absolute;width:78px;height:20px;background:var(&#45;&#45;tape);z-index:12;-->
+<!--  box-shadow:0 4px 12px -4px rgba(0,0,0,.6);pointer-events:none;-->
+<!--}-->
+
+<!--/* 自由浮空文字块 */-->
+<!--.float-txt{-->
+<!--  position:absolute;z-index:22;min-width:120px;padding:10px 14px;-->
+<!--  background:rgba(12,15,22,.72);color:#fff;border:1px solid var(&#45;&#45;frame-border);-->
+<!--  backdrop-filter:blur(8px);border-radius:4px;font-size:15px;line-height:1.65;-->
+<!--}-->
+<!--body[data-theme="editorial"] .float-txt{background:rgba(255,255,255,.88);color:#111}-->
+<!--.float-txt .ft-del{-->
+<!--  position:absolute;top:-10px;right:-10px;width:20px;height:20px;border-radius:50%;-->
+<!--  background:#e11d48;color:#fff;border:0;font-size:11px;cursor:pointer;display:none;line-height:20px;text-align:center;-->
+<!--}-->
+<!--.float-txt:hover .ft-del{display:block}-->
+
+<!--/* 每页右上角悬浮操作条 */-->
+<!--.page-ctrl{-->
+<!--  position:absolute;right:20px;top:16px;z-index:45;-->
+<!--  display:flex;gap:4px;padding:4px 6px;border-radius:999px;-->
+<!--  background:rgba(12,14,19,.86);border:1px solid rgba(255,255,255,.18);-->
+<!--  opacity:0;transition:opacity .18s;backdrop-filter:blur(8px);-->
+<!--}-->
+<!--.page:hover .page-ctrl{opacity:1}-->
+<!--.page-ctrl button{-->
+<!--  font-size:10.5px;color:#e5e7eb;background:transparent;border:0;-->
+<!--  padding:4px 9px;border-radius:999px;cursor:pointer;white-space:nowrap;-->
+<!--}-->
+<!--.page-ctrl button:hover{background:rgba(255,255,255,.15);color:#fff}-->
+<!--.page-ctrl button.hot{background:var(&#45;&#45;acc);color:#000;font-weight:700}-->
+<!--.page-ctrl button.del:hover{background:#e11d48;color:#fff}-->
+<!--body.present-mode .page-ctrl, body.clean-view .page-ctrl{display:none !important}-->
+
+<!--/* ══════════════ 13 种酷炫版式样式 ══════════════ */-->
+<!--/* 01 封面 */-->
+<!--.p-cover .scaler{background:var(&#45;&#45;cover-bg)}-->
+<!--.p-cover .left{position:absolute;left:72px;top:100px;width:620px;z-index:6}-->
+<!--.p-cover h1{margin-bottom:22px}-->
+<!--.p-cover .sub{font-size:18.5px;color:var(&#45;&#45;body);letter-spacing:.04em;line-height:1.65;margin-bottom:28px;max-width:520px}-->
+<!--.p-cover .meta{font-size:12px;color:var(&#45;&#45;muted);letter-spacing:.12em;line-height:2.05}-->
+<!--.p-cover .meta b{color:var(&#45;&#45;ink);font-weight:700}-->
+<!--.p-cover .c1{position:absolute;right:78px;top:72px;width:486px;height:338px;transform:rotate(-3deg);z-index:3}-->
+<!--.p-cover .c2{position:absolute;right:320px;top:394px;width:258px;height:190px;transform:rotate(4.2deg);z-index:4}-->
+<!--.p-cover .c3{position:absolute;left:628px;top:518px;width:186px;height:126px;transform:rotate(-5.5deg);z-index:5}-->
+<!--.p-cover .stamp{position:absolute;right:56px;bottom:118px;z-index:6;text-align:right;font-size:10px;letter-spacing:.22em;color:var(&#45;&#45;muted);line-height:1.95}-->
+<!--.p-cover .rule{position:absolute;left:72px;bottom:78px;width:180px;height:3px;background:var(&#45;&#45;acc);z-index:6;box-shadow:var(&#45;&#45;accent-glow)}-->
+
+<!--/* 02 HERO */-->
+<!--.p-hero .left{position:absolute;left:76px;top:128px;width:380px;z-index:6}-->
+<!--.p-hero h2{margin-bottom:18px}-->
+<!--.p-hero .big{position:absolute;right:104px;top:114px;width:672px;height:412px;transform:rotate(-1.3deg);z-index:3}-->
+<!--.p-hero .mini{position:absolute;right:68px;bottom:78px;width:210px;height:138px;transform:rotate(3deg);z-index:5}-->
+<!--.p-hero .ghost{right:26px;top:10px;font-size:290px}-->
+
+<!--/* 03 DUO */-->
+<!--.p-duo .head{position:absolute;left:76px;top:86px;z-index:6;display:flex;align-items:baseline;gap:18px}-->
+<!--.p-duo .head h2{font-size:40px}-->
+<!--.p-duo .capL{position:absolute;left:78px;top:156px;z-index:6;font-size:11.5px;color:var(&#45;&#45;muted);letter-spacing:.14em}-->
+<!--.p-duo .capR{position:absolute;left:634px;top:198px;z-index:6;font-size:11.5px;color:var(&#45;&#45;muted);letter-spacing:.14em}-->
+<!--.p-duo .a{position:absolute;left:72px;top:186px;width:536px;height:348px;transform:rotate(-2.4deg);z-index:3}-->
+<!--.p-duo .b{position:absolute;left:628px;top:226px;width:540px;height:348px;transform:rotate(2.2deg);z-index:4}-->
+<!--.p-duo .ghost{left:48px;top:24px}-->
+
+<!--/* 04 MOSAIC */-->
+<!--.p-mosaic .big{position:absolute;left:70px;top:128px;width:560px;height:412px;transform:rotate(-1.2deg);z-index:3}-->
+<!--.p-mosaic .s1{position:absolute;left:664px;top:128px;width:308px;height:194px;transform:rotate(2deg);z-index:4}-->
+<!--.p-mosaic .s2{position:absolute;left:664px;top:344px;width:308px;height:194px;transform:rotate(-2.2deg);z-index:4}-->
+<!--.p-mosaic .bar{-->
+<!--  position:absolute;left:1004px;top:128px;width:206px;height:412px;z-index:5;-->
+<!--  border:1px solid var(&#45;&#45;line);padding:24px 20px;background:var(&#45;&#45;card-chip);-->
+<!--  display:flex;flex-direction:column;justify-content:space-between;backdrop-filter:blur(6px);-->
+<!--}-->
+<!--.p-mosaic .bar .k{font-size:10px;letter-spacing:.24em;color:var(&#45;&#45;acc);font-weight:700}-->
+<!--.p-mosaic .bar .t{font-size:15px;line-height:1.75;color:var(&#45;&#45;ink)}-->
+<!--.p-mosaic .bar .n{font-size:64px;font-weight:800;letter-spacing:-.05em;color:var(&#45;&#45;muted);opacity:.38}-->
+<!--.p-mosaic .ghost{left:36px;top:22px;font-size:260px}-->
+
+<!--/* 05 FULLBLEED */-->
+<!--.p-full .bleed{position:absolute;inset:0;z-index:1;padding:0;border:0;box-shadow:none}-->
+<!--.p-full .veil{position:absolute;inset:0;z-index:2;pointer-events:none;background:var(&#45;&#45;veil-bg)}-->
+<!--.p-full .frameLine{position:absolute;inset:28px;border:1px solid rgba(255,255,255,.26);z-index:3;pointer-events:none}-->
+<!--.p-full .inner{position:absolute;left:64px;right:64px;bottom:86px;z-index:6;color:#fff}-->
+<!--.p-full h2{font-size:60px;max-width:860px;margin-bottom:14px;color:#fff;text-shadow:0 8px 28px rgba(0,0,0,.45)}-->
+<!--.p-full p.desc{max-width:620px;color:#dce2ea}-->
+<!--.p-full .ghost{right:42px;top:52px;z-index:4;-webkit-text-stroke:1.5px rgba(255,255,255,.45)}-->
+<!--.p-full .foot{color:rgba(255,255,255,.65);border-top-color:rgba(255,255,255,.22)}-->
+
+<!--/* 06 GRID4 */-->
+<!--.p-grid .g1{position:absolute;left:70px;top:112px;width:396px;height:242px;transform:rotate(-1.5deg);z-index:3}-->
+<!--.p-grid .g2{position:absolute;left:490px;top:138px;width:396px;height:242px;transform:rotate(1.8deg);z-index:4}-->
+<!--.p-grid .g3{position:absolute;left:70px;top:380px;width:396px;height:242px;transform:rotate(1.3deg);z-index:4}-->
+<!--.p-grid .g4{position:absolute;left:490px;top:404px;width:396px;height:242px;transform:rotate(-1.1deg);z-index:3}-->
+<!--.p-grid .side{position:absolute;right:56px;top:156px;width:310px;z-index:6}-->
+<!--.p-grid .side .v{writing-mode:vertical-rl;font-size:10px;letter-spacing:.32em;color:var(&#45;&#45;muted);position:absolute;right:0;top:0;bottom:0}-->
+<!--.p-grid .side .inner{padding-right:32px}-->
+<!--.p-grid .ghost{left:34px;top:18px;font-size:210px}-->
+
+<!--/* 07 DIAGONAL */-->
+<!--.p-diag .left{position:absolute;left:74px;top:270px;width:410px;z-index:6}-->
+<!--.p-diag .panel{position:absolute;right:0;top:0;width:780px;height:720px;z-index:2;padding:0;border:0;box-shadow:none;clip-path:polygon(21% 0,100% 0,100% 100%,0% 100%)}-->
+<!--.p-diag .edge{-->
+<!--  position:absolute;right:0;top:0;width:780px;height:720px;z-index:4;pointer-events:none;-->
+<!--  clip-path:polygon(20.5% 0,21.5% 0,0.6% 100%,-0.4% 100%);-->
+<!--  background:linear-gradient(180deg, var(&#45;&#45;acc), var(&#45;&#45;acc2));-->
+<!--  box-shadow:var(&#45;&#45;accent-glow);-->
+<!--}-->
+<!--.p-diag .num{-->
+<!--  position:absolute;left:68px;top:106px;z-index:6;font-size:132px;font-weight:800;line-height:.9;-->
+<!--  letter-spacing:-.05em;color:transparent;-webkit-text-stroke:1.5px var(&#45;&#45;tick);-->
+<!--}-->
+
+<!--/* 08 COLLAGE (6图胶带拼贴) */-->
+<!--.p-collage .lab{position:absolute;left:72px;top:46px;z-index:10;display:flex;gap:16px;align-items:baseline}-->
+<!--.p-collage .lab h2{font-size:36px}-->
+<!--.p-collage .lab span{font-size:11px;letter-spacing:.22em;color:var(&#45;&#45;muted)}-->
+<!--.p-collage .c1{position:absolute;left:64px;top:104px;width:426px;height:272px;transform:rotate(-3.6deg);z-index:3}-->
+<!--.p-collage .c2{position:absolute;left:470px;top:152px;width:332px;height:212px;transform:rotate(3.2deg);z-index:5}-->
+<!--.p-collage .c3{position:absolute;left:808px;top:86px;width:380px;height:248px;transform:rotate(-2deg);z-index:3}-->
+<!--.p-collage .c4{position:absolute;left:116px;top:398px;width:356px;height:224px;transform:rotate(2.4deg);z-index:5}-->
+<!--.p-collage .c5{position:absolute;left:508px;top:418px;width:394px;height:246px;transform:rotate(-3deg);z-index:4}-->
+<!--.p-collage .c6{position:absolute;left:918px;top:368px;width:288px;height:184px;transform:rotate(4.6deg);z-index:6}-->
+
+<!--/* 09 BENTO 数据便当盒 (新增超酷版式) */-->
+<!--.p-bento .wrap{position:absolute;inset:56px 56px 76px;display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(6,1fr);gap:14px;z-index:4}-->
+<!--.p-bento .b-title{grid-column:1/5;grid-row:1/3;padding:22px;border:1px solid var(&#45;&#45;line);background:var(&#45;&#45;card-chip);display:flex;flex-direction:column;justify-content:center;backdrop-filter:blur(6px)}-->
+<!--.p-bento .b-title h2{font-size:38px;margin-bottom:8px}-->
+<!--.p-bento .b-kpi1{grid-column:1/3;grid-row:3/5;padding:18px;border:1px solid var(&#45;&#45;line);background:var(&#45;&#45;card-chip);display:flex;flex-direction:column;justify-content:space-between}-->
+<!--.p-bento .b-kpi2{grid-column:3/5;grid-row:3/5;padding:18px;border:1px solid var(&#45;&#45;acc);background:linear-gradient(135deg, rgba(255,90,54,.12), transparent);display:flex;flex-direction:column;justify-content:space-between}-->
+<!--body[data-theme="cyber"] .p-bento .b-kpi2{background:linear-gradient(135deg, rgba(0,240,255,.14), transparent)}-->
+<!--body[data-theme="aurora"] .p-bento .b-kpi2{background:linear-gradient(135deg, rgba(52,245,197,.15), transparent)}-->
+<!--body[data-theme="gold"] .p-bento .b-kpi2{background:linear-gradient(135deg, rgba(232,190,106,.16), transparent)}-->
+<!--.p-bento .kv{font-size:44px;font-weight:800;letter-spacing:-.04em;color:var(&#45;&#45;acc);line-height:1}-->
+<!--.p-bento .kl{font-size:11.5px;color:var(&#45;&#45;body)}-->
+<!--.p-bento .b-main{grid-column:5/13;grid-row:1/5}-->
+<!--.p-bento .b-sub1{grid-column:1/5;grid-row:5/7}-->
+<!--.p-bento .b-sub2{grid-column:5/9;grid-row:5/7}-->
+<!--.p-bento .b-sub3{grid-column:9/13;grid-row:5/7}-->
+
+<!--/* 10 TRIPTYCH 三联电影画幅 (新增超酷版式) */-->
+<!--.p-trip .t1{position:absolute;left:72px;top:92px;width:356px;height:492px;transform:rotate(-2deg);z-index:3}-->
+<!--.p-trip .t2{position:absolute;left:462px;top:116px;width:356px;height:492px;transform:rotate(0deg);z-index:5}-->
+<!--.p-trip .t3{position:absolute;left:852px;top:92px;width:356px;height:492px;transform:rotate(2deg);z-index:3}-->
+<!--.p-trip .banner{-->
+<!--  position:absolute;left:56px;right:56px;top:50%;transform:translateY(-50%);z-index:9;-->
+<!--  text-align:center;pointer-events:none;-->
+<!--}-->
+<!--.p-trip .banner h2{-->
+<!--  display:inline-block;padding:12px 34px;font-size:52px;letter-spacing:.12em;-->
+<!--  background:rgba(10,12,16,.76);color:#fff;border:1px solid var(&#45;&#45;acc);-->
+<!--  backdrop-filter:blur(8px);pointer-events:auto;box-shadow:var(&#45;&#45;accent-glow);-->
+<!--}-->
+<!--body[data-theme="editorial"] .p-trip .banner h2{background:rgba(255,255,255,.92);color:#111}-->
+
+<!--/* 11 STACK 自由大图廊（无限加图自动矩阵排布！） */-->
+<!--.p-stack .head{position:absolute;left:56px;right:56px;top:40px;display:flex;justify-content:space-between;align-items:flex-end;z-index:6}-->
+<!--.p-stack .head h2{font-size:34px}-->
+<!--.p-stack .gallery-grid{-->
+<!--  position:absolute;left:56px;right:56px;top:114px;bottom:76px;z-index:4;-->
+<!--  display:grid;gap:14px;-->
+<!--  grid-template-columns:repeat(3,1fr);-->
+<!--  grid-auto-rows:1fr;-->
+<!--}-->
+<!--.p-stack .gallery-grid.c1{grid-template-columns:1fr}-->
+<!--.p-stack .gallery-grid.c2{grid-template-columns:repeat(2,1fr)}-->
+<!--.p-stack .gallery-grid.c3{grid-template-columns:repeat(3,1fr)}-->
+<!--.p-stack .gallery-grid.c4{grid-template-columns:repeat(4,1fr)}-->
+
+<!--/* 12 CUT 章节过渡分隔页 */-->
+<!--.p-cut .wrap{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 84px;z-index:4}-->
+<!--.p-cut .g{-->
+<!--  font-size:178px;font-weight:800;letter-spacing:-.05em;line-height:.94;-->
+<!--  color:transparent;-webkit-text-stroke:1.8px var(&#45;&#45;tick);-->
+<!--}-->
+<!--.p-cut .g em{font-style:normal;color:var(&#45;&#45;acc);-webkit-text-stroke:0;text-shadow:var(&#45;&#45;accent-glow)}-->
+<!--.p-cut .t{font-size:24px;color:var(&#45;&#45;body);letter-spacing:.02em;margin-top:20px;max-width:690px;line-height:1.6}-->
+<!--.p-cut .strip{position:absolute;right:0;top:0;width:348px;height:720px;z-index:2;padding:0;border:0;box-shadow:none}-->
+<!--.p-cut .line{position:absolute;left:84px;top:172px;width:96px;height:3px;background:var(&#45;&#45;acc);z-index:5}-->
+
+<!--/* 13 END 尾页 */-->
+<!--.p-end .scaler{background:var(&#45;&#45;end-bg)}-->
+<!--.p-end .wrap{position:absolute;inset:0;padding:86px 84px 78px;display:flex;flex-direction:column;z-index:4}-->
+<!--.p-end h2{font-size:64px;max-width:740px}-->
+<!--.p-end .desc{margin-top:18px;max-width:560px}-->
+<!--.p-end .rows{margin-top:auto;display:flex;gap:64px;border-top:1px solid var(&#45;&#45;line);padding-top:26px}-->
+<!--.p-end .rows .k{font-size:10px;letter-spacing:.22em;color:var(&#45;&#45;acc);font-weight:700;margin-bottom:8px}-->
+<!--.p-end .rows .v{font-size:15px;color:var(&#45;&#45;ink);line-height:1.7}-->
+<!--.p-end .qr{position:absolute;right:84px;top:94px;width:200px;height:200px;transform:rotate(3deg);z-index:5}-->
+
+<!--/* 自由追加的图片槽默认样式 */-->
+<!--.extra-slot{-->
+<!--  position:absolute;z-index:15;width:320px;height:210px;left:480px;top:240px;-->
+<!--}-->
+
+<!--/* 编辑态文字高亮 */-->
+<!--body.edit-text [data-edit]{-->
+<!--  outline:1px dashed var(&#45;&#45;acc);outline-offset:3px;border-radius:2px;cursor:text;-->
+<!--}-->
+<!--body.edit-text [data-edit]:focus{-->
+<!--  outline:1.5px solid var(&#45;&#45;acc);background:rgba(255,90,54,.08);-->
+<!--}-->
+
+<!--/* ══════════════ 顶部极简主题切换条 ══════════════ */-->
+<!--#theme-pill{-->
+<!--  position:fixed;top:14px;right:18px;z-index:9990;-->
+<!--  display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;-->
+<!--  background:rgba(12,14,19,.86);border:1px solid rgba(255,255,255,.16);-->
+<!--  backdrop-filter:blur(10px);box-shadow:0 12px 32px rgba(0,0,0,.45);-->
+<!--}-->
+<!--#theme-pill .lbl{font-size:10.5px;letter-spacing:.12em;color:#9ca3af;padding:0 4px}-->
+<!--.sw{-->
+<!--  width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.35);-->
+<!--  cursor:pointer;transition:transform .16s, border-color .16s;-->
+<!--}-->
+<!--.sw:hover{transform:scale(1.14)}-->
+<!--.sw.active{border-color:#fff;transform:scale(1.16);box-shadow:0 0 12px rgba(255,255,255,.5)}-->
+<!--#theme-name{font-size:11px;color:#fff;font-weight:700;padding:0 4px;min-width:54px}-->
+
+<!--/* ══════════════ 底部悬浮主工具条 ══════════════ */-->
+<!--#bar{-->
+<!--  position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:9995;-->
+<!--  display:flex;align-items:center;gap:6px;max-width:96vw;overflow-x:auto;-->
+<!--  background:rgba(12,14,19,.92);border:1px solid rgba(255,255,255,.16);color:#eef1f5;-->
+<!--  padding:8px 12px;border-radius:999px;backdrop-filter:blur(12px);-->
+<!--  box-shadow:0 24px 60px -16px rgba(0,0,0,.9);font-size:12px;-->
+<!--}-->
+<!--#bar button{-->
+<!--  font-family:inherit;font-size:11.5px;color:#dbe1ea;background:transparent;-->
+<!--  border:1px solid rgba(255,255,255,.16);padding:5px 11px;border-radius:999px;-->
+<!--  cursor:pointer;white-space:nowrap;transition:.15s;flex-shrink:0;-->
+<!--}-->
+<!--#bar button:hover{background:rgba(255,255,255,.14);color:#fff}-->
+<!--#bar button.on{background:#eef1f5;border-color:#eef1f5;color:#111;font-weight:700}-->
+<!--#bar button.prim{background:var(&#45;&#45;acc);border-color:var(&#45;&#45;acc);color:#000;font-weight:800}-->
+<!--#bar button.prim:hover{filter:brightness(1.08)}-->
+<!--#bar .sep{width:1px;height:18px;background:rgba(255,255,255,.16);flex-shrink:0}-->
+<!--#bar .st{font-size:10.5px;color:#8b93a0;padding:0 4px;white-space:nowrap}-->
+
+<!--/* ══════════════ 版式画廊弹窗 ══════════════ */-->
+<!--#layout-modal{-->
+<!--  position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;-->
+<!--  background:rgba(4,6,10,.78);backdrop-filter:blur(8px);padding:20px;-->
+<!--}-->
+<!--#layout-modal.open{display:flex}-->
+<!--.lm-card{-->
+<!--  width:100%;max-width:960px;max-height:86vh;overflow-y:auto;-->
+<!--  background:#11141b;color:#f1f5f9;border:1px solid rgba(255,255,255,.16);-->
+<!--  border-radius:14px;padding:22px;box-shadow:0 32px 90px rgba(0,0,0,.85);-->
+<!--}-->
+<!--.lm-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.12)}-->
+<!--.lm-head h3{font-size:18px}-->
+<!--.lm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:12px}-->
+<!--.lm-item{-->
+<!--  background:#171c26;border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:10px;-->
+<!--  cursor:pointer;text-align:left;color:#f1f5f9;transition:.16s;display:flex;flex-direction:column;gap:8px;-->
+<!--}-->
+<!--.lm-item:hover{border-color:var(&#45;&#45;acc);transform:translateY(-2px)}-->
+<!--.lm-wire{-->
+<!--  height:76px;background:#0b0e14;border:1px solid rgba(255,255,255,.08);border-radius:4px;-->
+<!--  position:relative;overflow:hidden;padding:6px;display:flex;gap:4px;align-items:center;justify-content:center;-->
+<!--}-->
+<!--.lm-wire b{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);border-radius:2px;display:block}-->
+<!--.lm-wire b.ac{background:var(&#45;&#45;acc);opacity:.72;border-color:var(&#45;&#45;acc)}-->
+<!--.lm-item span{font-size:12px;font-weight:700}-->
+<!--.lm-item small{font-size:10.5px;color:#8e99ab}-->
+
+<!--/* ══════════════ 全屏放映模式 ══════════════ */-->
+<!--body.present-mode #doc{-->
+<!--  position:fixed;inset:0;padding:0;gap:0;background:#000;overflow:hidden;-->
+<!--  display:flex;align-items:center;justify-content:center;z-index:9900;-->
+<!--}-->
+<!--body.present-mode .page{display:none;margin:0;border:0;box-shadow:none}-->
+<!--body.present-mode .page.active-slide{display:block;animation:slideIn .36s cubic-bezier(.2,.8,.2,1)}-->
+<!--@keyframes slideIn{from{opacity:0;transform:scale(.975)}to{opacity:1;transform:scale(1)}}-->
+<!--body.present-mode #bar, body.present-mode #theme-pill{opacity:.18;transition:opacity .25s}-->
+<!--body.present-mode #bar:hover, body.present-mode #theme-pill:hover{opacity:1}-->
+<!--#pres-hud{-->
+<!--  position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:9998;-->
+<!--  display:none;align-items:center;gap:12px;padding:6px 16px;border-radius:999px;-->
+<!--  background:rgba(0,0,0,.68);color:#fff;font-size:12px;backdrop-filter:blur(6px);-->
+<!--  border:1px solid rgba(255,255,255,.2);-->
+<!--}-->
+<!--body.present-mode #pres-hud{display:flex}-->
+<!--#pres-prog{position:fixed;left:0;bottom:0;height:3px;background:var(&#45;&#45;acc);z-index:9999;display:none;transition:width .25s}-->
+<!--body.present-mode #pres-prog{display:block}-->
+
+<!--/* ══════════════ 灯箱与 Toast ══════════════ */-->
+<!--#lightbox{-->
+<!--  position:fixed;inset:0;z-index:10080;display:none;align-items:center;justify-content:center;-->
+<!--  background:rgba(0,0,0,.94);padding:24px;-->
+<!--}-->
+<!--#lightbox.open{display:flex}-->
+<!--#lightbox img{max-width:94vw;max-height:90vh;object-fit:contain;border:1px solid rgba(255,255,255,.2)}-->
+<!--#lightbox .lb-close{position:fixed;top:18px;right:22px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:24px;cursor:pointer}-->
+
+<!--#toast{-->
+<!--  position:fixed;left:50%;bottom:74px;transform:translateX(-50%) translateY(8px);-->
+<!--  background:#f1f5f9;color:#111;font-size:12px;font-weight:700;padding:7px 16px;border-radius:999px;-->
+<!--  opacity:0;pointer-events:none;transition:.22s;z-index:10100;box-shadow:0 8px 24px rgba(0,0,0,.45);-->
+<!--}-->
+<!--#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}-->
+
+<!--/* 干净展示模式（导出纯享版） */-->
+<!--body.clean-view .slot:not(.has)::after{display:none}-->
+<!--body.clean-view .slot .idx{opacity:.5}-->
+<!--body.clean-view .frame:hover .slot.has::after{display:none}-->
+
+<!--@media print{-->
+<!--  @page{size:1280px 720px;margin:0}-->
+<!--  html,body{background:#fff !important}-->
+<!--  #doc{padding:0 !important;gap:0 !important;display:block !important}-->
+<!--  .page{width:1280px !important;height:720px !important;margin:0 !important;border:0 !important;box-shadow:none !important;display:block !important}-->
+<!--  .page > .scaler{transform:none !important}-->
+<!--  .page::after{animation:none !important}-->
+<!--  #bar,#theme-pill,#rot-pop,#layout-modal,#lightbox,#toast,#pres-hud,#pres-prog,-->
+<!--  .page-ctrl,.slot-tools,.resize-h,.ft-del{display:none !important}-->
+<!--  .slot:not(.has)::after{display:none !important}-->
+<!--  .frame{outline:none !important}-->
+<!--}-->
+<!--</style>-->
+<!--</head>-->
+<!--<body class="fx-on" data-theme="noir">-->
+
+<!--&lt;!&ndash; 右上角 5 套酷炫主题一键切换 &ndash;&gt;-->
+<!--<div id="theme-pill">-->
+<!--  <span class="lbl">主题</span>-->
+<!--  <button class="sw active" data-t="noir" title="暗夜胶片（参考升级）" style="background:linear-gradient(135deg,#0a0c10 48%,#ff5a36 52%)"></button>-->
+<!--  <button class="sw" data-t="cyber" title="赛博霓虹 Cyber" style="background:linear-gradient(135deg,#070514 42%,#00f0ff 50%,#ff2a85 100%)"></button>-->
+<!--  <button class="sw" data-t="gold" title="赤焰鎏金 Gold" style="background:linear-gradient(135deg,#0c0b09 48%,#e8be6a 52%)"></button>-->
+<!--  <button class="sw" data-t="aurora" title="冰川极光 Aurora" style="background:linear-gradient(135deg,#070d1f 35%,#34f5c5 65%,#9b6dff 100%)"></button>-->
+<!--  <button class="sw" data-t="editorial" title="先锋画报（亮色高对比）" style="background:linear-gradient(135deg,#f4f1ea 46%,#ff4422 50%,#1d4ed8 100%)"></button>-->
+<!--  <span id="theme-name">暗夜胶片</span>-->
+<!--</div>-->
+
+<!--<div id="pres-hud">-->
+<!--  <span id="pres-idx">01 / 10</span>-->
+<!--  <span>← → 翻页 · Esc 退出放映</span>-->
+<!--</div>-->
+<!--<div id="pres-prog" style="width:10%"></div>-->
+
+<!--<div id="rot-pop">-->
+<!--  <span>角度</span>-->
+<!--  <button data-rot="-5">-5°</button>-->
+<!--  <button data-rot="0">摆正</button>-->
+<!--  <button data-rot="5">+5°</button>-->
+<!--  <button data-z="up">置顶</button>-->
+<!--  <button data-z="dn">下沉</button>-->
+<!--  <button data-rot-close="1">&times;</button>-->
+<!--</div>-->
+
+<!--<div id="doc"></div>-->
+
+<!--&lt;!&ndash; 底部悬浮工具条 &ndash;&gt;-->
+<!--<div id="bar">-->
+<!--  <button class="prim" data-a="add-page">＋ 加页面 / 换版式</button>-->
+<!--  <button data-a="add-img">＋ 当前页加图</button>-->
+<!--  <button data-a="edit">✎ 改文字</button>-->
+<!--  <button data-a="drag">⊹ 自由拖拽</button>-->
+<!--  <span class="sep"></span>-->
+<!--  <button data-a="fx" class="on">✦ 动效</button>-->
+<!--  <button data-a="present">▶ 放映</button>-->
+<!--  <span class="sep"></span>-->
+<!--  <button data-a="save">保存</button>-->
+<!--  <button data-a="demo">随机重填5图</button>-->
+<!--  <button data-a="reset">重置</button>-->
+<!--  <span class="sep"></span>-->
+<!--  <button data-a="clean">导出纯享HTML</button>-->
+<!--  <button data-a="keep">导出备份HTML</button>-->
+<!--  <button data-a="pdf">⎙ PDF</button>-->
+<!--  <span class="st">就绪</span>-->
+<!--</div>-->
+
+<!--&lt;!&ndash; 版式选择弹窗 &ndash;&gt;-->
+<!--<div id="layout-modal">-->
+<!--  <div class="lm-card">-->
+<!--    <div class="lm-head">-->
+<!--      <h3 id="lm-title">＋ 添加一页酷炫版式</h3>-->
+<!--      <button onclick="closeLayoutModal()" style="background:rgba(255,255,255,.12);color:#fff;border:0;width:32px;height:32px;border-radius:50%;font-size:18px;cursor:pointer">&times;</button>-->
+<!--    </div>-->
+<!--    <div id="lm-grid" class="lm-grid"></div>-->
+<!--  </div>-->
+<!--</div>-->
+
+<!--&lt;!&ndash; 高清大图灯箱 &ndash;&gt;-->
+<!--<div id="lightbox" onclick="if(event.target===this||event.target.classList.contains('lb-close')) this.classList.remove('open')">-->
+<!--  <button class="lb-close">&times;</button>-->
+<!--  <img id="lb-img" alt="" />-->
+<!--</div>-->
+
+<!--<div id="toast"></div>-->
+<!--<input type="file" id="fileInput" accept="image/*" style="display:none">-->
+
+<!--<script id="appScript">-->
+<!--/* ══════════════ 5 张高质感酷炫内置示例图（SVG 矢量艺术，秒开不挂） ══════════════ */-->
+<!--function svgUri(svg){ return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }-->
+<!--const DEMO_IMAGES = [-->
+<!--  // 1. 暗黑赛博数据大屏 UI-->
+<!--  svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780">-->
+<!--    <defs>-->
+<!--      <linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0d111a"/><stop offset="100%" stop-color="#171226"/></linearGradient>-->
+<!--      <linearGradient id="area1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff5a36" stop-opacity=".55"/><stop offset="100%" stop-color="#ff5a36" stop-opacity="0"/></linearGradient>-->
+<!--      <linearGradient id="area2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3ad0c0" stop-opacity=".45"/><stop offset="100%" stop-color="#3ad0c0" stop-opacity="0"/></linearGradient>-->
+<!--      <radialGradient id="gl1" cx="80%" cy="20%" r="55%"><stop offset="0%" stop-color="#ff5a36" stop-opacity=".28"/><stop offset="100%" stop-color="#000" stop-opacity="0"/></radialGradient>-->
+<!--    </defs>-->
+<!--    <rect width="1200" height="780" fill="url(#bg1)"/>-->
+<!--    <rect width="1200" height="780" fill="url(#gl1)"/>-->
+<!--    <g opacity=".08" stroke="#fff"><path d="M0 130h1200M0 260h1200M0 390h1200M0 520h1200M0 650h1200M200 0v780M400 0v780M600 0v780M800 0v780M1000 0v780"/></g>-->
+<!--    <rect x="44" y="42" width="1112" height="696" rx="18" fill="#0b0e16" stroke="rgba(255,255,255,.16)" stroke-width="2"/>-->
+<!--    <rect x="44" y="42" width="1112" height="58" rx="18" fill="rgba(255,255,255,.04)"/>-->
+<!--    <circle cx="80" cy="71" r="7" fill="#ff5f57"/><circle cx="104" cy="71" r="7" fill="#febc2e"/><circle cx="128" cy="71" r="7" fill="#28c840"/>-->
+<!--    <text x="164" y="77" fill="#9ca3af" font-size="16" font-family="sans-serif" letter-spacing="2">ANALYTICS OS · LIVE MONITOR</text>-->
+<!--    <rect x="960" y="56" width="168" height="30" rx="15" fill="#ff5a36" fill-opacity=".2" stroke="#ff5a36"/>-->
+<!--    <text x="1044" y="76" text-anchor="middle" fill="#ff8469" font-size="13" font-family="sans-serif" font-weight="700">● 61,417 SYNCED</text>-->
+<!--    <g transform="translate(80,132)">-->
+<!--      <rect width="242" height="132" rx="12" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.1)"/>-->
+<!--      <text x="24" y="42" fill="#8b95a5" font-size="14" font-family="sans-serif" letter-spacing="2">TOTAL SKUS</text>-->
+<!--      <text x="24" y="96" fill="#fff" font-size="46" font-family="sans-serif" font-weight="800">61,417</text>-->
+<!--      <text x="190" y="42" fill="#3ad0c0" font-size="13" font-weight="700">+18.4%</text>-->
+<!--    </g>-->
+<!--    <g transform="translate(344,132)">-->
+<!--      <rect width="242" height="132" rx="12" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.1)"/>-->
+<!--      <text x="24" y="42" fill="#8b95a5" font-size="14" font-family="sans-serif" letter-spacing="2">ABA HISTORY</text>-->
+<!--      <text x="24" y="96" fill="#ff5a36" font-size="46" font-family="sans-serif" font-weight="800">35 MO</text>-->
+<!--      <text x="192" y="42" fill="#ffb199" font-size="13" font-weight="700">LIVE</text>-->
+<!--    </g>-->
+<!--    <g transform="translate(608,132)">-->
+<!--      <rect width="242" height="132" rx="12" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.1)"/>-->
+<!--      <text x="24" y="42" fill="#8b95a5" font-size="14" font-family="sans-serif" letter-spacing="2">TIME SAVED</text>-->
+<!--      <text x="24" y="96" fill="#3ad0c0" font-size="46" font-family="sans-serif" font-weight="800">92%</text>-->
+<!--      <text x="176" y="42" fill="#3ad0c0" font-size="13" font-weight="700">1H→5M</text>-->
+<!--    </g>-->
+<!--    <g transform="translate(872,132)">-->
+<!--      <rect width="242" height="132" rx="12" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.1)"/>-->
+<!--      <text x="24" y="42" fill="#8b95a5" font-size="14" font-family="sans-serif" letter-spacing="2">MODULES</text>-->
+<!--      <text x="24" y="96" fill="#fff" font-size="46" font-family="sans-serif" font-weight="800">08 / 22</text>-->
+<!--      <text x="180" y="42" fill="#9ca3af" font-size="13" font-weight="700">ACTIVE</text>-->
+<!--    </g>-->
+<!--    <g transform="translate(80,292)">-->
+<!--      <rect width="732" height="404" rx="14" fill="rgba(255,255,255,.03)" stroke="rgba(255,255,255,.1)"/>-->
+<!--      <text x="28" y="44" fill="#fff" font-size="19" font-family="sans-serif" font-weight="700">趋势脉冲 · 搜索量与动销双曲线</text>-->
+<!--      <path d="M28 338 L28 240 C120 230 160 150 260 175 C360 200 410 92 520 120 C610 142 650 72 706 86 L706 338 Z" fill="url(#area1)"/>-->
+<!--      <path d="M28 240 C120 230 160 150 260 175 C360 200 410 92 520 120 C610 142 650 72 706 86" fill="none" stroke="#ff5a36" stroke-width="4.5" stroke-linecap="round"/>-->
+<!--      <path d="M28 338 L28 292 C140 278 190 220 300 245 C420 272 480 172 580 198 C650 214 676 155 706 164 L706 338 Z" fill="url(#area2)"/>-->
+<!--      <path d="M28 292 C140 278 190 220 300 245 C420 272 480 172 580 198 C650 214 676 155 706 164" fill="none" stroke="#3ad0c0" stroke-width="3.5" stroke-linecap="round"/>-->
+<!--      <circle cx="520" cy="120" r="8" fill="#ff5a36" stroke="#fff" stroke-width="3"/>-->
+<!--      <circle cx="580" cy="198" r="7" fill="#3ad0c0" stroke="#fff" stroke-width="2.5"/>-->
+<!--    </g>-->
+<!--    <g transform="translate(836,292)">-->
+<!--      <rect width="278" height="404" rx="14" fill="rgba(255,255,255,.03)" stroke="rgba(255,255,255,.1)"/>-->
+<!--      <text x="24" y="44" fill="#fff" font-size="18" font-family="sans-serif" font-weight="700">TOP 品类权重</text>-->
+<!--      <g transform="translate(24,88)" fill="#fff" font-family="sans-serif" font-size="14">-->
+<!--        <text y="0" fill="#cbd5e1">Dress · 连衣裙</text><rect y="14" width="230" height="12" rx="6" fill="rgba(255,255,255,.08)"/><rect y="14" width="192" height="12" rx="6" fill="#ff5a36"/>-->
+<!--        <text y="74" fill="#cbd5e1">Blouse · 衬衫</text><rect y="88" width="230" height="12" rx="6" fill="rgba(255,255,255,.08)"/><rect y="88" width="154" height="12" rx="6" fill="#3ad0c0"/>-->
+<!--        <text y="148" fill="#cbd5e1">Sets · 套装</text><rect y="162" width="230" height="12" rx="6" fill="rgba(255,255,255,.08)"/><rect y="162" width="128" height="12" rx="6" fill="#a78bfa"/>-->
+<!--        <text y="218" fill="#cbd5e1">Outer · 外套</text><rect y="232" width="230" height="12" rx="6" fill="rgba(255,255,255,.08)"/><rect y="232" width="96" height="12" rx="6" fill="#f59e0b"/>-->
+<!--      </g>-->
+<!--    </g>-->
+<!--  </svg>`),-->
+
+<!--  // 2. 霓虹光学棱镜艺术-->
+<!--  svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760">-->
+<!--    <defs>-->
+<!--      <radialGradient id="p2a" cx="28%" cy="30%" r="65%"><stop offset="0%" stop-color="#ff2a85" stop-opacity=".65"/><stop offset="55%" stop-color="#4c1d95" stop-opacity=".28"/><stop offset="100%" stop-color="#050712" stop-opacity="0"/></radialGradient>-->
+<!--      <radialGradient id="p2b" cx="76%" cy="68%" r="60%"><stop offset="0%" stop-color="#00f0ff" stop-opacity=".6"/><stop offset="100%" stop-color="#050712" stop-opacity="0"/></radialGradient>-->
+<!--      <linearGradient id="sph" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="30%" stop-color="#00f0ff"/><stop offset="72%" stop-color="#6d28d9"/><stop offset="100%" stop-color="#0f0720"/></linearGradient>-->
+<!--      <linearGradient id="ring" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#ff2a85"/><stop offset="50%" stop-color="#fff"/><stop offset="100%" stop-color="#00f0ff"/></linearGradient>-->
+<!--    </defs>-->
+<!--    <rect width="1200" height="760" fill="#060814"/>-->
+<!--    <rect width="1200" height="760" fill="url(#p2a)"/>-->
+<!--    <rect width="1200" height="760" fill="url(#p2b)"/>-->
+<!--    <g opacity=".22" stroke="#fff" stroke-width="1"><line x1="0" y1="380" x2="1200" y2="380"/><line x1="600" y1="0" x2="600" y2="760"/><circle cx="600" cy="380" r="290" fill="none"/></g>-->
+<!--    <ellipse cx="600" cy="380" rx="430" ry="126" fill="none" stroke="url(#ring)" stroke-width="3.5" transform="rotate(-18 600 380)" opacity=".88"/>-->
+<!--    <circle cx="600" cy="380" r="196" fill="url(#sph)"/>-->
+<!--    <circle cx="600" cy="380" r="196" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.5"/>-->
+<!--    <ellipse cx="600" cy="380" rx="430" ry="126" fill="none" stroke="url(#ring)" stroke-width="2" transform="rotate(24 600 380)" opacity=".55"/>-->
+<!--    <rect x="70" y="64" width="216" height="44" rx="22" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.26)"/>-->
+<!--    <text x="178" y="92" text-anchor="middle" fill="#fff" font-size="14" font-family="sans-serif" letter-spacing="4" font-weight="700">VISUAL LAB 02</text>-->
+<!--    <text x="68" y="692" fill="rgba(255,255,255,.88)" font-size="48" font-family="sans-serif" font-weight="800" letter-spacing="6">CHROMATIC ORBIT</text>-->
+<!--    <text x="1132" y="692" text-anchor="end" fill="#00f0ff" font-size="18" font-family="sans-serif" letter-spacing="5">2026 / ART</text>-->
+<!--  </svg>`),-->
+
+<!--  // 3. 未来地平线全景巨幕-->
+<!--  svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">-->
+<!--    <defs>-->
+<!--      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#090814"/><stop offset="52%" stop-color="#1e1130"/><stop offset="100%" stop-color="#ff4e2a"/></linearGradient>-->
+<!--      <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff2a6"/><stop offset="45%" stop-color="#ff7a33"/><stop offset="100%" stop-color="#e11d48"/></linearGradient>-->
+<!--      <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1b0e28"/><stop offset="100%" stop-color="#05060b"/></linearGradient>-->
+<!--    </defs>-->
+<!--    <rect width="1280" height="470" fill="url(#sky)"/>-->
+<!--    <circle cx="640" cy="368" r="190" fill="url(#sun)" opacity=".92"/>-->
+<!--    <g fill="#1b102c">-->
+<!--      <rect x="0" y="392" width="1280" height="10"/>-->
+<!--      <rect x="0" y="414" width="1280" height="13"/>-->
+<!--      <rect x="0" y="440" width="1280" height="18"/>-->
+<!--    </g>-->
+<!--    <polygon points="0,470 150,335 280,410 420,305 560,420 710,330 850,418 1020,295 1170,390 1280,350 1280,470" fill="#0b0817"/>-->
+<!--    <rect y="470" width="1280" height="250" fill="url(#floor)"/>-->
+<!--    <g stroke="#3ad0c0" stroke-opacity=".42" stroke-width="1.5">-->
+<!--      <path d="M640 470L-200 720M640 470L100 720M640 470L380 720M640 470L640 720M640 470L900 720M640 470L1180 720M640 470L1480 720"/>-->
+<!--      <line x1="0" y1="490" x2="1280" y2="490"/><line x1="0" y1="520" x2="1280" y2="520"/><line x1="0" y1="564" x2="1280" y2="564"/><line x1="0" y1="628" x2="1280" y2="628"/>-->
+<!--    </g>-->
+<!--    <g fill="#fff" opacity=".65">-->
+<!--      <circle cx="140" cy="90" r="2"/><circle cx="320" cy="60" r="1.5"/><circle cx="480" cy="130" r="2"/><circle cx="910" cy="84" r="2.2"/><circle cx="1090" cy="150" r="1.5"/><circle cx="1180" cy="70" r="2"/>-->
+<!--    </g>-->
+<!--  </svg>`),-->
+
+<!--  // 4. 鎏金建筑几何与高级质感-->
+<!--  svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760">-->
+<!--    <defs>-->
+<!--      <linearGradient id="g4bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#14110c"/><stop offset="100%" stop-color="#2b2113"/></linearGradient>-->
+<!--      <linearGradient id="gold1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fce3a1"/><stop offset="50%" stop-color="#d4a045"/><stop offset="100%" stop-color="#7c5319"/></linearGradient>-->
+<!--    </defs>-->
+<!--    <rect width="1200" height="760" fill="url(#g4bg)"/>-->
+<!--    <rect x="82" y="82" width="460" height="596" fill="none" stroke="url(#gold1)" stroke-width="2" opacity=".65"/>-->
+<!--    <path d="M542 150 L980 150 L1110 678 L542 678 Z" fill="url(#gold1)" opacity=".18"/>-->
+<!--    <circle cx="710" cy="360" r="190" fill="url(#gold1)" opacity=".92"/>-->
+<!--    <circle cx="620" cy="430" r="145" fill="#14110c"/>-->
+<!--    <circle cx="620" cy="430" r="145" fill="none" stroke="#fce3a1" stroke-width="2" opacity=".75"/>-->
+<!--    <text x="128" y="210" fill="#fce3a1" font-size="22" font-family="sans-serif" letter-spacing="8">EDITION 04</text>-->
+<!--    <text x="128" y="330" fill="#fff" font-size="88" font-family="sans-serif" font-weight="800" letter-spacing="-2">FORM</text>-->
+<!--    <text x="128" y="424" fill="#d4a045" font-size="88" font-family="sans-serif" font-weight="800" letter-spacing="-2">LIGHT</text>-->
+<!--    <text x="128" y="610" fill="rgba(255,255,255,.65)" font-size="18" font-family="sans-serif" letter-spacing="4">MINIMAL · ARCHITECTURAL</text>-->
+<!--  </svg>`),-->
+
+<!--  // 5. 瑞士先锋海报拼贴-->
+<!--  svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1000">-->
+<!--    <defs>-->
+<!--      <linearGradient id="p5bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f2eee4"/><stop offset="100%" stop-color="#e3dccb"/></linearGradient>-->
+<!--    </defs>-->
+<!--    <rect width="900" height="1000" fill="url(#p5bg)"/>-->
+<!--    <circle cx="450" cy="360" r="270" fill="#ff4d2e"/>-->
+<!--    <circle cx="610" cy="540" r="200" fill="#1d4ed8" opacity=".88"/>-->
+<!--    <rect x="110" y="540" width="380" height="320" fill="#111318"/>-->
+<!--    <text x="148" y="650" fill="#fff" font-size="68" font-family="sans-serif" font-weight="800">FLOW</text>-->
+<!--    <text x="148" y="730" fill="#ff4d2e" font-size="68" font-family="sans-serif" font-weight="800">CRAFT</text>-->
+<!--    <text x="148" y="806" fill="#9ca3af" font-size="24" font-family="sans-serif" letter-spacing="6">2026 / DESIGN</text>-->
+<!--    <g stroke="#111318" stroke-width="3"><line x1="80" y1="110" x2="820" y2="110"/><line x1="80" y1="900" x2="820" y2="900"/></g>-->
+<!--    <text x="84" y="86" fill="#111318" font-size="22" font-family="sans-serif" font-weight="700" letter-spacing="6">SWISS POSTER</text>-->
+<!--    <text x="816" y="86" text-anchor="end" fill="#111318" font-size="22" font-family="sans-serif" font-weight="700">N°05</text>-->
+<!--  </svg>`)-->
+<!--];-->
+
+<!--/* ══════════════ 版式元信息（13 种） ══════════════ */-->
+<!--const LAYOUT_META = [-->
+<!--  { id:"cover",   name:"电影封面",       desc:"3图错落+大标",     wire:`<div style="width:45%"><b style="height:20px;margin-bottom:4px"></b><b class="ac" style="height:6px;width:60%"></b></div><div style="width:52%;position:relative;height:100%"><b style="position:absolute;right:0;top:2px;width:80%;height:38px;transform:rotate(-4deg)"></b><b class="ac" style="position:absolute;left:4px;bottom:4px;width:44%;height:26px;transform:rotate(5deg)"></b></div>` },-->
+<!--  { id:"hero",    name:"主图特写",       desc:"巨幅主图+细节小图", wire:`<b style="width:28%;height:34px"></b><div style="flex:1;position:relative;height:100%"><b class="ac" style="position:absolute;inset:6px 10px 10px 0"></b><b style="position:absolute;right:0;bottom:2px;width:30%;height:22px"></b></div>` },-->
+<!--  { id:"duo",     name:"前后对比",       desc:"双图斜摆+A/B标注", wire:`<b style="width:44%;height:46px;transform:rotate(-4deg)"></b><b class="ac" style="width:44%;height:46px;transform:rotate(4deg);margin-top:8px"></b>` },-->
+<!--  { id:"mosaic",  name:"三图杂志拼排",   desc:"1大图+2小图+结论栏", wire:`<b class="ac" style="width:48%;height:56px"></b><div style="width:26%;display:flex;flex-direction:column;gap:4px"><b style="height:26px"></b><b style="height:26px"></b></div><b style="width:18%;height:56px"></b>` },-->
+<!--  { id:"full",    name:"整屏出血巨幕",   desc:"满屏大图+暗幕压字", wire:`<b class="ac" style="position:absolute;inset:0;opacity:.38"></b><b style="position:absolute;left:10px;bottom:10px;width:60%;height:14px"></b>` },-->
+<!--  { id:"grid",    name:"错落四宫格",     desc:"4图微倾+侧边竖字", wire:`<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;width:66%"><b style="height:24px"></b><b class="ac" style="height:24px"></b><b style="height:24px"></b><b style="height:24px"></b></div><b style="width:24%;height:46px"></b>` },-->
+<!--  { id:"diag",    name:"斜切先锋构图",   desc:"斜边裁切+霓虹光刃", wire:`<b style="width:32%;height:24px"></b><b class="ac" style="width:62%;height:100%;clip-path:polygon(24% 0,100% 0,100% 100%,0 100%)"></b>` },-->
+<!--  { id:"collage", name:"胶带情绪板(6图)", desc:"6图错落+胶带",     wire:`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:100%"><b style="height:24px;transform:rotate(-5deg)"></b><b class="ac" style="height:24px;transform:rotate(4deg)"></b><b style="height:24px;transform:rotate(-3deg)"></b><b style="height:24px;transform:rotate(3deg)"></b><b style="height:24px;transform:rotate(-4deg)"></b><b class="ac" style="height:24px;transform:rotate(5deg)"></b></div>` },-->
+<!--  { id:"bento",   name:"Bento 便当盒 ★", desc:"数据卡+4图矩阵",   wire:`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:100%;height:100%"><b style="grid-column:1/2"></b><b class="ac" style="grid-column:2/4;grid-row:1/3"></b><b style="grid-column:1/2"></b><b style="grid-column:1/2"></b><b style="grid-column:2/3"></b><b style="grid-column:3/4"></b></div>` },-->
+<!--  { id:"trip",    name:"三联电影画幅 ★", desc:"3竖幅+巨字横穿",   wire:`<b style="width:30%;height:56px;transform:rotate(-3deg)"></b><b class="ac" style="width:30%;height:58px"></b><b style="width:30%;height:56px;transform:rotate(3deg)"></b>` },-->
+<!--  { id:"stack",   name:"自由瀑布大图廊 ★", desc:"无限加图自动排版", wire:`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:100%;height:100%"><b class="ac"></b><b></b><b></b><b></b><b></b><b class="ac"></b></div>` },-->
+<!--  { id:"cut",     name:"章节过渡分隔",   desc:"右竖条图+镂空大字", wire:`<b style="width:62%;height:26px"></b><b class="ac" style="width:28%;height:100%"></b>` },-->
+<!--  { id:"end",     name:"联系尾页",       desc:"大字收尾+二维码",   wire:`<div style="width:62%"><b style="height:18px;margin-bottom:8px"></b><b style="height:8px;width:80%"></b></div><b class="ac" style="width:34px;height:34px"></b>` }-->
+<!--];-->
+
+<!--const THEME_NAMES = { noir:"暗夜胶片", cyber:"赛博霓虹", gold:"赤焰鎏金", aurora:"冰川极光", editorial:"先锋画报" };-->
+
+<!--function defaultPageData(type, idx){-->
+<!--  const n = String(idx).padStart(2,"0");-->
+<!--  const base = { id:"p_"+Date.now().toString(36)+"_"+Math.floor(Math.random()*9999), type, texts:{}, slots:{}, extraSlots:[], floatTexts:[], slotMeta:{} };-->
+<!--  if(type==="cover") base.texts = { kick:`PORTFOLIO — 2026 <i>/ SELECTED WORKS</i>`, h1:`把复杂的事<br><em class="hl">做得简单</em>`, sub:`亚马逊美国站女装 · 数据与工具集 · 一键切换 5 套酷炫主题`, meta:`<b>XXX</b> · 数据平台 / 自动化开发<br><b>邮箱</b> · hello@example.com` };-->
+<!--  if(type==="hero") base.texts = { kick:`${n} <i>/ 项目特写</i>`, h2:`主标题写<br>这里`, desc:`两三行说明：做了什么、解决什么问题、结果如何。留白比字多更好看。`, tags:`<span>影刀 RPA</span><span>数据平台</span><span>原生前端</span>` };-->
+<!--  if(type==="duo") base.texts = { h2:`前后对比`, kick:`BEFORE / AFTER`, capL:`改动前 · 人工翻表耗时`, capR:`改动后 · 自动化秒级出结果` };-->
+<!--  if(type==="mosaic") base.texts = { k:`KEY TAKEAWAY`, t:`写一句结论，让看图的人立刻知道该看哪里。` };-->
+<!--  if(type==="full") base.texts = { kick:`${n} <i>/ 大图说话</i>`, h2:`整屏一张图`, desc:`把最有冲击力的一张图铺满，文字只做注解。图片自动裁切填满，也可点右上角切换「完整显示」。` };-->
+<!--  if(type==="grid") base.texts = { kick:`${n}`, h3:`四张一组`, desc:`同一件事的四个步骤、四个角度，或者四个版本。错落摆放，不像表格那样死板。` };-->
+<!--  if(type==="diag") base.texts = { kick:`${n} <i>/ 斜切构图</i>`, h2:`斜切<br>版面`, desc:`图片走斜边，标题压左侧。适合做章节过渡页，或者一张竖构图的作品海报。` };-->
+<!--  if(type==="collage") base.texts = { h2:`碎片拼贴`, sub:`MOODBOARD · 6 PCS` };-->
+<!--  if(type==="bento") base.texts = { kick:`BENTO SHOWCASE`, h2:`多维度<br><em class="hl">战绩看板</em>`, kv1:`61K+`, kl1:`监控商品`, kv2:`92%`, kl2:`效率提升` };-->
+<!--  if(type==="trip") base.texts = { h2:`TRIPTYCH · 三联视觉` };-->
+<!--  if(type==="stack") {-->
+<!--    base.texts = { kick:`${n} <i>/ FREE GALLERY</i>`, h2:`自由大图廊（点右上方随时加图）` };-->
+<!--    base.extraSlots = [-->
+<!--      { id:"g_1", url:"", fit:"cover" },-->
+<!--      { id:"g_2", url:"", fit:"cover" },-->
+<!--      { id:"g_3", url:"", fit:"cover" }-->
+<!--    ];-->
+<!--  }-->
+<!--  if(type==="cut") base.texts = { g:`THAN<em class="hl">K</em><br>YOU`, t:`一句话收尾：接下来想做什么，或者一句让人记住的话。` };-->
+<!--  if(type==="end") base.texts = { kick:`CONTACT <i>/ 联系方式</i>`, h2:`聊聊下一件事`, desc:`项目、合作、或者只是想看看某个模块怎么做的，都欢迎找我。`, name:`XXX`, email:`hello@example.com`, link:`github.com / portfolio` };-->
+<!--  return base;-->
+<!--}-->
+
+<!--/*START_STATE*/-->
+<!--let STATE = {-->
+<!--  theme: "noir",-->
+<!--  fx: true,-->
+<!--  brand: "WKF · COOL PORTFOLIO",-->
+<!--  pages: [-->
+<!--    defaultPageData("cover", 1),-->
+<!--    defaultPageData("hero", 2),-->
+<!--    defaultPageData("duo", 3),-->
+<!--    defaultPageData("mosaic", 4),-->
+<!--    defaultPageData("full", 5),-->
+<!--    defaultPageData("grid", 6),-->
+<!--    defaultPageData("diag", 7),-->
+<!--    defaultPageData("collage", 8),-->
+<!--    defaultPageData("bento", 9),-->
+<!--    defaultPageData("trip", 10),-->
+<!--    defaultPageData("cut", 11),-->
+<!--    defaultPageData("end", 12)-->
+<!--  ]-->
+<!--};-->
+<!--// 随机预填 5 张酷炫示例图-->
+<!--STATE.pages[0].slots.cover1 = DEMO_IMAGES[0];-->
+<!--STATE.pages[1].slots.hero   = DEMO_IMAGES[1];-->
+<!--STATE.pages[2].slots["duo-b"] = DEMO_IMAGES[3];-->
+<!--STATE.pages[4].slots.full   = DEMO_IMAGES[2];-->
+<!--STATE.pages[6].slots.diag   = DEMO_IMAGES[4];-->
+<!--/*END_STATE*/-->
+
+<!--/* ══════════════ 运行状态 ══════════════ */-->
+<!--const DOC = document.getElementById("doc");-->
+<!--const fi = document.getElementById("fileInput");-->
+<!--let editing = false, dragMode = false, presMode = false, presIdx = 0;-->
+<!--let pickTarget = null; // { pi, slotKey, isExtra, ei }-->
+<!--let modalMode = "add"; // "add" | "switch"-->
+<!--let modalTargetPi = null;-->
+<!--let selectedObj = null; // { pi, kind:"slot"|"extra"|"ft", key/idx, el }-->
+<!--let saveT = null;-->
+
+<!--function toast(m){-->
+<!--  const el=document.getElementById("toast"); el.textContent=m; el.classList.add("show");-->
+<!--  clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove("show"),2200);-->
+<!--}-->
+<!--function setSt(s){ const e=document.querySelector("#bar .st"); if(e) e.textContent=s; }-->
+<!--function pad2(n){ return String(n).padStart(2,"0"); }-->
+<!--function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }-->
+
+<!--/* ══════════════ 缩放计算 ══════════════ */-->
+<!--function calcFit(){-->
+<!--  const vw = document.documentElement.clientWidth || 1280;-->
+<!--  const vh = document.documentElement.clientHeight || 720;-->
+<!--  let f = presMode ? Math.min(vw / 1280, vh / 720) : Math.min(1.18, Math.max(0.28, (vw - 24) / 1280));-->
+<!--  document.body.style.setProperty("&#45;&#45;fit", f.toFixed(4));-->
+<!--  window.__fit = f;-->
+<!--}-->
+<!--window.addEventListener("resize", () => { clearTimeout(window._rz); window._rz = setTimeout(calcFit, 40); });-->
+<!--window.addEventListener("beforeprint", calcFit);-->
+
+<!--/* ══════════════ IndexedDB 存档 ══════════════ */-->
+<!--const dbp = new Promise(res => {-->
+<!--  try {-->
+<!--    const r = indexedDB.open("folioCoolV2", 1);-->
+<!--    r.onupgradeneeded = () => r.result.createObjectStore("docs");-->
+<!--    r.onsuccess = () => res(r.result);-->
+<!--    r.onerror = () => res(null);-->
+<!--  } catch { res(null); }-->
+<!--});-->
+<!--function saveSoon(){ clearTimeout(saveT); saveT = setTimeout(saveNow, 380); }-->
+<!--function saveNow(){-->
+<!--  if (document.body.classList.contains("clean-view")) return;-->
+<!--  const json = JSON.stringify(STATE);-->
+<!--  dbp.then(db => {-->
+<!--    if (db) return new Promise(r => { const tx = db.transaction("docs","readwrite"); tx.objectStore("docs").put(json,"main"); tx.oncomplete=()=>r(true); tx.onerror=()=>r(false); });-->
+<!--    try { localStorage.setItem("folioCoolV2", json); return true; } catch { return false; }-->
+<!--  }).then(ok => setSt(ok ? "已保存" : "空间满"));-->
+<!--}-->
+<!--function loadSaved(){-->
+<!--  if (document.body.classList.contains("clean-view")) return Promise.resolve();-->
+<!--  return dbp.then(db => {-->
+<!--    if (db) return new Promise(r => { const q = db.transaction("docs","readonly").objectStore("docs").get("main"); q.onsuccess=()=>r(q.result||null); q.onerror=()=>r(null); });-->
+<!--    try { return localStorage.getItem("folioCoolV2"); } catch { return null; }-->
+<!--  }).then(raw => {-->
+<!--    if (!raw) return;-->
+<!--    try {-->
+<!--      const parsed = JSON.parse(raw);-->
+<!--      if (parsed && Array.isArray(parsed.pages) && parsed.pages.length) {-->
+<!--        STATE = parsed; setSt("已载入");-->
+<!--      }-->
+<!--    } catch {}-->
+<!--  });-->
+<!--}-->
+
+<!--/* ══════════════ 主题应用 ══════════════ */-->
+<!--function applyTheme(t){-->
+<!--  STATE.theme = THEME_NAMES[t] ? t : "noir";-->
+<!--  document.body.setAttribute("data-theme", STATE.theme);-->
+<!--  document.querySelectorAll("#theme-pill .sw").forEach(b => b.classList.toggle("active", b.dataset.t === STATE.theme));-->
+<!--  document.getElementById("theme-name").textContent = THEME_NAMES[STATE.theme];-->
+<!--  saveSoon();-->
+<!--}-->
+<!--document.getElementById("theme-pill").addEventListener("click", e => {-->
+<!--  const b = e.target.closest(".sw"); if (!b) return;-->
+<!--  applyTheme(b.dataset.t);-->
+<!--  toast(`已切换至「${THEME_NAMES[b.dataset.t]}」`);-->
+<!--});-->
+
+<!--/* ══════════════ 渲染页面 HTML ══════════════ */-->
+<!--function slotStyleAttr(meta){-->
+<!--  if (!meta) return "";-->
+<!--  const parts = [];-->
+<!--  if (meta.left != null) parts.push(`left:${meta.left}px;right:auto`);-->
+<!--  if (meta.top != null)  parts.push(`top:${meta.top}px;bottom:auto`);-->
+<!--  if (meta.w != null)    parts.push(`width:${meta.w}px`);-->
+<!--  if (meta.h != null)    parts.push(`height:${meta.h}px`);-->
+<!--  if (meta.rot != null)  parts.push(`transform:rotate(${meta.rot}deg)`);-->
+<!--  if (meta.z != null)    parts.push(`z-index:${meta.z}`);-->
+<!--  return parts.length ? `style="${parts.join(";")}"` : "";-->
+<!--}-->
+
+<!--function renderSlot(pi, key, label, cls, page){-->
+<!--  const url = (page.slots && page.slots[key]) || "";-->
+<!--  const meta = (page.slotMeta && page.slotMeta[key]) || {};-->
+<!--  const fitCls = meta.fit === "contain" ? "fit-contain" : "";-->
+<!--  return `-->
+<!--    <div class="frame ${cls}" ${slotStyleAttr(meta)} data-pi="${pi}" data-kind="slot" data-key="${esc(key)}">-->
+<!--      <div class="slot ${url ? "has" : ""} ${fitCls}" data-pi="${pi}" data-key="${esc(key)}">-->
+<!--        <span class="idx">${esc(label)}</span>-->
+<!--        ${url ? `<img src="${url}" alt="">` : ""}-->
+<!--      </div>-->
+<!--      <div class="slot-tools">-->
+<!--        <button data-st="fit" title="铺满/完整显示">${meta.fit==="contain"?"铺满":"完整"}</button>-->
+<!--        ${url ? `<button data-st="zoom" title="高清放大">放大</button><button data-st="clr" title="清空此图">清空</button>` : ""}-->
+<!--      </div>-->
+<!--      <span class="resize-h" data-rs="1"></span>-->
+<!--    </div>`;-->
+<!--}-->
+
+<!--function renderExtraSlot(pi, ex, ei, isGallery){-->
+<!--  const url = ex.url || "";-->
+<!--  const fitCls = ex.fit === "contain" ? "fit-contain" : "";-->
+<!--  const st = isGallery ? "" : slotStyleAttr({ left: ex.left ?? (380 + (ei%4)*34), top: ex.top ?? (180 + (ei%4)*28), w: ex.w ?? 320, h: ex.h ?? 210, rot: ex.rot ?? 0, z: ex.z ?? (16+ei) });-->
+<!--  return `-->
+<!--    <div class="frame ${isGallery ? "" : "extra-slot"}" ${st} data-pi="${pi}" data-kind="extra" data-ei="${ei}">-->
+<!--      <div class="slot ${url ? "has" : ""} ${fitCls}" data-pi="${pi}" data-extra="1" data-ei="${ei}">-->
+<!--        <span class="idx">IMG ${pad2(ei+1)}</span>-->
+<!--        ${url ? `<img src="${url}" alt="">` : ""}-->
+<!--      </div>-->
+<!--      <div class="slot-tools">-->
+<!--        <button data-st="fit">${ex.fit==="contain"?"铺满":"完整"}</button>-->
+<!--        ${url ? `<button data-st="zoom">放大</button>` : ""}-->
+<!--        <button data-st="del-extra" style="background:#e11d48;border-color:#e11d48">删</button>-->
+<!--      </div>-->
+<!--      ${isGallery ? "" : `<span class="resize-h" data-rs="1"></span>`}-->
+<!--    </div>`;-->
+<!--}-->
+
+<!--function renderFloatTexts(pi, page){-->
+<!--  return (page.floatTexts || []).map((ft, fi) => `-->
+<!--    <div class="float-txt" style="left:${ft.left??120}px;top:${ft.top??120}px;width:${ft.w??260}px;transform:rotate(${ft.rot??0}deg);z-index:${ft.z??25}"-->
+<!--      data-pi="${pi}" data-kind="ft" data-fi="${fi}">-->
+<!--      <button class="ft-del" data-del-ft="${fi}" data-pi="${pi}">&times;</button>-->
+<!--      <div data-edit data-ft-edit="${fi}" data-pi="${pi}">${ft.html || "点击修改文字…"}</div>-->
+<!--      <span class="resize-h" data-rs="1"></span>-->
+<!--    </div>`).join("");-->
+<!--}-->
+
+<!--function renderPageInner(p, pi, total){-->
+<!--  const t = p.texts || {};-->
+<!--  const n = pad2(pi + 1), tot = pad2(total);-->
+<!--  const foot = `<div class="foot"><span data-edit data-global="brand">${esc(STATE.brand)}</span><span>${n} / ${tot}</span></div>`;-->
+<!--  const ed = k => `data-edit data-pi="${pi}" data-tk="${k}"`;-->
+
+<!--  if (p.type === "cover") return `-->
+<!--    <span class="tick tl"></span><span class="tick tr"></span><span class="tick bl"></span><span class="tick br"></span>-->
+<!--    <div class="left">-->
+<!--      <div class="kick" ${ed("kick")}>${t.kick||""}</div>-->
+<!--      <h1 ${ed("h1")}>${t.h1||""}</h1>-->
+<!--      <div class="sub" ${ed("sub")}>${t.sub||""}</div>-->
+<!--      <div class="meta" ${ed("meta")}>${t.meta||""}</div>-->
+<!--    </div>-->
+<!--    ${renderSlot(pi,"cover1","01","c1",p)}-->
+<!--    ${renderSlot(pi,"cover2","02","c2",p)}-->
+<!--    ${renderSlot(pi,"cover3","03","c3",p)}-->
+<!--    <div class="stamp">SCROLL / PRINT<br>16 : 9 · 1280 × 720</div>-->
+<!--    <div class="rule"></div>${foot}`;-->
+
+<!--  if (p.type === "hero") return `-->
+<!--    <span class="tick tl"></span><span class="tick br"></span>-->
+<!--    <div class="ghost">${n}</div>-->
+<!--    <div class="left">-->
+<!--      <div class="kick" ${ed("kick")}>${t.kick||""}</div>-->
+<!--      <h2 ${ed("h2")}>${t.h2||""}</h2>-->
+<!--      <p class="desc" ${ed("desc")}>${t.desc||""}</p>-->
+<!--      <div class="tags" ${ed("tags")}>${t.tags||""}</div>-->
+<!--    </div>-->
+<!--    ${renderSlot(pi,"hero","MAIN","big",p)}-->
+<!--    ${renderSlot(pi,"hero-mini","DETAIL","mini",p)}${foot}`;-->
+
+<!--  if (p.type === "duo") return `-->
+<!--    <span class="tick tl"></span><span class="tick br"></span>-->
+<!--    <div class="ghost">${n}</div>-->
+<!--    <div class="head"><h2 ${ed("h2")}>${t.h2||""}</h2><span class="kick" style="margin:0" ${ed("kick")}>${t.kick||""}</span></div>-->
+<!--    <div class="capL" ${ed("capL")}>${t.capL||""}</div>-->
+<!--    ${renderSlot(pi,"duo-a","A","a",p)}-->
+<!--    <div class="capR" ${ed("capR")}>${t.capR||""}</div>-->
+<!--    ${renderSlot(pi,"duo-b","B","b",p)}${foot}`;-->
+
+<!--  if (p.type === "mosaic") return `-->
+<!--    <span class="tick tl"></span><span class="tick br"></span>-->
+<!--    <div class="ghost">${n}</div>-->
+<!--    ${renderSlot(pi,"mos-big","MAIN","big",p)}-->
+<!--    ${renderSlot(pi,"mos-s1","01","s1",p)}-->
+<!--    ${renderSlot(pi,"mos-s2","02","s2",p)}-->
+<!--    <div class="bar">-->
+<!--      <div><div class="k" ${ed("k")}>${t.k||""}</div><div class="t" style="margin-top:14px" ${ed("t")}>${t.t||""}</div></div>-->
+<!--      <div class="n">${n}</div>-->
+<!--    </div>${foot}`;-->
+
+<!--  if (p.type === "full") return `-->
+<!--    ${renderSlot(pi,"full","FULL BLEED","bleed",p)}-->
+<!--    <div class="veil"></div>-->
+<!--    <div class="frameLine"></div>-->
+<!--    <div class="ghost">${n}</div>-->
+<!--    <div class="inner">-->
+<!--      <div class="kick" ${ed("kick")}>${t.kick||""}</div>-->
+<!--      <h2 ${ed("h2")}>${t.h2||""}</h2>-->
+<!--      <p class="desc" ${ed("desc")}>${t.desc||""}</p>-->
+<!--    </div>${foot}`;-->
+
+<!--  if (p.type === "grid") return `-->
+<!--    <span class="tick tl"></span><span class="tick br"></span>-->
+<!--    <div class="ghost">${n}</div>-->
+<!--    ${renderSlot(pi,"g1","01","g1",p)}-->
+<!--    ${renderSlot(pi,"g2","02","g2",p)}-->
+<!--    ${renderSlot(pi,"g3","03","g3",p)}-->
+<!--    ${renderSlot(pi,"g4","04","g4",p)}-->
+<!--    <div class="side">-->
+<!--      <div class="v">FOUR SHOTS · ONE STORY</div>-->
+<!--      <div class="inner">-->
+<!--        <div class="kick" ${ed("kick")}>${t.kick||""}</div>-->
+<!--        <h3 ${ed("h3")}>${t.h3||""}</h3>-->
+<!--        <p class="desc" style="margin-top:12px;font-size:13.5px" ${ed("desc")}>${t.desc||""}</p>-->
+<!--      </div>-->
+<!--    </div>${foot}`;-->
+
+<!--  if (p.type === "diag") return `-->
+<!--    ${renderSlot(pi,"diag","DIAGONAL","panel",p)}-->
+<!--    <div class="edge"></div>-->
+<!--    <div class="num">${n}</div>-->
+<!--    <div class="left">-->
+<!--      <div class="kick" ${ed("kick")}>${t.kick||""}</div>-->
+<!--      <h2 ${ed("h2")}>${t.h2||""}</h2>-->
+<!--      <p class="desc" style="margin-top:16px" ${ed("desc")}>${t.desc||""}</p>-->
+<!--    </div>${foot}`;-->
+
+<!--  if (p.type === "collage") return `-->
+<!--    <span class="tick tl"></span><span class="tick br"></span>-->
+<!--    <div class="lab"><h2 ${ed("h2")}>${t.h2||""}</h2><span ${ed("sub")}>${t.sub||""}</span></div>-->
+<!--    ${renderSlot(pi,"col1","01","c1",p)}-->
+<!--    ${renderSlot(pi,"col2","02","c2",p)}-->
+<!--    ${renderSlot(pi,"col3","03","c3",p)}-->
+<!--    ${renderSlot(pi,"col4","04","c4",p)}-->
+<!--    ${renderSlot(pi,"col5","05","c5",p)}-->
+<!--    ${renderSlot(pi,"col6","06","c6",p)}-->
+<!--    <span class="tape" style="left:210px;top:94px;transform:rotate(-8deg)"></span>-->
+<!--    <span class="tape" style="left:940px;top:76px;transform:rotate(6deg)"></span>-->
+<!--    <span class="tape" style="left:236px;top:388px;transform:rotate(5deg)"></span>-->
+<!--    <span class="tape" style="left:632px;top:410px;transform:rotate(-7deg)"></span>${foot}`;-->
+
+<!--  if (p.type === "bento") return `-->
+<!--    <span class="tick tl"></span><span class="tick br"></span>-->
+<!--    <div class="wrap">-->
+<!--      <div class="b-title">-->
+<!--        <div class="kick" style="margin-bottom:8px" ${ed("kick")}>${t.kick||""}</div>-->
+<!--        <h2 ${ed("h2")}>${t.h2||""}</h2>-->
+<!--      </div>-->
+<!--      <div class="b-kpi1"><div class="kv" ${ed("kv1")}>${t.kv1||""}</div><div class="kl" ${ed("kl1")}>${t.kl1||""}</div></div>-->
+<!--      <div class="b-kpi2"><div class="kv" ${ed("kv2")}>${t.kv2||""}</div><div class="kl" ${ed("kl2")}>${t.kl2||""}</div></div>-->
+<!--      ${renderSlot(pi,"bt-main","MAIN","b-main",p)}-->
+<!--      ${renderSlot(pi,"bt-1","01","b-sub1",p)}-->
+<!--      ${renderSlot(pi,"bt-2","02","b-sub2",p)}-->
+<!--      ${renderSlot(pi,"bt-3","03","b-sub3",p)}-->
+<!--    </div>${foot}`;-->
+
+<!--  if (p.type === "trip") return `-->
+<!--    <span class="tick tl"></span><span class="tick br"></span>-->
+<!--    ${renderSlot(pi,"tr1","01","t1",p)}-->
+<!--    ${renderSlot(pi,"tr2","02","t2",p)}-->
+<!--    ${renderSlot(pi,"tr3","03","t3",p)}-->
+<!--    <div class="banner"><h2 ${ed("h2")}>${t.h2||""}</h2></div>${foot}`;-->
+
+<!--  if (p.type === "stack") {-->
+<!--    const cnt = (p.extraSlots || []).length;-->
+<!--    const cols = cnt <= 1 ? "c1" : cnt <= 4 ? "c2" : cnt <= 6 ? "c3" : "c4";-->
+<!--    return `-->
+<!--      <span class="tick tl"></span><span class="tick br"></span>-->
+<!--      <div class="head">-->
+<!--        <div>-->
+<!--          <div class="kick" style="margin-bottom:6px" ${ed("kick")}>${t.kick||""}</div>-->
+<!--          <h2 ${ed("h2")}>${t.h2||""}</h2>-->
+<!--        </div>-->
+<!--        <div style="font-size:11px;color:var(&#45;&#45;muted);letter-spacing:.16em">共 ${cnt} 张 · 自动排布</div>-->
+<!--      </div>-->
+<!--      <div class="gallery-grid ${cols}">-->
+<!--        ${(p.extraSlots || []).map((ex, ei) => renderExtraSlot(pi, ex, ei, true)).join("")}-->
+<!--      </div>${foot}`;-->
+<!--  }-->
+
+<!--  if (p.type === "cut") return `-->
+<!--    ${renderSlot(pi,"cut","STRIP","strip",p)}-->
+<!--    <div class="line"></div>-->
+<!--    <div class="wrap">-->
+<!--      <div class="g" ${ed("g")}>${t.g||""}</div>-->
+<!--      <div class="t" ${ed("t")}>${t.t||""}</div>-->
+<!--    </div>${foot}`;-->
+
+<!--  // end-->
+<!--  return `-->
+<!--    <span class="tick tl"></span><span class="tick br"></span>-->
+<!--    <div class="wrap">-->
+<!--      <div class="kick" ${ed("kick")}>${t.kick||""}</div>-->
+<!--      <h2 ${ed("h2")}>${t.h2||""}</h2>-->
+<!--      <p class="desc" ${ed("desc")}>${t.desc||""}</p>-->
+<!--      <div class="rows">-->
+<!--        <div><div class="k">NAME</div><div class="v" ${ed("name")}>${t.name||""}</div></div>-->
+<!--        <div><div class="k">EMAIL</div><div class="v" ${ed("email")}>${t.email||""}</div></div>-->
+<!--        <div><div class="k">LINK</div><div class="v" ${ed("link")}>${t.link||""}</div></div>-->
+<!--      </div>-->
+<!--    </div>-->
+<!--    ${renderSlot(pi,"qr","QR / AVATAR","qr",p)}`;-->
+<!--}-->
+
+<!--function render(){-->
+<!--  const total = STATE.pages.length;-->
+<!--  DOC.innerHTML = STATE.pages.map((p, pi) => {-->
+<!--    const extras = p.type === "stack" ? "" : (p.extraSlots || []).map((ex, ei) => renderExtraSlot(pi, ex, ei, false)).join("");-->
+<!--    const floats = renderFloatTexts(pi, p);-->
+<!--    return `-->
+<!--      <section class="page p-${p.type} ${presMode && pi === presIdx ? "active-slide" : ""}" data-pi="${pi}">-->
+<!--        <div class="scaler">-->
+<!--          ${renderPageInner(p, pi, total)}-->
+<!--          ${extras}-->
+<!--          ${floats}-->
+<!--        </div>-->
+<!--        <div class="page-ctrl">-->
+<!--          <button class="hot" data-pa="add-img" data-pi="${pi}">+ 图片</button>-->
+<!--          <button data-pa="add-txt" data-pi="${pi}">+ 文字</button>-->
+<!--          <button data-pa="switch" data-pi="${pi}">换版式</button>-->
+<!--          <button data-pa="up" data-pi="${pi}" title="上移">↑</button>-->
+<!--          <button data-pa="dn" data-pi="${pi}" title="下移">↓</button>-->
+<!--          <button data-pa="dup" data-pi="${pi}" title="复制本页">复制</button>-->
+<!--          <button class="del" data-pa="del" data-pi="${pi}" title="删除本页">删</button>-->
+<!--        </div>-->
+<!--      </section>`;-->
+<!--  }).join("");-->
+
+<!--  if (editing) applyEditAttr(true);-->
+<!--  if (presMode) updatePresHud();-->
+<!--  calcFit();-->
+<!--}-->
+
+<!--function applyEditAttr(v){-->
+<!--  DOC.querySelectorAll("[data-edit]").forEach(el => {-->
+<!--    el.setAttribute("contenteditable", v ? "true" : "false");-->
+<!--    el.setAttribute("spellcheck", "false");-->
+<!--  });-->
+<!--}-->
+
+<!--/* ══════════════ 版式弹窗（添加页 / 切换版式） ══════════════ */-->
+<!--function openLayoutModal(mode, pi){-->
+<!--  modalMode = mode; modalTargetPi = pi;-->
+<!--  document.getElementById("lm-title").textContent = mode === "switch" ? `切换第 ${pad2(pi+1)} 页版式（图片文字尽量保留）` : "＋ 选择一种酷炫版式新增一页";-->
+<!--  document.getElementById("lm-grid").innerHTML = LAYOUT_META.map(m => `-->
+<!--    <button class="lm-item" onclick="pickLayout('${m.id}')">-->
+<!--      <div class="lm-wire">${m.wire}</div>-->
+<!--      <span>${m.name}</span>-->
+<!--      <small>${m.desc}</small>-->
+<!--    </button>`).join("");-->
+<!--  document.getElementById("layout-modal").classList.add("open");-->
+<!--}-->
+<!--window.closeLayoutModal = () => document.getElementById("layout-modal").classList.remove("open");-->
+<!--window.pickLayout = type => {-->
+<!--  closeLayoutModal();-->
+<!--  if (modalMode === "switch" && modalTargetPi != null) {-->
+<!--    const old = STATE.pages[modalTargetPi];-->
+<!--    const fresh = defaultPageData(type, modalTargetPi + 1);-->
+<!--    // 智能保留已有图片（按顺序迁移）-->
+<!--    const oldUrls = Object.values(old.slots || {}).filter(Boolean).concat((old.extraSlots || []).map(x => x.url).filter(Boolean));-->
+<!--    if (type === "stack") {-->
+<!--      fresh.extraSlots = oldUrls.length ? oldUrls.map((u, i) => ({ id:"g_"+i+"_"+Date.now(), url:u, fit:"cover" })) : fresh.extraSlots;-->
+<!--    } else {-->
+<!--      fresh.slots = { ...(old.slots || {}) };-->
+<!--      fresh.extraSlots = old.extraSlots || [];-->
+<!--    }-->
+<!--    fresh.floatTexts = old.floatTexts || [];-->
+<!--    STATE.pages[modalTargetPi] = fresh;-->
+<!--    toast("已切换版式");-->
+<!--  } else {-->
+<!--    const insertAt = modalTargetPi != null ? modalTargetPi + 1 : STATE.pages.length;-->
+<!--    STATE.pages.splice(insertAt, 0, defaultPageData(type, insertAt + 1));-->
+<!--    toast(`已新增第 ${pad2(insertAt + 1)} 页`);-->
+<!--    setTimeout(() => document.querySelector(`.page[data-pi="${insertAt}"]`)?.scrollIntoView({ behavior:"smooth" }), 60);-->
+<!--  }-->
+<!--  saveNow(); render();-->
+<!--};-->
+
+<!--/* ══════════════ 页内操作 / 增图增字 ══════════════ */-->
+<!--function currentVisiblePageIdx(){-->
+<!--  const pages = [...DOC.querySelectorAll(".page")];-->
+<!--  if (!pages.length) return 0;-->
+<!--  let best = 0, bestDist = Infinity, mid = window.innerHeight / 2;-->
+<!--  pages.forEach((p, i) => {-->
+<!--    const r = p.getBoundingClientRect();-->
+<!--    const d = Math.abs(r.top + r.height / 2 - mid);-->
+<!--    if (d < bestDist) { bestDist = d; best = i; }-->
+<!--  });-->
+<!--  return best;-->
+<!--}-->
+
+<!--function addImageToPage(pi){-->
+<!--  const p = STATE.pages[pi]; if (!p) return;-->
+<!--  if (!p.extraSlots) p.extraSlots = [];-->
+<!--  const off = (p.extraSlots.length % 5) * 32;-->
+<!--  p.extraSlots.push({-->
+<!--    id:"ex_"+Date.now().toString(36),-->
+<!--    url:"",-->
+<!--    fit:"cover",-->
+<!--    left: 390 + off, top: 200 + off, w: 340, h: 220, rot: (p.extraSlots.length % 2 ? 2.5 : -2.5), z: 18 + p.extraSlots.length-->
+<!--  });-->
+<!--  saveNow(); render();-->
+<!--  if (p.type !== "stack") toast("已添加自由图片槽！可开启「自由拖拽」摆位置");-->
+<!--  else toast("已新增图廊格子，点击即可放图");-->
+<!--}-->
+
+<!--function addTextToPage(pi){-->
+<!--  const p = STATE.pages[pi]; if (!p) return;-->
+<!--  if (!p.floatTexts) p.floatTexts = [];-->
+<!--  p.floatTexts.push({ left: 160 + (p.floatTexts.length*26)%160, top: 180 + (p.floatTexts.length*26)%140, w: 280, rot: 0, z: 26 + p.floatTexts.length, html: "双击或点「改文字」编辑这段自由文案" });-->
+<!--  saveNow(); render();-->
+<!--  toast("已添加自由文字贴纸");-->
+<!--}-->
+
+<!--DOC.addEventListener("click", e => {-->
+<!--  // 页面右上角控制条-->
+<!--  const pab = e.target.closest(".page-ctrl button");-->
+<!--  if (pab) {-->
+<!--    const pi = +pab.dataset.pi, a = pab.dataset.pa;-->
+<!--    if (a === "add-img") addImageToPage(pi);-->
+<!--    if (a === "add-txt") addTextToPage(pi);-->
+<!--    if (a === "switch") openLayoutModal("switch", pi);-->
+<!--    if (a === "up" && pi > 0) { [STATE.pages[pi], STATE.pages[pi-1]] = [STATE.pages[pi-1], STATE.pages[pi]]; saveNow(); render(); }-->
+<!--    if (a === "dn" && pi < STATE.pages.length - 1) { [STATE.pages[pi], STATE.pages[pi+1]] = [STATE.pages[pi+1], STATE.pages[pi]]; saveNow(); render(); }-->
+<!--    if (a === "dup") {-->
+<!--      const cp = JSON.parse(JSON.stringify(STATE.pages[pi])); cp.id = "p_"+Date.now();-->
+<!--      STATE.pages.splice(pi + 1, 0, cp); saveNow(); render(); toast("已复制本页");-->
+<!--    }-->
+<!--    if (a === "del") {-->
+<!--      if (STATE.pages.length <= 1) return toast("至少保留 1 页");-->
+<!--      if (!confirm(`确定删除第 ${pad2(pi+1)} 页？`)) return;-->
+<!--      STATE.pages.splice(pi, 1); saveNow(); render();-->
+<!--    }-->
+<!--    return;-->
+<!--  }-->
+
+<!--  // 删除自由文字-->
+<!--  const df = e.target.closest("[data-del-ft]");-->
+<!--  if (df) {-->
+<!--    STATE.pages[+df.dataset.pi].floatTexts.splice(+df.dataset.delFt, 1);-->
+<!--    saveNow(); render(); return;-->
+<!--  }-->
+
+<!--  // 图片槽 micro 工具按钮-->
+<!--  const stb = e.target.closest(".slot-tools button");-->
+<!--  if (stb) {-->
+<!--    e.stopPropagation();-->
+<!--    const frame = stb.closest(".frame");-->
+<!--    const pi = +frame.dataset.pi, kind = frame.dataset.kind;-->
+<!--    const p = STATE.pages[pi];-->
+<!--    const act = stb.dataset.st;-->
+<!--    if (act === "fit") {-->
+<!--      if (kind === "extra") { const ex = p.extraSlots[+frame.dataset.ei]; ex.fit = ex.fit === "contain" ? "cover" : "contain"; }-->
+<!--      else { p.slotMeta = p.slotMeta || {}; p.slotMeta[frame.dataset.key] = p.slotMeta[frame.dataset.key] || {}; const m = p.slotMeta[frame.dataset.key]; m.fit = m.fit === "contain" ? "cover" : "contain"; }-->
+<!--      saveNow(); render(); return;-->
+<!--    }-->
+<!--    if (act === "zoom") {-->
+<!--      const img = frame.querySelector("img"); if (!img) return;-->
+<!--      document.getElementById("lb-img").src = img.src;-->
+<!--      document.getElementById("lightbox").classList.add("open");-->
+<!--      return;-->
+<!--    }-->
+<!--    if (act === "clr") { delete p.slots[frame.dataset.key]; saveNow(); render(); return; }-->
+<!--    if (act === "del-extra") { p.extraSlots.splice(+frame.dataset.ei, 1); saveNow(); render(); return; }-->
+<!--  }-->
+
+<!--  // 点击图片槽换图（自由拖拽模式 / 编辑文字时除外）-->
+<!--  const slot = e.target.closest(".slot");-->
+<!--  if (slot && !dragMode && !presMode) {-->
+<!--    if (document.body.classList.contains("clean-view")) {-->
+<!--      const img = slot.querySelector("img");-->
+<!--      if (img) { document.getElementById("lb-img").src = img.src; document.getElementById("lightbox").classList.add("open"); }-->
+<!--      return;-->
+<!--    }-->
+<!--    pickTarget = { pi: +slot.dataset.pi, key: slot.dataset.key, isExtra: !!slot.dataset.extra, ei: +slot.dataset.ei };-->
+<!--    fi.value = ""; fi.click();-->
+<!--  }-->
+<!--});-->
+
+<!--fi.addEventListener("change", () => {-->
+<!--  const f = fi.files?.[0]; if (!f || !pickTarget) return;-->
+<!--  const fr = new FileReader();-->
+<!--  fr.onload = () => {-->
+<!--    const p = STATE.pages[pickTarget.pi];-->
+<!--    if (pickTarget.isExtra) p.extraSlots[pickTarget.ei].url = fr.result;-->
+<!--    else { p.slots = p.slots || {}; p.slots[pickTarget.key] = fr.result; }-->
+<!--    saveNow(); render(); toast("已替换图片");-->
+<!--  };-->
+<!--  fr.readAsDataURL(f);-->
+<!--});-->
+
+<!--// 拖入文件换图-->
+<!--DOC.addEventListener("dragover", e => { if (e.target.closest(".slot")) e.preventDefault(); });-->
+<!--DOC.addEventListener("drop", e => {-->
+<!--  const slot = e.target.closest(".slot"); if (!slot) return;-->
+<!--  const f = e.dataTransfer?.files?.[0];-->
+<!--  if (!f || !/^image\//.test(f.type)) return;-->
+<!--  e.preventDefault();-->
+<!--  const fr = new FileReader();-->
+<!--  fr.onload = () => {-->
+<!--    const p = STATE.pages[+slot.dataset.pi];-->
+<!--    if (slot.dataset.extra) p.extraSlots[+slot.dataset.ei].url = fr.result;-->
+<!--    else { p.slots = p.slots || {}; p.slots[slot.dataset.key] = fr.result; }-->
+<!--    saveNow(); render(); toast("已拖入换图");-->
+<!--  };-->
+<!--  fr.readAsDataURL(f);-->
+<!--});-->
+
+<!--// Ctrl+V 粘贴截图到当前页-->
+<!--document.addEventListener("paste", e => {-->
+<!--  if (document.body.classList.contains("clean-view") || document.activeElement?.isContentEditable) return;-->
+<!--  const item = [...(e.clipboardData?.items || [])].find(i => i.kind === "file" && i.type.startsWith("image/"));-->
+<!--  if (!item) return;-->
+<!--  e.preventDefault();-->
+<!--  const f = item.getAsFile(), fr = new FileReader();-->
+<!--  fr.onload = () => {-->
+<!--    const pi = presMode ? presIdx : currentVisiblePageIdx();-->
+<!--    const p = STATE.pages[pi];-->
+<!--    if (!p.extraSlots) p.extraSlots = [];-->
+<!--    p.extraSlots.push({ id:"ex_"+Date.now(), url: fr.result, fit:"contain", left:360, top:190, w:460, h:280, rot:0, z:20 });-->
+<!--    saveNow(); render(); toast(`已粘贴截图到第 ${pad2(pi+1)} 页`);-->
+<!--  };-->
+<!--  fr.readAsDataURL(f);-->
+<!--});-->
+
+<!--// 文字实时输入保存-->
+<!--DOC.addEventListener("input", e => {-->
+<!--  const el = e.target.closest("[data-edit]"); if (!el) return;-->
+<!--  if (el.dataset.global === "brand") STATE.brand = el.innerText;-->
+<!--  else if (el.dataset.ftEdit != null) STATE.pages[+el.dataset.pi].floatTexts[+el.dataset.ftEdit].html = el.innerHTML;-->
+<!--  else if (el.dataset.tk) STATE.pages[+el.dataset.pi].texts[el.dataset.tk] = el.innerHTML;-->
+<!--  saveSoon();-->
+<!--});-->
+
+<!--/* ══════════════ 自由拖拽 / 缩放 / 旋转 ══════════════ */-->
+<!--function ensureObjModel(el){-->
+<!--  const pi = +el.dataset.pi, kind = el.dataset.kind, p = STATE.pages[pi];-->
+<!--  if (kind === "slot") {-->
+<!--    p.slotMeta = p.slotMeta || {};-->
+<!--    p.slotMeta[el.dataset.key] = p.slotMeta[el.dataset.key] || {};-->
+<!--    return p.slotMeta[el.dataset.key];-->
+<!--  }-->
+<!--  if (kind === "extra") return p.extraSlots[+el.dataset.ei];-->
+<!--  return p.floatTexts[+el.dataset.fi];-->
+<!--}-->
+
+<!--DOC.addEventListener("pointerdown", e => {-->
+<!--  if (!dragMode || presMode) return;-->
+<!--  const el = e.target.closest(".frame, .float-txt");-->
+<!--  if (!el || el.closest(".p-stack .gallery-grid")) return;-->
+<!--  if (e.target.closest(".slot-tools") || e.target.closest(".ft-del")) return;-->
+<!--  e.preventDefault();-->
+<!--  const isResize = !!e.target.closest("[data-rs]");-->
+<!--  const scaler = el.closest(".scaler");-->
+<!--  const sRect = scaler.getBoundingClientRect();-->
+<!--  const eRect = el.getBoundingClientRect();-->
+<!--  const fit = window.__fit || 1;-->
+<!--  const obj = ensureObjModel(el);-->
+
+<!--  const startX = e.clientX, startY = e.clientY;-->
+<!--  const origL = (eRect.left - sRect.left) / fit;-->
+<!--  const origT = (eRect.top - sRect.top) / fit;-->
+<!--  const origW = eRect.width / fit;-->
+<!--  const origH = eRect.height / fit;-->
+
+<!--  selectedObj = { el, obj };-->
+<!--  document.getElementById("rot-pop").classList.add("show");-->
+
+<!--  const onMove = ev => {-->
+<!--    const dx = (ev.clientX - startX) / fit;-->
+<!--    const dy = (ev.clientY - startY) / fit;-->
+<!--    if (isResize) {-->
+<!--      obj.w = Math.max(80, Math.round(origW + dx));-->
+<!--      obj.h = Math.max(60, Math.round(origH + dy));-->
+<!--      el.style.width = obj.w + "px";-->
+<!--      if (el.classList.contains("frame")) el.style.height = obj.h + "px";-->
+<!--    } else {-->
+<!--      obj.left = Math.round(origL + dx);-->
+<!--      obj.top = Math.round(origT + dy);-->
+<!--      el.style.left = obj.left + "px";-->
+<!--      el.style.top = obj.top + "px";-->
+<!--      el.style.right = "auto";-->
+<!--      el.style.bottom = "auto";-->
+<!--    }-->
+<!--  };-->
+<!--  const onUp = () => {-->
+<!--    window.removeEventListener("pointermove", onMove);-->
+<!--    window.removeEventListener("pointerup", onUp);-->
+<!--    saveSoon();-->
+<!--  };-->
+<!--  window.addEventListener("pointermove", onMove);-->
+<!--  window.addEventListener("pointerup", onUp);-->
+<!--});-->
+
+<!--document.getElementById("rot-pop").addEventListener("click", e => {-->
+<!--  const b = e.target.closest("button"); if (!b) return;-->
+<!--  if (b.dataset.rotClose) { document.getElementById("rot-pop").classList.remove("show"); return; }-->
+<!--  if (!selectedObj) return;-->
+<!--  const { el, obj } = selectedObj;-->
+<!--  if (b.dataset.rot != null) {-->
+<!--    obj.rot = b.dataset.rot === "0" ? 0 : (obj.rot || 0) + (+b.dataset.rot);-->
+<!--    el.style.transform = `rotate(${obj.rot}deg)`;-->
+<!--  }-->
+<!--  if (b.dataset.z === "up") { obj.z = (obj.z || 10) + 5; el.style.zIndex = obj.z; }-->
+<!--  if (b.dataset.z === "dn") { obj.z = Math.max(1, (obj.z || 10) - 5); el.style.zIndex = obj.z; }-->
+<!--  saveSoon();-->
+<!--});-->
+
+<!--/* ══════════════ 3D 鼠标跟随微倾（酷炫动效） ══════════════ */-->
+<!--DOC.addEventListener("mousemove", e => {-->
+<!--  if (!document.body.classList.contains("fx-on") || dragMode || editing || document.body.classList.contains("clean-view")) return;-->
+<!--  const fr = e.target.closest(".frame");-->
+<!--  if (!fr || fr.classList.contains("bleed") || fr.classList.contains("panel") || fr.classList.contains("strip")) return;-->
+<!--  const r = fr.getBoundingClientRect();-->
+<!--  const px = (e.clientX - r.left) / r.width - 0.5;-->
+<!--  const py = (e.clientY - r.top) / r.height - 0.5;-->
+<!--  fr.style.setProperty("&#45;&#45;tilt-x", `${(-py * 7).toFixed(2)}deg`);-->
+<!--  fr.style.setProperty("&#45;&#45;tilt-y", `${(px * 7).toFixed(2)}deg`);-->
+<!--  const baseRot = fr.style.transform.match(/rotate\([^)]+\)/)?.[0] || "";-->
+<!--  if (!fr._baseTrans) fr._baseTrans = getComputedStyle(fr).transform;-->
+<!--  fr.style.transform = `perspective(900px) rotateX(${(-py*6).toFixed(2)}deg) rotateY(${(px*6).toFixed(2)}deg) translateY(-4px)`;-->
+<!--});-->
+<!--DOC.addEventListener("mouseout", e => {-->
+<!--  const fr = e.target.closest?.(".frame");-->
+<!--  if (fr && !fr.contains(e.relatedTarget)) {-->
+<!--    const meta = ensureObjModelSafe(fr);-->
+<!--    fr.style.transform = meta?.rot != null ? `rotate(${meta.rot}deg)` : "";-->
+<!--  }-->
+<!--});-->
+<!--function ensureObjModelSafe(el){-->
+<!--  try {-->
+<!--    const p = STATE.pages[+el.dataset.pi];-->
+<!--    if (!p) return null;-->
+<!--    if (el.dataset.kind === "slot") return p.slotMeta?.[el.dataset.key] || null;-->
+<!--    if (el.dataset.kind === "extra") return p.extraSlots?.[+el.dataset.ei] || null;-->
+<!--  } catch {}-->
+<!--  return null;-->
+<!--}-->
+
+<!--/* ══════════════ 全屏放映 ══════════════ */-->
+<!--function updatePresHud(){-->
+<!--  document.getElementById("pres-idx").textContent = `${pad2(presIdx+1)} / ${pad2(STATE.pages.length)}`;-->
+<!--  document.getElementById("pres-prog").style.width = `${((presIdx+1)/STATE.pages.length)*100}%`;-->
+<!--}-->
+<!--function togglePresent(force){-->
+<!--  presMode = force != null ? force : !presMode;-->
+<!--  document.body.classList.toggle("present-mode", presMode);-->
+<!--  if (presMode) {-->
+<!--    presIdx = currentVisiblePageIdx();-->
+<!--    if (dragMode) toggleDrag(false);-->
+<!--    if (editing) toggleEdit(false);-->
+<!--    document.documentElement.requestFullscreen?.().catch(()=>{});-->
+<!--  } else {-->
+<!--    if (document.fullscreenElement) document.exitFullscreen?.().catch(()=>{});-->
+<!--  }-->
+<!--  render();-->
+<!--}-->
+<!--function stepPres(d){-->
+<!--  presIdx = Math.max(0, Math.min(STATE.pages.length - 1, presIdx + d));-->
+<!--  document.querySelectorAll(".page").forEach((el, i) => el.classList.toggle("active-slide", i === presIdx));-->
+<!--  updatePresHud();-->
+<!--}-->
+
+<!--document.addEventListener("keydown", e => {-->
+<!--  if (e.key === "Escape") {-->
+<!--    if (presMode) togglePresent(false);-->
+<!--    closeLayoutModal();-->
+<!--    document.getElementById("lightbox").classList.remove("open");-->
+<!--    if (editing) toggleEdit(false);-->
+<!--    return;-->
+<!--  }-->
+<!--  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); saveNow(); toast("已保存"); return; }-->
+<!--  if (presMode) {-->
+<!--    if (["ArrowRight"," ","PageDown"].includes(e.key)) { e.preventDefault(); stepPres(1); }-->
+<!--    if (["ArrowLeft","PageUp"].includes(e.key)) { e.preventDefault(); stepPres(-1); }-->
+<!--  }-->
+<!--});-->
+
+<!--/* ══════════════ 工具条按钮动作 ══════════════ */-->
+<!--function toggleEdit(force){-->
+<!--  editing = force != null ? force : !editing;-->
+<!--  document.body.classList.toggle("edit-text", editing);-->
+<!--  applyEditAttr(editing);-->
+<!--  const b = document.querySelector('#bar button[data-a="edit"]');-->
+<!--  b.classList.toggle("on", editing);-->
+<!--  b.textContent = editing ? "✓ 完成改字" : "✎ 改文字";-->
+<!--  toast(editing ? "直接点击任意文字修改" : "已退出改字");-->
+<!--}-->
+<!--function toggleDrag(force){-->
+<!--  dragMode = force != null ? force : !dragMode;-->
+<!--  document.body.classList.toggle("drag-mode", dragMode);-->
+<!--  const b = document.querySelector('#bar button[data-a="drag"]');-->
+<!--  b.classList.toggle("on", dragMode);-->
+<!--  if (!dragMode) document.getElementById("rot-pop").classList.remove("show");-->
+<!--  toast(dragMode ? "自由拖拽已开：拖图改位、拉右下角圆点缩放" : "已锁定布局");-->
+<!--}-->
+<!--function refillRandom5(){-->
+<!--  const pool = [];-->
+<!--  STATE.pages.forEach((p, pi) => {-->
+<!--    if (p.type === "stack") return;-->
+<!--    DOC.querySelectorAll(`.page[data-pi="${pi}"] .slot:not([data-extra])`).forEach(s => {-->
+<!--      pool.push({ pi, key: s.dataset.key });-->
+<!--    });-->
+<!--  });-->
+<!--  // 打乱顺序选 5 个-->
+<!--  pool.sort(() => Math.random() - 0.5);-->
+<!--  const picks = pool.slice(0, 5);-->
+<!--  STATE.pages.forEach(p => { p.slots = {}; });-->
+<!--  picks.forEach((it, i) => { STATE.pages[it.pi].slots[it.key] = DEMO_IMAGES[i % DEMO_IMAGES.length]; });-->
+<!--  saveNow(); render();-->
+<!--  toast("已把 5 张酷炫示例图随机摆放到 5 个位置！");-->
+<!--}-->
+
+<!--function exportHtml(keepEditor){-->
+<!--  const copy = JSON.parse(JSON.stringify(STATE));-->
+<!--  let html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;-->
+<!--  html = html.replace(/\/\*START_STATE\*\/[\s\S]*?\/\*END_STATE\*\//, () => `/*START_STATE*/\nlet STATE = ${JSON.stringify(copy, null, 2)};\n/*END_STATE*/`);-->
+<!--  if (!keepEditor) {-->
+<!--    html = html.replace('<body class="fx-on"', '<body class="fx-on clean-view"');-->
+<!--    html = html.replace(/<div id="bar">[\s\S]*?<\/div>/, "");-->
+<!--    html = html.replace(/<div id="rot-pop">[\s\S]*?<\/div>/, "");-->
+<!--  }-->
+<!--  const a = document.createElement("a");-->
+<!--  a.href = URL.createObjectURL(new Blob([html], { type:"text/html;charset=utf-8" }));-->
+<!--  a.download = (keepEditor ? "作品集_酷炫多主题_可编辑_" : "作品集_酷炫多主题_纯享版_") + new Date().toISOString().slice(0,10) + ".html";-->
+<!--  a.click();-->
+<!--  toast(keepEditor ? "已导出完整可编辑备份" : "已导出纯享版 HTML（可切换主题/全屏放映/看图）");-->
+<!--}-->
+
+<!--document.getElementById("bar").addEventListener("click", e => {-->
+<!--  const b = e.target.closest("button"); if (!b) return;-->
+<!--  const a = b.dataset.a;-->
+<!--  if (a === "add-page") openLayoutModal("add", currentVisiblePageIdx());-->
+<!--  if (a === "add-img") addImageToPage(currentVisiblePageIdx());-->
+<!--  if (a === "edit") toggleEdit();-->
+<!--  if (a === "drag") toggleDrag();-->
+<!--  if (a === "fx") {-->
+<!--    STATE.fx = !STATE.fx;-->
+<!--    document.body.classList.toggle("fx-on", STATE.fx);-->
+<!--    b.classList.toggle("on", STATE.fx);-->
+<!--    saveSoon();-->
+<!--  }-->
+<!--  if (a === "present") togglePresent();-->
+<!--  if (a === "save") { saveNow(); toast("已保存到浏览器 IndexedDB"); }-->
+<!--  if (a === "demo") refillRandom5();-->
+<!--  if (a === "reset") {-->
+<!--    if (!confirm("清空本地存档，回到初始 12 页酷炫模板（含 5 张示例图）？")) return;-->
+<!--    dbp.then(db => { if (db) db.transaction("docs","readwrite").objectStore("docs").clear(); });-->
+<!--    try { localStorage.removeItem("folioCoolV2"); } catch {}-->
+<!--    setTimeout(() => location.reload(), 180);-->
+<!--  }-->
+<!--  if (a === "clean") exportHtml(false);-->
+<!--  if (a === "keep") exportHtml(true);-->
+<!--  if (a === "pdf") { toast("打印弹窗请选择「另存为 PDF」并保持 16:9 横屏"); setTimeout(() => window.print(), 280); }-->
+<!--});-->
+
+<!--/* ══════════════ 启动 ══════════════ */-->
+<!--loadSaved().then(() => {-->
+<!--  applyTheme(STATE.theme || "noir");-->
+<!--  document.body.classList.toggle("fx-on", STATE.fx !== false);-->
+<!--  const fxb = document.querySelector('#bar button[data-a="fx"]');-->
+<!--  if (fxb) fxb.classList.toggle("on", STATE.fx !== false);-->
+<!--  render();-->
+<!--});-->
+<!--</script>-->
+<!--</body>-->
+<!--</html>-->
 
