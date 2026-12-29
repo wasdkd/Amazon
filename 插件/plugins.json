@@ -20,10 +20,10 @@
   {
     "name": "亚马逊主副图一键下载",
     "version": "v1.0",
-    "desc": "下载亚马逊产品主图和副图",
+    "desc": "下载亚马逊产品主图和副图\n配套处理工具，得到的图片文件拉进工具即可得到汇总的excel表\nhttps://wasdkd.github.io/Amazon/图片批量处理工具",
     "img": "https://raw.githubusercontent.com/wasdkd/Amazon/main/%E6%8F%92%E4%BB%B6/plugin_imgs/1789543104177_566.png",
     "size": "5.5KB",
-    "date": "2026-09-16",
+    "date": "2026-12-29",
     "link": "https://raw.githubusercontent.com/wasdkd/Amazon/main/%E5%90%8E%E5%8F%B0%E6%9C%8D%E5%8A%A1/amazon-image-downloader2.rar"
   },
   {
